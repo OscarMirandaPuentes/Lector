@@ -1,56 +1,31 @@
-# Welcome to your Expo app 👋
+# Lector
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+App móvil para catalogar una colección de libros (y más adelante videojuegos) escaneando el código de barras.
 
-## Get started
+- Reglas del proyecto: [CLAUDE.md](CLAUDE.md)
+- Hoja de ruta: [ROADMAP.md](ROADMAP.md)
 
-1. Install dependencies
+## Puesta en marcha
 
-   ```bash
-   npm install
-   ```
+1. Instalar dependencias: `npm install`
+2. Opcional: copiar `.env.example` como `.env` y poner la clave de Google Books.
+3. Iniciar el servidor de desarrollo: `npx expo start`
+4. En el teléfono Android, abrir Expo Go y escanear el código QR que aparece en la terminal.
 
-2. Start the app
+## Probar en el teléfono
 
-   ```bash
-   npx expo start
-   ```
+1. Escanear 5 libros reales, incluidas ediciones en español: cada uno se guarda con su portada.
+2. Volver a escanear uno: aparece "Ya está en tu colección" y no se crea un duplicado.
+3. Escanear algo que no es un libro (por ejemplo, un producto del supermercado): aparece "No es un libro".
+4. Escribir un ISBN que no esté en las APIs: "Agregar a mano" abre el formulario con el ISBN ya escrito.
+5. Con el modo avión activado: la biblioteca y las portadas se siguen viendo, y al escanear aparece "Sin conexión" con "Reintentar".
+6. Cambiar el tema del teléfono entre claro y oscuro: la app cambia sin colores rotos.
+7. Exportar desde Ajustes, borrar los datos de la app, importar el archivo y comprobar que la colección queda igual.
 
-In the output, you'll find options to open the app in a
+## Comandos
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
-```
-
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
-
-### Other setup steps
-
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
-
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+| Comando | Qué hace |
+|---|---|
+| `npm start` | Servidor de desarrollo |
+| `npm test` | Pruebas unitarias |
+| `npm run check` | Tipos, lint, pruebas y verificación de que no hay emojis |

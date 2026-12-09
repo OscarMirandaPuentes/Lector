@@ -1,65 +1,65 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
-import '@/global.css';
-
-import { Platform } from 'react-native';
+// Tema de la app: paleta neutra con un único color de acento.
+// Regla: ningún componente escribe colores sueltos; todo sale de aquí.
 
 export const Colors = {
   light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
+    background: '#F7F7F5',
+    surface: '#FFFFFF',
+    surfaceMuted: '#EFEFEC',
+    text: '#1C1C1E',
+    textMuted: '#6B6B70',
+    border: '#E2E2DF',
+    accent: '#1F6F66',
+    onAccent: '#FFFFFF',
+    danger: '#B42318',
+    overlay: 'rgba(0, 0, 0, 0.45)',
+    onOverlay: '#FFFFFF',
   },
   dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
+    background: '#121212',
+    surface: '#1C1C1E',
+    surfaceMuted: '#2A2A2D',
+    text: '#F2F2F2',
+    textMuted: '#A0A0A5',
+    border: '#2E2E31',
+    accent: '#6CC2B6',
+    onAccent: '#0B1F1C',
+    danger: '#F97066',
+    overlay: 'rgba(0, 0, 0, 0.55)',
+    onOverlay: '#FFFFFF',
   },
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
+export type ColorScheme = keyof typeof Colors;
+export type ThemeColors = { [K in keyof typeof Colors.light]: string };
 
 export const Spacing = {
-  half: 2,
-  one: 4,
-  two: 8,
-  three: 16,
-  four: 24,
-  five: 32,
-  six: 64,
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  xxl: 32,
 } as const;
 
-export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
-export const MaxContentWidth = 800;
+export const Radius = {
+  sm: 6,
+  md: 10,
+  lg: 14,
+} as const;
+
+export const FontSize = {
+  small: 13,
+  body: 16,
+  title: 18,
+  heading: 24,
+} as const;
+
+// Área táctil mínima (CLAUDE.md: al menos 44 px).
+export const TouchSize = 44;
+
+// Tamaños de icono (CLAUDE.md: 24 en la barra de pestañas, 20 dentro de las pantallas).
+export const IconSize = {
+  tab: 24,
+  inline: 20,
+} as const;

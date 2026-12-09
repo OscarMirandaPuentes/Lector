@@ -1,14 +1,9 @@
-/**
- * Learn more about light and dark modes:
- * https://docs.expo.dev/guides/color-schemes/
- */
+import { useColorScheme } from 'react-native';
 
-import { Colors } from '@/constants/theme';
-import { useColorScheme } from '@/hooks/use-color-scheme';
+import { Colors, type ColorScheme, type ThemeColors } from '@/constants/theme';
 
-export function useTheme() {
-  const scheme = useColorScheme();
-  const theme = scheme === 'dark' ? 'dark' : 'light';
-
-  return Colors[theme];
+// Devuelve los colores del tema activo según la configuración del sistema.
+export function useTheme(): { scheme: ColorScheme; colors: ThemeColors } {
+  const scheme: ColorScheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  return { scheme, colors: Colors[scheme] };
 }

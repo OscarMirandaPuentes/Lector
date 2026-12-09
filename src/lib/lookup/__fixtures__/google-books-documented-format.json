@@ -1,0 +1,39 @@
+{
+  "kind": "books#volumes",
+  "totalItems": 2,
+  "items": [
+    {
+      "kind": "books#volume",
+      "id": "otherVolume01",
+      "volumeInfo": {
+        "title": "Otra edición",
+        "authors": ["Autor Distinto"],
+        "industryIdentifiers": [
+          { "type": "ISBN_13", "identifier": "9780000000002" }
+        ]
+      }
+    },
+    {
+      "kind": "books#volume",
+      "id": "sampleVolume02",
+      "volumeInfo": {
+        "title": "Cien años de soledad",
+        "subtitle": "Edición conmemorativa",
+        "authors": ["Gabriel García Márquez"],
+        "publisher": "Vintage Español",
+        "publishedDate": "2009-03-10",
+        "description": "Una de las obras más importantes de la literatura en español.",
+        "industryIdentifiers": [
+          { "type": "ISBN_10", "identifier": "0307474720" },
+          { "type": "ISBN_13", "identifier": "9780307474728" }
+        ],
+        "pageCount": 496,
+        "language": "es",
+        "imageLinks": {
+          "smallThumbnail": "http://books.google.com/books/content?id=sampleVolume02&printsec=frontcover&img=1&zoom=5&edge=curl&source=gbs_api",
+          "thumbnail": "http://books.google.com/books/content?id=sampleVolume02&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api"
+        }
+      }
+    }
+  ]
+}
