@@ -1,0 +1,4 @@
+# LF everywhere, whatever core.autocrlf says on each computer.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
