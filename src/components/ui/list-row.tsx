@@ -13,11 +13,11 @@ type ListRowProps = {
   onPress?: () => void;
   tone?: 'default' | 'danger';
   disabled?: boolean;
-  // La flecha indica que la fila abre otra pantalla; en filas de acción se oculta.
+  // The chevron means the row opens another screen; action rows hide it.
   showChevron?: boolean;
 };
 
-// Fila simple para acciones secundarias dentro de una pantalla (Ajustes, ficha del libro).
+// Simple row for secondary actions inside a screen (Settings, book detail).
 export function ListRow({
   label,
   icon,

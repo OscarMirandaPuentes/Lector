@@ -1,11 +1,23 @@
-// Tipos del dominio. Un "item" es cualquier objeto de la colección (hoy libros; luego videojuegos).
+// Domain types. An "item" is anything the user tracks: a book, a game, an anime, a manga, a series or a movie.
 
-export type ItemType = 'book' | 'game';
-export type ItemSource = 'google_books' | 'open_library' | 'igdb' | 'manual';
+export type ItemType = 'book' | 'game' | 'anime' | 'manga' | 'series' | 'movie';
+export type ItemSource =
+  | 'google_books'
+  | 'open_library'
+  | 'igdb'
+  | 'anilist'
+  | 'tmdb'
+  | 'steam'
+  | 'psn'
+  | 'playnite'
+  | 'manual';
 export type ItemCondition = 'new' | 'used';
+export type ItemStatus = 'planned' | 'in_progress' | 'completed' | 'paused' | 'dropped';
+// Only used by anime. Anime films are anime items with the "movie" format.
+export type ItemFormat = 'tv' | 'movie' | 'ova' | 'ona' | 'special';
 
-// Registro tal como se guarda, se exporta y se sincroniza.
-// Las fechas son ISO 8601 en UTC. deletedAt distinto de null indica borrado lógico.
+// Item as it is stored, exported and synced.
+// Timestamps are ISO 8601 in UTC. A non-null deletedAt means the item is soft-deleted.
 export type Item = {
   id: string;
   type: ItemType;
@@ -24,34 +36,54 @@ export type Item = {
   sourceId: string | null;
   condition: ItemCondition | null;
   notes: string | null;
+  // Null means the user has not classified the item yet.
+  status: ItemStatus | null;
+  format: ItemFormat | null;
+  // Unit by type: pages, chapters, episodes, or minutes for games (see lib/tracking.ts).
+  progress: number | null;
+  progressTotal: number | null;
+  // 0 to 100.
+  rating: number | null;
+  // Calendar dates (YYYY-MM-DD), without a time zone.
+  startedAt: string | null;
+  finishedAt: string | null;
+  owned: boolean;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
 };
 
-// Datos para crear un registro nuevo. El id y las fechas los pone el repositorio.
-export type NewItemInput = {
-  type: ItemType;
-  barcode: string | null;
-  title: string;
-  subtitle?: string | null;
-  creators?: string[];
-  publisher?: string | null;
-  platform?: string | null;
-  releaseYear?: number | null;
-  pageCount?: number | null;
-  language?: string | null;
-  description?: string | null;
-  coverUrl?: string | null;
-  source: ItemSource;
-  sourceId?: string | null;
-  condition?: ItemCondition | null;
-  notes?: string | null;
-  // Respuesta original de la API; solo se guarda en la base local, no se exporta.
-  rawJson?: string | null;
-};
+// Data to create a new item. The repository sets the id and the timestamps.
+// Fields left out are stored empty, except owned, which defaults to true.
+export type NewItemInput = Pick<Item, 'type' | 'barcode' | 'title' | 'source'> &
+  Partial<Omit<Item, 'id' | 'type' | 'barcode' | 'title' | 'source' | 'createdAt' | 'updatedAt' | 'deletedAt'>> & {
+    // Original API response; only stored in the local database, not exported.
+    rawJson?: string | null;
+  };
 
-// Campos que el usuario puede editar desde la ficha.
+// Fields that can change after an item is created. source and sourceId only change when it is linked to a catalog.
 export type ItemPatch = Partial<
-  Pick<Item, 'title' | 'subtitle' | 'creators' | 'publisher' | 'releaseYear' | 'coverUrl' | 'condition' | 'notes'>
+  Pick<
+    Item,
+    | 'source'
+    | 'sourceId'
+    | 'title'
+    | 'subtitle'
+    | 'creators'
+    | 'publisher'
+    | 'releaseYear'
+    | 'coverUrl'
+    | 'description'
+    | 'platform'
+    | 'condition'
+    | 'notes'
+    | 'status'
+    | 'format'
+    | 'progress'
+    | 'progressTotal'
+    | 'rating'
+    | 'startedAt'
+    | 'finishedAt'
+    | 'owned'
+  >
 >;

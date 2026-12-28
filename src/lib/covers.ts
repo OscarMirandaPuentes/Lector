@@ -1,15 +1,15 @@
-// Portadas tomadas con la cámara: se guardan en el almacenamiento permanente de la app
-// (Paths.document/covers), que el sistema no borra como la caché.
-// Nota para la sincronización (Fase 3): estas portadas son archivos locales; el JSON de
-// exportación solo guarda su ruta, así que hay que subirlas aparte.
+// Covers taken with the camera: stored in the app's permanent storage
+// (Paths.document/covers), which the system does not clear the way it clears the cache.
+// Note for sync (Phase 3): these covers are local files; the export JSON
+// only stores their path, so they must be uploaded separately.
 
 import { randomUUID } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
 
 const COVERS_DIR = 'covers';
 
-// Copia la foto (que llega a la caché) a la carpeta de portadas y devuelve su URI permanente.
-// Cada foto tiene un nombre nuevo para que la caché de imágenes no muestre la anterior.
+// Copies the photo (which arrives in the cache) to the covers folder and returns its permanent URI.
+// Each photo gets a new name so the image cache does not show the previous one.
 export async function storeCoverPhoto(tempUri: string): Promise<string> {
   const directory = new Directory(Paths.document, COVERS_DIR);
   if (!directory.exists) directory.create({ intermediates: true, idempotent: true });
@@ -22,9 +22,15 @@ export function isLocalCover(uri: string | null): uri is string {
   return uri !== null && uri.startsWith('file:');
 }
 
-// Borra una portada local que ya no se usa. Las portadas de internet se ignoran.
+// Deletes a local cover that is no longer used. Covers from the internet are ignored.
 export function deleteLocalCover(uri: string | null): void {
   if (!isLocalCover(uri)) return;
   const file = new File(uri);
   if (file.exists) file.delete();
+}
+
+// Deletes every cover photo taken with the camera.
+export function deleteAllLocalCovers(): void {
+  const directory = new Directory(Paths.document, COVERS_DIR);
+  if (directory.exists) directory.delete();
 }

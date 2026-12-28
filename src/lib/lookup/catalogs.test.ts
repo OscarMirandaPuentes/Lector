@@ -1,0 +1,148 @@
+import type { HttpOptions } from '@/lib/http';
+
+import anime from './__fixtures__/anilist-anime.json';
+import manga from './__fixtures__/anilist-manga.json';
+import { searchAniList } from './anilist';
+import { htmlToText } from './common';
+import { igdbQuery, isTokenFresh, parseIgdbGame, requestIgdbToken } from './igdb';
+import { fetchTmdbDetails, searchTmdb } from './tmdb';
+
+// The anilist-* files are real responses. TMDB and IGDB need a key, so their samples follow
+// the documented format.
+
+function fakeFetcher(response: unknown) {
+  const calls: { url: string; options?: HttpOptions }[] = [];
+  const fetcher = async <T,>(url: string, options?: HttpOptions): Promise<T> => {
+    calls.push({ url, options });
+    return response as T;
+  };
+  return { fetcher, calls };
+}
+
+describe('AniList', () => {
+  it('reads a real anime search', async () => {
+    const { fetcher, calls } = fakeFetcher(anime);
+    const entries = await searchAniList('anime', 'evangelion', fetcher);
+    expect(JSON.parse(calls[0].options?.body ?? '').variables).toEqual({ search: 'evangelion', type: 'ANIME' });
+    expect(entries).toHaveLength(3);
+    // An announced series without format, episodes or year.
+    expect(entries[0]).toMatchObject({ format: null, progressTotal: null, releaseYear: null, subtitle: null });
+    expect(entries[1]).toMatchObject({
+      type: 'anime',
+      title: 'Evangelion: Housou 30 Shuunen Kinen Tokubetsu Kougyou',
+      subtitle: 'Evangelion 30th Anniversary Special Screening',
+      format: 'special',
+      progressTotal: 1,
+      releaseYear: 2026,
+      source: 'anilist',
+      sourceId: '204270',
+    });
+    expect(entries[1].description).not.toMatch(/<|\n{3}/);
+  });
+
+  it('takes the authors of a manga from its staff, without assistants or translators', async () => {
+    const [entry] = await searchAniList('manga', 'chainsaw man', fakeFetcher(manga).fetcher);
+    expect(entry).toMatchObject({
+      type: 'manga',
+      title: 'Chainsaw Man',
+      subtitle: null,
+      creators: ['Tatsuki Fujimoto'],
+      progressTotal: 232,
+      format: null,
+    });
+  });
+
+  it('returns an empty list if there is no data', async () => {
+    expect(await searchAniList('anime', 'x', fakeFetcher({ data: null }).fetcher)).toEqual([]);
+  });
+});
+
+describe('htmlToText', () => {
+  it('converts line breaks and removes tags and entities', () => {
+    expect(htmlToText('One<br><br>\n\n<i>Two &amp; three</i>')).toBe('One\n\nTwo & three');
+    expect(htmlToText('<br>')).toBeNull();
+  });
+});
+
+describe('TMDB', () => {
+  const token = 'eyJ.long.token';
+
+  it('searches movies with the read access token', async () => {
+    const { fetcher, calls } = fakeFetcher({
+      results: [
+        { id: 348, title: 'Alien', original_title: 'Alien', release_date: '1979-05-25', overview: 'x', poster_path: '/a.jpg' },
+        { id: 1, title: '' },
+      ],
+    });
+    const entries = await searchTmdb('movie', 'alien & co', token, fetcher);
+    expect(calls[0].url).toBe('https://api.themoviedb.org/3/search/movie?query=alien%20%26%20co');
+    expect(calls[0].options?.headers).toEqual({ Authorization: `Bearer ${token}` });
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({
+      title: 'Alien',
+      subtitle: null,
+      releaseYear: 1979,
+      coverUrl: 'https://image.tmdb.org/t/p/w342/a.jpg',
+      sourceId: '348',
+    });
+  });
+
+  it('sends the short API key as a parameter', async () => {
+    const key = '0123456789abcdef0123456789abcdef';
+    const { fetcher, calls } = fakeFetcher({ results: [] });
+    await searchTmdb('series', 'dark', key, fetcher);
+    expect(calls[0].url).toBe(`https://api.themoviedb.org/3/search/tv?query=dark&api_key=${key}`);
+    expect(calls[0].options?.headers).toBeUndefined();
+  });
+
+  it('completes a series with its creators and episodes, and a movie with its director', async () => {
+    const series = { id: 70523, name: 'Dark', original_name: 'Dark', first_air_date: '2017-12-01', number_of_episodes: 26, created_by: [{ name: 'Baran bo Odar' }] };
+    expect(await fetchTmdbDetails('series', '70523', token, fakeFetcher(series).fetcher)).toMatchObject({
+      type: 'series',
+      creators: ['Baran bo Odar'],
+      progressTotal: 26,
+    });
+    const movie = { id: 348, title: 'Alien', credits: { crew: [{ job: 'Producer', name: 'A' }, { job: 'Director', name: 'Ridley Scott' }] } };
+    expect(await fetchTmdbDetails('movie', '348', token, fakeFetcher(movie).fetcher)).toMatchObject({
+      creators: ['Ridley Scott'],
+      progressTotal: null,
+    });
+  });
+});
+
+describe('IGDB', () => {
+  it('reads a game and leaves the platform empty if there are several', () => {
+    const game = {
+      id: 119133,
+      name: 'Elden Ring',
+      first_release_date: 1645747200,
+      cover: { image_id: 'co4jni' },
+      platforms: [{ abbreviation: 'PC' }, { abbreviation: 'PS5' }],
+      involved_companies: [
+        { developer: false, company: { name: 'Bandai Namco' } },
+        { developer: true, company: { name: 'FromSoftware' } },
+      ],
+    };
+    expect(parseIgdbGame(game)).toMatchObject({
+      title: 'Elden Ring',
+      creators: ['FromSoftware'],
+      platform: null,
+      releaseYear: 2022,
+      coverUrl: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co4jni.jpg',
+      sourceId: '119133',
+    });
+    expect(parseIgdbGame({ ...game, platforms: [{ name: 'Nintendo Switch' }] })?.platform).toBe('Nintendo Switch');
+  });
+
+  it('does not let quotes break the query', () => {
+    expect(igdbQuery('a"; fields *;')).toContain('search "a ; fields *;"; fields name');
+  });
+
+  it('calculates when the token expires', async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const { fetcher } = fakeFetcher({ access_token: 't', expires_in: (10 * day) / 1000 });
+    const token = await requestIgdbToken('id', 'secret', 0, fetcher);
+    expect(isTokenFresh(token, 8 * day)).toBe(true);
+    expect(isTokenFresh(token, 9.5 * day)).toBe(false);
+  });
+});

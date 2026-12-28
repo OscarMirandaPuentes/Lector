@@ -19,13 +19,13 @@ type BannerProps = {
   message?: string;
   icon?: IconName;
   iconTone?: 'accent' | 'danger' | 'muted';
-  // Contenido a la izquierda en lugar del icono (por ejemplo, la miniatura de una portada).
+  // Content on the left instead of the icon (for example, a cover thumbnail).
   leading?: ReactNode;
   actions?: BannerAction[];
   onDismiss?: () => void;
 };
 
-// Aviso compacto con hasta dos acciones de texto. Se usa en la parte inferior de la pantalla.
+// Compact notice with up to two text actions. Used at the bottom of the screen.
 export function Banner({ title, message, icon, iconTone = 'accent', leading, actions = [], onDismiss }: BannerProps) {
   const { colors } = useTheme();
   const iconColor = { accent: colors.accent, danger: colors.danger, muted: colors.textMuted }[iconTone];
@@ -46,7 +46,7 @@ export function Banner({ title, message, icon, iconTone = 'accent', leading, act
             </AppText>
           ) : null}
         </View>
-        {onDismiss && <IconButton icon="close-outline" accessibilityLabel="Cerrar aviso" onPress={onDismiss} />}
+        {onDismiss && <IconButton icon="close-outline" accessibilityLabel="Dismiss" onPress={onDismiss} />}
       </View>
       {actions.length > 0 && (
         <View style={styles.actions}>

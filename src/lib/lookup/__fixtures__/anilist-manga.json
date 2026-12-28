@@ -1,0 +1,224 @@
+{
+  "data": {
+    "Page": {
+      "media": [
+        {
+          "id": 105778,
+          "title": {
+            "romaji": "Chainsaw Man",
+            "english": "Chainsaw Man"
+          },
+          "format": "MANGA",
+          "episodes": null,
+          "chapters": 232,
+          "startDate": {
+            "year": 2018
+          },
+          "description": "The name says it all! Denji's life of poverty is changed forever when he merges with his pet chainsaw dog, Pochita! Now he's living in the big city and an official Devil Hunter. But he's got a lot to learn about his new job and chainsaw powers!<br>\n<br>\n(Source: MANGA Plus)<br>\n<br>\n<i>Notes:<br>\n- Nominated for the 2020 Manga Taisho Award.<br>\n- Winner of the 2021 Kono Manga ga Sugoi Award.<br>\n- Winner of the 66th Shogakukan Manga Award in the shounen category.<br>\n- Winner of the 2021 and 2022 Harvey Award for Best Manga.<br>\n- Chapters 1-97 were released in Weekly Shounen Jump from Dec 3, 2018 to Dec 13, 2020. The series resumed from Ch. 98 in Shounen Jump+ on July 12, 2022</i>",
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx105778-euxXZEIfDY2u.png"
+          },
+          "studios": {
+            "nodes": []
+          },
+          "staff": {
+            "edges": [
+              {
+                "role": "Story & Art",
+                "node": {
+                  "name": {
+                    "full": "Tatsuki Fujimoto"
+                  }
+                }
+              },
+              {
+                "role": "Assistant",
+                "node": {
+                  "name": {
+                    "full": "Hanachika Toyama"
+                  }
+                }
+              },
+              {
+                "role": "Assistant",
+                "node": {
+                  "name": {
+                    "full": "Norihito Sasaki"
+                  }
+                }
+              },
+              {
+                "role": "Lettering (English)",
+                "node": {
+                  "name": {
+                    "full": "Sabrina Heep"
+                  }
+                }
+              },
+              {
+                "role": "Assistant",
+                "node": {
+                  "name": {
+                    "full": "Yukinobu Tatsu"
+                  }
+                }
+              },
+              {
+                "role": "Translator (French)",
+                "node": {
+                  "name": {
+                    "full": "Sébastien Ludmann"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": 138829,
+          "title": {
+            "romaji": "Chainsaw Man: Buddy Stories",
+            "english": "Chainsaw Man: Buddy Stories"
+          },
+          "format": "NOVEL",
+          "episodes": null,
+          "chapters": 4,
+          "startDate": {
+            "year": 2021
+          },
+          "description": "Power lives out her favorite anime by becoming a genius detective—or so she wants her “audience” to believe! Denji is along for the ride as her assistant for an investigation into disappearances at a mountain hotel. Other stories center on Quanxi and Kishibe’s relationship nine years after they met, Himeno and Aki’s first assignment together, and Denji, Power, and Aki’s dream trip to Enoshima.\n<br><br>\n(Source: VIZ Media)",
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx138829-NthKwJR53d9O.jpg"
+          },
+          "studios": {
+            "nodes": []
+          },
+          "staff": {
+            "edges": [
+              {
+                "role": "Illustration",
+                "node": {
+                  "name": {
+                    "full": "Tatsuki Fujimoto"
+                  }
+                }
+              },
+              {
+                "role": "Original Creator",
+                "node": {
+                  "name": {
+                    "full": "Tatsuki Fujimoto"
+                  }
+                }
+              },
+              {
+                "role": "Story",
+                "node": {
+                  "name": {
+                    "full": "Sakaku Hishikawa"
+                  }
+                }
+              },
+              {
+                "role": "Translator (French)",
+                "node": {
+                  "name": {
+                    "full": "Jean-Baptiste Flamin"
+                  }
+                }
+              },
+              {
+                "role": "Translator (German)",
+                "node": {
+                  "name": {
+                    "full": "Jan-Cristoph Müller"
+                  }
+                }
+              },
+              {
+                "role": "Translator (Polish)",
+                "node": {
+                  "name": {
+                    "full": "Wojciech Gęszczak"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "id": 139855,
+          "title": {
+            "romaji": "Fujimoto Tatsuki Tanpenshuu: 17-21",
+            "english": "Tatsuki Fujimoto Before Chainsaw Man: 17-21"
+          },
+          "format": "MANGA",
+          "episodes": null,
+          "chapters": 4,
+          "startDate": {
+            "year": 2021
+          },
+          "description": "Alien invasions, high school romances, and even bloody vampire action—all this and more awaits in four compelling short stories that reveal the starting point of Tatsuki Fujimoto, the twisted mastermind behind <i>Chainsaw Man</i>.\n<br><br>\n(Source: VIZ Media)\n<br><br>\nCompilation containing four of Fujimoto's one-shots.\n<br><br>\n1. <b>A Couple Clucking Chickens Were Kickin’ in the Schoolyard</b> (庭には二羽ニワトリがいた。); 2011<br>\n2. <b>Sasaki Stopped a Bullet</b> (佐々木くんが銃弾止めた); 2013<br>\n3.  <b>Love Is Blind</b> (恋は盲目); 2013<br>\n4. <b>Shikaku</b> (シカク); 2014",
+          "coverImage": {
+            "large": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/bx139855-dQnn5sPNrNLk.jpg"
+          },
+          "studios": {
+            "nodes": []
+          },
+          "staff": {
+            "edges": [
+              {
+                "role": "Story & Art",
+                "node": {
+                  "name": {
+                    "full": "Tatsuki Fujimoto"
+                  }
+                }
+              },
+              {
+                "role": "Translator (French)",
+                "node": {
+                  "name": {
+                    "full": "Sébastien Ludmann"
+                  }
+                }
+              },
+              {
+                "role": "Translator (English)",
+                "node": {
+                  "name": {
+                    "full": "Amanda Haley"
+                  }
+                }
+              },
+              {
+                "role": "Translator (Portuguese)",
+                "node": {
+                  "name": {
+                    "full": "Felipe Monte"
+                  }
+                }
+              },
+              {
+                "role": "Lettering (Spanish)",
+                "node": {
+                  "name": {
+                    "full": "Oliva Osanz"
+                  }
+                }
+              },
+              {
+                "role": "Translator (German)",
+                "node": {
+                  "name": {
+                    "full": "Yuko Keller"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

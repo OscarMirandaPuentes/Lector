@@ -1,10 +1,10 @@
-// Falla si encuentra emojis en el código o la documentación del proyecto.
-// Regla del proyecto: nunca usar emojis (ver CLAUDE.md).
+// Fails if it finds emojis in the project's code or documentation.
+// Project rule: never use emojis (see CLAUDE.md).
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 
 const root = process.cwd();
-const targets = ['src', 'scripts', 'app.json', 'package.json'];
+const targets = ['src', 'scripts', 'docs', 'app.json', 'package.json'];
 const extensions = new Set(['.ts', '.tsx', '.js', '.mjs', '.json', '.md']);
 const ignoredDirs = new Set(['node_modules', '.git', '.expo', 'dist', 'android', 'ios']);
 const emoji = /\p{Extended_Pictographic}/u;
@@ -23,7 +23,7 @@ function collect(path, files) {
 
 const files = [];
 for (const target of targets) collect(join(root, target), files);
-// Archivos Markdown de la raíz (CLAUDE.md, ROADMAP.md, README.md, ...).
+// Markdown files in the root (CLAUDE.md, ROADMAP.md, README.md, ...).
 for (const entry of readdirSync(root)) {
   if (extname(entry) === '.md') files.push(join(root, entry));
 }
@@ -37,8 +37,8 @@ for (const file of files) {
 }
 
 if (problems.length > 0) {
-  console.error('Se encontraron emojis (prohibidos por las reglas del proyecto):');
+  console.error('Emojis found (forbidden by the project rules):');
   for (const problem of problems) console.error(`  ${problem}`);
   process.exit(1);
 }
-console.log(`Sin emojis en ${files.length} archivos.`);
+console.log(`No emojis in ${files.length} files.`);

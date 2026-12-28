@@ -15,6 +15,8 @@ type TextButtonProps = {
   variant?: Variant;
   disabled?: boolean;
   loading?: boolean;
+  // Only for buttons that work as an option (see choice-chips.tsx).
+  selected?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -32,6 +34,7 @@ export function TextButton({
   variant = 'secondary',
   disabled = false,
   loading = false,
+  selected,
   style,
 }: TextButtonProps) {
   const { colors } = useTheme();
@@ -52,7 +55,7 @@ export function TextButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ disabled: disabled || loading }}
+      accessibilityState={{ disabled: disabled || loading, selected }}
       disabled={disabled || loading}
       onPress={onPress}
       style={({ pressed }) => [

@@ -40,19 +40,20 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Lector usa la cámara para escanear el código de barras de tus libros.",
+          "cameraPermission": "Lector uses the camera to scan the barcodes of your books.",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Lector usa la cámara para tomar la foto de portada de tus libros.",
+          "cameraPermission": "Lector uses the camera to take cover photos of your books.",
           "microphonePermission": false
         }
       ],
       "expo-sqlite",
-      "expo-sharing"
+      "expo-sharing",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

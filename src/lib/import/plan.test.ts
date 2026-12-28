@@ -1,0 +1,51 @@
+import { makeItem } from '@/lib/__fixtures__/item';
+import type { NewItemInput } from '@/lib/types';
+
+import { planImport } from './plan';
+
+const entry = (overrides: Partial<NewItemInput> = {}): NewItemInput => ({
+  type: 'game',
+  barcode: null,
+  title: 'Dark Souls III',
+  platform: 'PC',
+  source: 'steam',
+  sourceId: '374320',
+  progress: 100,
+  ...overrides,
+});
+const steamItem = makeItem({ type: 'game', title: 'DARK SOULS III', source: 'steam', sourceId: '374320', platform: 'PC' });
+
+describe('planImport', () => {
+  it('adds new entries and updates only the playtime of known ones', () => {
+    const known = { ...steamItem, progress: 60, rating: 90, coverUrl: 'x' };
+    const added = entry({ title: 'Hades', sourceId: '1145360' });
+    expect(planImport([known], [entry({ coverUrl: 'y' }), added])).toEqual({
+      add: [added],
+      update: [{ item: known, patch: { progress: 100 } }],
+      unchanged: 0,
+      deleted: 0,
+    });
+  });
+
+  it('never lowers the playtime and fills in a missing cover', () => {
+    const known = { ...steamItem, progress: 200 };
+    expect(planImport([known], [entry()])).toMatchObject({ add: [], update: [], unchanged: 1 });
+    expect(planImport([known], [entry({ coverUrl: 'y' })]).update).toEqual([{ item: known, patch: { coverUrl: 'y' } }]);
+  });
+
+  it('matches the same title from another source, unless the platform is different', () => {
+    const manual = makeItem({ type: 'game', title: 'Dark Souls\u2122 III' });
+    expect(planImport([manual], [entry()]).update).toHaveLength(1);
+    expect(planImport([{ ...manual, platform: 'PS4' }], [entry()]).add).toHaveLength(1);
+  });
+
+  it('keeps two games of the same store with the same title apart', () => {
+    const old = makeItem({ type: 'game', title: 'FINAL FANTASY VII', source: 'steam', sourceId: '39140', platform: 'PC' });
+    expect(planImport([old], [entry({ title: 'FINAL FANTASY VII', sourceId: '3837340' })]).add).toHaveLength(1);
+  });
+
+  it('does not add again what the user deleted', () => {
+    const deleted = { ...steamItem, deletedAt: '2026-12-01T00:00:00.000Z' };
+    expect(planImport([deleted], [entry()])).toEqual({ add: [], update: [], unchanged: 0, deleted: 1 });
+  });
+});

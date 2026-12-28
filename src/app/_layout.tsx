@@ -5,8 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useTheme } from '@/hooks/use-theme';
 import { DATABASE_NAME, migrateDbIfNeeded } from '@/lib/db/migrations';
 
-// Raíz: base de datos (con migraciones al arrancar), tema y un Stack que contiene las pestañas
-// y las pantallas de detalle que se abren encima.
+// Root: database (with migrations at startup), theme, and a Stack that holds the tabs
+// and the detail screens that open on top.
 export default function RootLayout() {
   const { scheme, colors } = useTheme();
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -33,8 +33,11 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: colors.background },
           }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="book/[id]" options={{ title: 'Libro' }} />
-          <Stack.Screen name="book/new" options={{ title: 'Agregar libro' }} />
+          <Stack.Screen name="item/[id]" options={{ title: 'Details' }} />
+          <Stack.Screen name="item/new" options={{ title: 'Add' }} />
+          <Stack.Screen name="keys" options={{ title: 'Service keys' }} />
+          <Stack.Screen name="import-steam" options={{ title: 'Import from Steam' }} />
+          <Stack.Screen name="match-anime" options={{ title: 'Match anime' }} />
         </Stack>
         <StatusBar style="auto" />
       </ThemeProvider>

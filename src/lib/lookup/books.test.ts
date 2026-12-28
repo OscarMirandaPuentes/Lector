@@ -10,16 +10,16 @@ import {
   openLibraryCoverUrl,
   parseGoogleBooks,
   parseOpenLibrary,
-  parseYear,
   type OpenLibraryResponse,
 } from './books';
+import { parseYear } from './common';
 
-// google-books-documented-format.json se armó con el formato documentado de la API,
-// porque sin clave la cuota pública de Google Books respondió 429 al preparar las pruebas.
-// Los archivos open-library-* son respuestas reales de Open Library.
+// google-books-documented-format.json was built from the API's documented format,
+// because without a key Google Books' public quota answered 429 when the tests were prepared.
+// The open-library-* files are real Open Library responses.
 
 describe('parseYear', () => {
-  it('extrae el año de distintos formatos de fecha', () => {
+  it('extracts the year from different date formats', () => {
     expect(parseYear('2009-03-10')).toBe(2009);
     expect(parseYear('March 2007')).toBe(2007);
     expect(parseYear('s. f.')).toBeNull();
@@ -28,7 +28,7 @@ describe('parseYear', () => {
 });
 
 describe('parseGoogleBooks', () => {
-  it('elige el volumen cuyo ISBN coincide y normaliza los campos', () => {
+  it('picks the volume whose ISBN matches and normalizes the fields', () => {
     const book = parseGoogleBooks('9780307474728', googleSample);
     expect(book).toMatchObject({
       isbn13: '9780307474728',
@@ -47,13 +47,13 @@ describe('parseGoogleBooks', () => {
     );
   });
 
-  it('devuelve null si no hay resultados', () => {
+  it('returns null if there are no results', () => {
     expect(parseGoogleBooks('9780307474728', { totalItems: 0 })).toBeNull();
   });
 });
 
 describe('parseOpenLibrary', () => {
-  it('lee una respuesta real sin portada', () => {
+  it('reads a real response without a cover', () => {
     const book = parseOpenLibrary('9780307474728', olVintage as OpenLibraryResponse);
     expect(book).toMatchObject({
       title: 'Cien años de soledad',
@@ -67,13 +67,13 @@ describe('parseOpenLibrary', () => {
     });
   });
 
-  it('recorta espacios de la editorial y toma la portada grande', () => {
+  it('trims the publisher and takes the large cover', () => {
     const book = parseOpenLibrary('9788497592208', olDebolsillo as OpenLibraryResponse);
     expect(book?.publisher).toBe('Penguin Random House');
     expect(book?.coverUrl).toBe('https://covers.openlibrary.org/b/id/7438332-L.jpg');
   });
 
-  it('devuelve null cuando Open Library no conoce el ISBN', () => {
+  it('returns null when Open Library does not know the ISBN', () => {
     expect(parseOpenLibrary('9780307474728', olNotFound)).toBeNull();
   });
 });
@@ -93,7 +93,7 @@ describe('lookupBook', () => {
     return { fetcher, calls };
   }
 
-  it('sin clave consulta primero Open Library y completa la portada por ISBN', async () => {
+  it('without a key, queries Open Library first and fills in the cover by ISBN', async () => {
     const { fetcher, calls } = fakeFetcher({ openLibrary: olVintage, google: googleSample });
     const result = await lookupBook(isbn, { fetcher });
     expect(calls).toHaveLength(1);
@@ -105,42 +105,42 @@ describe('lookupBook', () => {
     }
   });
 
-  it('con clave consulta primero Google Books', async () => {
+  it('with a key, queries Google Books first', async () => {
     const { fetcher, calls } = fakeFetcher({ openLibrary: olVintage, google: googleSample });
-    const result = await lookupBook(isbn, { fetcher, apiKey: 'clave' });
+    const result = await lookupBook(isbn, { fetcher, apiKey: 'test-key' });
     expect(calls[0]).toContain('googleapis.com');
-    expect(calls[0]).toContain('key=clave');
+    expect(calls[0]).toContain('key=test-key');
     expect(result.status === 'found' && result.book.source).toBe('google_books');
   });
 
-  it('pasa a la segunda fuente si la primera no lo tiene', async () => {
+  it('falls back to the second source if the first does not have it', async () => {
     const { fetcher } = fakeFetcher({ openLibrary: olNotFound, google: googleSample });
     const result = await lookupBook(isbn, { fetcher });
     expect(result.status === 'found' && result.book.source).toBe('google_books');
   });
 
-  it('es "no encontrado" si una fuente respondió y la otra tiene la cuota agotada', async () => {
-    const { fetcher } = fakeFetcher({ openLibrary: olNotFound, google: new HttpError('server', 'cuota', 429) });
+  it('is "not found" if one source answered and the other has no quota left', async () => {
+    const { fetcher } = fakeFetcher({ openLibrary: olNotFound, google: new HttpError('server', 'quota', 429) });
     expect(await lookupBook(isbn, { fetcher })).toEqual({ status: 'not_found' });
   });
 
-  it('es error de red si ninguna fuente respondió por falta de conexión', async () => {
-    const offline = new HttpError('network', 'sin conexión');
+  it('is a network error if no source answered because there is no connection', async () => {
+    const offline = new HttpError('network', 'offline');
     const { fetcher } = fakeFetcher({ openLibrary: offline, google: offline });
     expect(await lookupBook(isbn, { fetcher })).toEqual({ status: 'error', reason: 'network' });
   });
 
-  it('es error de servidor si ambas fuentes fallaron por otra causa', async () => {
+  it('is a server error if both sources failed for another reason', async () => {
     const { fetcher } = fakeFetcher({
-      openLibrary: new HttpError('server', 'caído', 503),
-      google: new HttpError('server', 'cuota', 429),
+      openLibrary: new HttpError('server', 'down', 503),
+      google: new HttpError('server', 'quota', 429),
     });
     expect(await lookupBook(isbn, { fetcher })).toEqual({ status: 'error', reason: 'server' });
   });
 });
 
 describe('bookToNewItem', () => {
-  it('convierte el libro en un registro de tipo libro con el ISBN como código', () => {
+  it('converts the book into a book item with the ISBN as its barcode', () => {
     const book = parseGoogleBooks('9780307474728', googleSample)!;
     const item = bookToNewItem(book);
     expect(item).toMatchObject({

@@ -1,0 +1,70 @@
+{
+  "response": {
+    "store_items": [
+      {
+        "appid": 3837340,
+        "name": "FINAL FANTASY VII",
+        "release": {
+          "steam_release_date": 1374681600,
+          "original_release_date": 0
+        },
+        "basic_info": {
+          "developers": [
+            {
+              "name": "Square Enix",
+              "creator_clan_account_id": 1012195
+            },
+            {
+              "name": "FINE Co., Ltd.",
+              "creator_clan_account_id": 45568817
+            }
+          ]
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/3837340/${FILENAME}?t=1796384065",
+          "library_capsule": "3b50db0d7b22ff324f322d4298bd399401bae1b6/library_capsule.jpg",
+          "header": "467568ecc51ea77191ce048636a6f211c1c93a9f/header.jpg"
+        }
+      },
+      {
+        "appid": 3513350,
+        "name": "Wuthering Waves",
+        "release": {
+          "steam_release_date": 1745871301
+        },
+        "basic_info": {
+          "developers": [
+            {
+              "name": "KURO GAMES"
+            }
+          ]
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/3513350/${FILENAME}?t=1797895525",
+          "library_capsule": "7e9a8e28de4ee160563b127ad5aa794a81b5d408/library_capsule.jpg",
+          "header": "0824607929996717a3e4a2506668567fbef60517/header.jpg"
+        }
+      },
+      {
+        "appid": 620,
+        "name": "Portal 2",
+        "release": {
+          "steam_release_date": 1303186800
+        },
+        "basic_info": {
+          "developers": [
+            {
+              "name": "Valve",
+              "creator_clan_account_id": 4
+            }
+          ]
+        },
+        "assets": {
+          "asset_url_format": "steam/apps/620/${FILENAME}?t=1790187113",
+          "library_capsule": "library_600x900.jpg",
+          "header": "faffc0f560786e2f05104a8d2fac837c6969bf13/header.jpg"
+        }
+      }
+    ]
+  }
+}

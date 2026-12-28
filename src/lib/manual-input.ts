@@ -1,0 +1,93 @@
+// Manual entry form: which fields each type has, and their validation.
+// Pure functions, tested in manual-input.test.ts.
+
+import { toIsbn13 } from '@/lib/isbn';
+import { hasProgressTotal, ownedByDefault, parseTotal } from '@/lib/tracking';
+import type { ItemFormat, ItemStatus, ItemType, NewItemInput } from '@/lib/types';
+
+export type ManualItemInput = {
+  isbn: string;
+  title: string;
+  creator: string;
+  publisher: string;
+  platform: string;
+  year: string;
+  total: string;
+  format: ItemFormat | null;
+  status: ItemStatus | null;
+};
+
+export const EMPTY_MANUAL_INPUT: ManualItemInput = {
+  isbn: '',
+  title: '',
+  creator: '',
+  publisher: '',
+  platform: '',
+  year: '',
+  total: '',
+  format: null,
+  status: null,
+};
+
+type ManualFields = {
+  isbn?: boolean;
+  publisher?: boolean;
+  platform?: boolean;
+  format?: boolean;
+  // Label of the creator and total fields; without a label the form does not show them.
+  creator?: string;
+  total?: string;
+};
+
+// Title, year and status are common to every type.
+export const MANUAL_FIELDS: Record<ItemType, ManualFields> = {
+  book: { isbn: true, creator: 'Author', publisher: true, total: 'Pages' },
+  game: { platform: true, creator: 'Developer' },
+  anime: { format: true, total: 'Episodes' },
+  manga: { creator: 'Author', total: 'Chapters' },
+  series: { total: 'Episodes' },
+  movie: { creator: 'Director' },
+};
+
+export type ManualErrors = Partial<Record<keyof ManualItemInput, string>>;
+export type ManualValidation = { ok: true; item: NewItemInput } | { ok: false; errors: ManualErrors };
+
+export function validateManualInput(type: ItemType, input: ManualItemInput): ManualValidation {
+  const fields = MANUAL_FIELDS[type];
+  const errors: ManualErrors = {};
+  const title = input.title.trim();
+  const isbnText = fields.isbn ? input.isbn.trim() : '';
+  const yearText = input.year.trim();
+  const isbn = isbnText ? toIsbn13(isbnText) : null;
+  const year = yearText ? Number(yearText) : null;
+  const total = parseTotal(fields.total ? input.total : '');
+
+  if (!title) errors.title = 'Title is required.';
+  if (isbnText && !isbn) errors.isbn = 'Invalid ISBN.';
+  if (year !== null && (!Number.isInteger(year) || year < 1000 || year > 2100)) errors.year = 'Invalid year.';
+  if (!total.ok) errors.total = total.error;
+  if (Object.keys(errors).length > 0 || !total.ok) return { ok: false, errors };
+
+  const creator = fields.creator ? input.creator.trim() : '';
+  const isCompleted = input.status === 'completed';
+  return {
+    ok: true,
+    item: {
+      type,
+      barcode: isbn,
+      title,
+      creators: creator ? [creator] : [],
+      publisher: (fields.publisher && input.publisher.trim()) || null,
+      platform: (fields.platform && input.platform.trim()) || null,
+      releaseYear: year,
+      // Books keep their total as the page count, like the ones that come from the APIs.
+      pageCount: type === 'book' ? total.value : null,
+      progressTotal: type === 'book' ? null : total.value,
+      progress: isCompleted && hasProgressTotal(type) ? total.value : null,
+      format: fields.format ? input.format : null,
+      status: input.status,
+      owned: ownedByDefault(type),
+      source: 'manual',
+    },
+  };
+}

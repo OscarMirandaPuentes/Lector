@@ -1,0 +1,46 @@
+# Lector
+
+Espejo en español de [README.md](../../README.md). Si hay diferencias, vale la versión en inglés.
+
+App móvil para llevar el registro de hobbies. Registra libros, videojuegos, anime, manga, series y películas con estado, progreso y calificación. Los libros se agregan escaneando su código de barras; lo demás buscando en su catálogo o a mano.
+
+- Reglas del proyecto: [CLAUDE.es.md](CLAUDE.es.md)
+- Hoja de ruta: [ROADMAP.md](ROADMAP.md)
+- Versión en inglés de la documentación: [README.md](../../README.md)
+
+## Puesta en marcha
+
+1. Instalar dependencias: `npm install`
+2. Opcional: copiar `.env.example` como `.env` y poner la clave de Google Books.
+3. Iniciar el servidor de desarrollo: `npx expo start`
+4. En el teléfono Android, abrir Expo Go y escanear el código QR que aparece en la terminal.
+
+## Claves de los servicios
+
+El anime y el manga no necesitan clave. Para lo demás, crear las claves gratuitas e ingresarlas en Settings > Service keys; "Test catalogs" comprueba los catálogos. "Load from file" las lee de un archivo de texto con el formato descrito en `src/lib/keys-file.ts`; después hay que borrar ese archivo del teléfono.
+
+- Películas y series: en [TMDB](https://www.themoviedb.org/settings/api), pedir una clave de API para uso personal. La clave corta es la más fácil de escribir.
+- Juegos: en la [consola de desarrolladores de Twitch](https://dev.twitch.tv/console/apps), registrar una aplicación con `http://localhost` como URL de redirección y "Confidential" como tipo de cliente. Copiar el client ID y crear un client secret. Twitch pide autenticación en dos pasos en la cuenta.
+- Biblioteca de Steam: crear una [clave de Steam Web API](https://steamcommunity.com/dev/apikey) y poner Game details en Public en la privacidad del perfil. Después usar Settings > Import from Steam.
+
+## Probar en el teléfono
+
+1. Escanear 5 libros reales, incluidas ediciones en español: cada uno se guarda con su portada.
+2. Volver a escanear uno: aparece "Already in your library" y no se crea un duplicado.
+3. Escanear algo que no es un libro (por ejemplo, un producto del supermercado): aparece "Not a book".
+4. Escribir un ISBN que no esté en las APIs: "Add manually" abre el formulario con el ISBN ya escrito.
+5. Con el modo avión activado: la biblioteca y las portadas se siguen viendo, y al escanear aparece "No connection" con "Retry".
+6. Cambiar el tema del teléfono entre claro y oscuro: la app cambia sin colores rotos.
+7. Exportar desde Settings, usar "Delete all data", importar el archivo y comprobar que la biblioteca queda igual.
+8. En la pestaña Add, elegir otro tipo, buscar un título, agregarlo y encontrarlo con los filtros de Library.
+9. En su ficha, cambiar estado, progreso, calificación, fechas y notas, volver y abrirla de nuevo: todo quedó guardado. Probar también a volver con el teclado abierto.
+10. Agregar otra vez el mismo resultado: aparece "Already in your library". Buscar un juego importado de Steam y agregarlo: aparece "You may already have this".
+11. En Settings > Match anime with AniList, buscar las coincidencias, elegir una a mano, volver con el botón atrás del teléfono (la revisión sigue abierta) y guardar.
+
+## Comandos
+
+| Comando | Qué hace |
+|---|---|
+| `npm start` | Servidor de desarrollo |
+| `npm test` | Pruebas unitarias |
+| `npm run check` | Tipos, lint, pruebas y verificación de que no hay emojis |

@@ -1,16 +1,16 @@
-// Captura de la portada con la cámara del teléfono (específico del móvil, por eso vive fuera de lib/).
+// Cover capture with the phone camera (mobile-specific, so it lives outside lib/).
 
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
-// 600 px de ancho bastan para la ficha y dejan cada portada en unos 60 KB.
+// 600 px wide is enough for the detail screen and keeps each cover at about 60 KB.
 const COVER_WIDTH = 600;
 const COVER_QUALITY = 0.7;
 
 export type CoverPhotoResult = { status: 'taken'; uri: string } | { status: 'canceled' } | { status: 'denied' };
 
-// Abre la cámara con recorte en proporción de portada (2:3), reduce la foto y la deja en la caché.
-// Para conservarla hay que pasar la URI a storeCoverPhoto (lib/covers.ts).
+// Opens the camera with a cover-ratio crop (2:3), shrinks the photo and leaves it in the cache.
+// To keep it, pass the URI to storeCoverPhoto (lib/covers.ts).
 export async function takeCoverPhoto(): Promise<CoverPhotoResult> {
   const permission = await ImagePicker.requestCameraPermissionsAsync();
   if (!permission.granted) return { status: 'denied' };

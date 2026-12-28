@@ -1,11 +1,22 @@
-// Repositorio de registros. Es el único lugar que escribe SQL (CLAUDE.md).
+// Item repository. The only place that writes SQL (CLAUDE.md).
 
 import { randomUUID } from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import type { ImportPlan } from '@/lib/import/plan';
 import { planMerge } from '@/lib/sync/merge';
-import { buildSearchText, foldText } from '@/lib/text';
-import type { Item, ItemCondition, ItemPatch, ItemSource, ItemType, NewItemInput } from '@/lib/types';
+import { buildSearchText, foldText, titleKey } from '@/lib/text';
+import { ITEM_TYPES } from '@/lib/tracking';
+import type {
+  Item,
+  ItemCondition,
+  ItemFormat,
+  ItemPatch,
+  ItemSource,
+  ItemStatus,
+  ItemType,
+  NewItemInput,
+} from '@/lib/types';
 
 type ItemRow = {
   id: string;
@@ -25,6 +36,14 @@ type ItemRow = {
   source_id: string | null;
   condition: string | null;
   notes: string | null;
+  status: string | null;
+  format: string | null;
+  progress: number | null;
+  progress_total: number | null;
+  rating: number | null;
+  started_at: string | null;
+  finished_at: string | null;
+  owned: number;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -32,7 +51,8 @@ type ItemRow = {
 
 const COLUMNS =
   'id, type, barcode, title, subtitle, creators, publisher, platform, release_year, page_count, language, ' +
-  'description, cover_url, source, source_id, condition, notes, created_at, updated_at, deleted_at';
+  'description, cover_url, source, source_id, condition, notes, status, format, progress, progress_total, rating, ' +
+  'started_at, finished_at, owned, created_at, updated_at, deleted_at';
 
 function parseCreators(value: string): string[] {
   try {
@@ -62,6 +82,14 @@ function fromRow(row: ItemRow): Item {
     sourceId: row.source_id,
     condition: row.condition as ItemCondition | null,
     notes: row.notes,
+    status: row.status as ItemStatus | null,
+    format: row.format as ItemFormat | null,
+    progress: row.progress,
+    progressTotal: row.progress_total,
+    rating: row.rating,
+    startedAt: row.started_at,
+    finishedAt: row.finished_at,
+    owned: row.owned === 1,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     deletedAt: row.deleted_at,
@@ -72,8 +100,8 @@ function searchTextOf(item: Item): string {
   return buildSearchText([item.title, item.subtitle, ...item.creators, item.publisher, item.barcode]);
 }
 
-// Valores en el mismo orden que COLUMNS, más raw_json y search_text.
-function insertParams(item: Item, rawJson: string | null) {
+// Values in the same order as COLUMNS, plus the local-only columns.
+function insertParams(item: Item, rawJson: string | null, fetchedAt: string | null) {
   return [
     item.id,
     item.type,
@@ -92,28 +120,45 @@ function insertParams(item: Item, rawJson: string | null) {
     item.sourceId,
     item.condition,
     item.notes,
+    item.status,
+    item.format,
+    item.progress,
+    item.progressTotal,
+    item.rating,
+    item.startedAt,
+    item.finishedAt,
+    item.owned ? 1 : 0,
     item.createdAt,
     item.updatedAt,
     item.deletedAt,
     rawJson,
     searchTextOf(item),
+    fetchedAt,
   ];
 }
 
-async function insertRow(db: SQLiteDatabase, item: Item, rawJson: string | null): Promise<void> {
+// fetchedAt is when the data came from the API; null if it is unknown.
+async function insertRow(
+  db: SQLiteDatabase,
+  item: Item,
+  rawJson: string | null,
+  fetchedAt: string | null,
+): Promise<void> {
+  const params = insertParams(item, rawJson, fetchedAt);
   await db.runAsync(
-    `INSERT INTO items (${COLUMNS}, raw_json, search_text)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    insertParams(item, rawJson),
+    `INSERT INTO items (${COLUMNS}, raw_json, search_text, fetched_at)
+     VALUES (${params.map(() => '?').join(', ')})`,
+    params,
   );
 }
 
-// Reemplaza todos los campos sincronizables; conserva raw_json.
+// Replaces every syncable field; keeps raw_json.
 async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
   await db.runAsync(
     `UPDATE items SET type = ?, barcode = ?, title = ?, subtitle = ?, creators = ?, publisher = ?, platform = ?,
        release_year = ?, page_count = ?, language = ?, description = ?, cover_url = ?, source = ?, source_id = ?,
-       condition = ?, notes = ?, created_at = ?, updated_at = ?, deleted_at = ?, search_text = ?
+       condition = ?, notes = ?, status = ?, format = ?, progress = ?, progress_total = ?, rating = ?,
+       started_at = ?, finished_at = ?, owned = ?, created_at = ?, updated_at = ?, deleted_at = ?, search_text = ?
      WHERE id = ?`,
     [
       item.type,
@@ -132,6 +177,14 @@ async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
       item.sourceId,
       item.condition,
       item.notes,
+      item.status,
+      item.format,
+      item.progress,
+      item.progressTotal,
+      item.rating,
+      item.startedAt,
+      item.finishedAt,
+      item.owned ? 1 : 0,
       item.createdAt,
       item.updatedAt,
       item.deletedAt,
@@ -158,31 +211,93 @@ export async function findActiveByBarcode(db: SQLiteDatabase, barcode: string): 
   return row ? fromRow(row) : null;
 }
 
-function escapeLike(value: string): string {
-  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
+export async function findActiveBySource(
+  db: SQLiteDatabase,
+  type: ItemType,
+  source: ItemSource,
+  sourceId: string,
+): Promise<Item | null> {
+  const row = await db.getFirstAsync<ItemRow>(
+    `SELECT ${COLUMNS} FROM items WHERE type = ? AND source = ? AND source_id = ? AND deleted_at IS NULL`,
+    [type, source, sourceId],
+  );
+  return row ? fromRow(row) : null;
 }
 
-// Registros activos de un tipo, del más reciente al más antiguo.
-// La búsqueda ignora mayúsculas y tildes (ver lib/text.ts).
-export async function listItems(db: SQLiteDatabase, type: ItemType, search = ''): Promise<Item[]> {
-  const term = foldText(search.trim());
-  if (!term) {
-    const rows = await db.getAllAsync<ItemRow>(
-      `SELECT ${COLUMNS} FROM items WHERE type = ? AND deleted_at IS NULL ORDER BY created_at DESC`,
-      [type],
-    );
-    return rows.map(fromRow);
-  }
+// Active item of the same type whose title or subtitle matches any of the given titles.
+export async function findSimilarTitle(
+  db: SQLiteDatabase,
+  type: ItemType,
+  titles: (string | null | undefined)[],
+): Promise<Item | null> {
+  const wanted = new Set(titles.map((title) => titleKey(title ?? '')).filter(Boolean));
+  const rows = await db.getAllAsync<{ id: string; title: string; subtitle: string | null }>(
+    'SELECT id, title, subtitle FROM items WHERE type = ? AND deleted_at IS NULL',
+    [type],
+  );
+  const match = rows.find((row) => wanted.has(titleKey(row.title)) || wanted.has(titleKey(row.subtitle ?? '')));
+  return match ? getItemById(db, match.id) : null;
+}
+
+// Items from a source whose data was fetched before the given time, or at an unknown time.
+export async function listStaleItems(
+  db: SQLiteDatabase,
+  source: ItemSource,
+  before: string,
+  limit: number,
+): Promise<Item[]> {
   const rows = await db.getAllAsync<ItemRow>(
     `SELECT ${COLUMNS} FROM items
-     WHERE type = ? AND deleted_at IS NULL AND search_text LIKE ? ESCAPE '\\'
-     ORDER BY created_at DESC`,
-    [type, `%${escapeLike(term)}%`],
+     WHERE source = ? AND source_id IS NOT NULL AND deleted_at IS NULL AND (fetched_at IS NULL OR fetched_at < ?)
+     ORDER BY fetched_at ASC LIMIT ?`,
+    [source, before, limit],
   );
   return rows.map(fromRow);
 }
 
-// Último registro activo agregado a mano; sirve de base para el siguiente tomo de una serie.
+export async function markFetched(db: SQLiteDatabase, id: string): Promise<void> {
+  await db.runAsync('UPDATE items SET fetched_at = ? WHERE id = ?', [nowIso(), id]);
+}
+
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+export type ItemFilter = {
+  type?: ItemType | null;
+  // 'none' selects the items without a status.
+  status?: ItemStatus | 'none' | null;
+  search?: string;
+};
+
+// Active items that match the filter, newest first.
+// The search ignores case and accents (see lib/text.ts).
+export async function listItems(db: SQLiteDatabase, filter: ItemFilter = {}): Promise<Item[]> {
+  const conditions = ['deleted_at IS NULL'];
+  const params: string[] = [];
+  if (filter.type) {
+    conditions.push('type = ?');
+    params.push(filter.type);
+  }
+  if (filter.status === 'none') {
+    conditions.push('status IS NULL');
+  } else if (filter.status) {
+    conditions.push('status = ?');
+    params.push(filter.status);
+  }
+  const term = foldText((filter.search ?? '').trim());
+  if (term) {
+    conditions.push("search_text LIKE ? ESCAPE '\\'");
+    params.push(`%${escapeLike(term)}%`);
+  }
+  const rows = await db.getAllAsync<ItemRow>(
+    `SELECT ${COLUMNS} FROM items WHERE ${conditions.join(' AND ')} ORDER BY created_at DESC, title ASC`,
+    params,
+  );
+  return rows.map(fromRow);
+}
+
+// Last active item added manually; the starting point for the next volume of a series.
 export async function getLastManualItem(db: SQLiteDatabase, type: ItemType): Promise<Item | null> {
   const row = await db.getFirstAsync<ItemRow>(
     `SELECT ${COLUMNS} FROM items
@@ -193,12 +308,15 @@ export async function getLastManualItem(db: SQLiteDatabase, type: ItemType): Pro
   return row ? fromRow(row) : null;
 }
 
-export async function countActiveItems(db: SQLiteDatabase, type: ItemType): Promise<number> {
-  const row = await db.getFirstAsync<{ total: number }>(
-    'SELECT COUNT(*) AS total FROM items WHERE type = ? AND deleted_at IS NULL',
-    [type],
+export type TypeCounts = Record<ItemType, number>;
+
+export async function countActiveByType(db: SQLiteDatabase): Promise<TypeCounts> {
+  const rows = await db.getAllAsync<{ type: string; total: number }>(
+    'SELECT type, COUNT(*) AS total FROM items WHERE deleted_at IS NULL GROUP BY type',
   );
-  return row?.total ?? 0;
+  const counts: TypeCounts = { book: 0, game: 0, anime: 0, manga: 0, series: 0, movie: 0 };
+  for (const type of ITEM_TYPES) counts[type] = rows.find((row) => row.type === type)?.total ?? 0;
+  return counts;
 }
 
 export async function insertItem(db: SQLiteDatabase, input: NewItemInput): Promise<Item> {
@@ -221,11 +339,19 @@ export async function insertItem(db: SQLiteDatabase, input: NewItemInput): Promi
     sourceId: input.sourceId ?? null,
     condition: input.condition ?? null,
     notes: input.notes ?? null,
+    status: input.status ?? null,
+    format: input.format ?? null,
+    progress: input.progress ?? null,
+    progressTotal: input.progressTotal ?? null,
+    rating: input.rating ?? null,
+    startedAt: input.startedAt ?? null,
+    finishedAt: input.finishedAt ?? null,
+    owned: input.owned ?? true,
     createdAt: now,
     updatedAt: now,
     deletedAt: null,
   };
-  await insertRow(db, item, input.rawJson ?? null);
+  await insertRow(db, item, input.rawJson ?? null, input.source === 'manual' ? null : now);
   return item;
 }
 
@@ -246,15 +372,29 @@ export async function softDeleteItem(db: SQLiteDatabase, id: string): Promise<vo
   ]);
 }
 
-// Deshace un borrado lógico. Falla si mientras tanto se guardó otro registro con el mismo código.
+// Reverts a soft delete. Fails if another item with the same barcode or source was saved in the meantime.
 export async function restoreItem(db: SQLiteDatabase, id: string): Promise<void> {
   await db.runAsync('UPDATE items SET deleted_at = NULL, updated_at = ? WHERE id = ?', [nowIso(), id]);
 }
 
-// Todos los registros, incluidos los borrados: los borrados lógicos también se sincronizan.
+// Empties the library for good. The only place that removes rows: soft-deleted items would block
+// importing an older backup again, because the deletion is newer than the backup.
+export async function eraseAllItems(db: SQLiteDatabase): Promise<void> {
+  await db.runAsync('DELETE FROM items');
+}
+
+// Every item, including deleted ones: soft deletes are synced too.
 export async function exportAllItems(db: SQLiteDatabase): Promise<Item[]> {
   const rows = await db.getAllAsync<ItemRow>(`SELECT ${COLUMNS} FROM items ORDER BY created_at ASC`);
   return rows.map(fromRow);
+}
+
+// Saves an import from a store (lib/import/) all at once: if something fails, nothing changes.
+export async function applyImport(db: SQLiteDatabase, plan: ImportPlan): Promise<void> {
+  await db.withTransactionAsync(async () => {
+    for (const entry of plan.add) await insertItem(db, entry);
+    for (const { item, patch } of plan.update) await updateItem(db, item.id, patch);
+  });
 }
 
 export type ImportSummary = { inserted: number; updated: number; skipped: number };
@@ -263,7 +403,7 @@ export async function importItems(db: SQLiteDatabase, incoming: Item[]): Promise
   const plan = planMerge(await exportAllItems(db), incoming);
   await db.withTransactionAsync(async () => {
     for (const operation of plan.operations) {
-      if (operation.kind === 'insert') await insertRow(db, operation.item, null);
+      if (operation.kind === 'insert') await insertRow(db, operation.item, null, null);
       else await replaceRow(db, operation.item);
     }
   });

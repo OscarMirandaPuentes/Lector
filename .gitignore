@@ -42,5 +42,8 @@ example
 /ios
 /android
 
-# claves locales
+# local keys
 .env
+
+# personal data and one-off scripts
+/local/

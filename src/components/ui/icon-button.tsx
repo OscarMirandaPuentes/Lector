@@ -7,10 +7,10 @@ import { Icon, type IconName } from './icon';
 
 type IconButtonProps = {
   icon: IconName;
-  // Obligatorio: los botones que solo tienen icono llevan accessibilityLabel (CLAUDE.md).
+  // Required: icon-only buttons have an accessibilityLabel (CLAUDE.md).
   accessibilityLabel: string;
   onPress: () => void;
-  // "overlay" se usa sobre la cámara: fondo oscuro translúcido e icono claro.
+  // "overlay" is used over the camera: translucent dark background and light icon.
   tone?: 'default' | 'overlay';
   selected?: boolean;
 };

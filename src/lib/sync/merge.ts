@@ -1,16 +1,17 @@
-// Mezcla de colecciones. La usa la importación de respaldos y la usará la sincronización con Google Drive.
-// Reglas:
-// - Los registros se identifican por id.
-// - Gana la versión con updatedAt más reciente; a igualdad, se queda la local.
-// - Los borrados lógicos (deletedAt) se tratan como un cambio más, así que se propagan.
-// - Nunca quedan dos registros activos con el mismo código de barras: el entrante se omite.
+// Collection merge. Used by backup import, and later by Google Drive sync.
+// Rules:
+// - Items are identified by id.
+// - The version with the latest updatedAt wins; on a tie, the local one stays.
+// - Soft deletes (deletedAt) are treated like any other change, so they propagate.
+// - Two active items never share a barcode or a source entry (such as the same Steam game):
+//   the incoming one is skipped.
 
 import type { Item } from '@/lib/types';
 
 export type MergeOperation = { kind: 'insert' | 'update'; item: Item };
 
 export type MergePlan = {
-  // En el mismo orden en que deben aplicarse.
+  // In the order in which they must be applied.
   operations: MergeOperation[];
   skipped: Item[];
 };
@@ -19,11 +20,20 @@ function isNewer(candidate: string, current: string): boolean {
   return Date.parse(candidate) > Date.parse(current);
 }
 
+// Keys that only one active item can hold. They match the unique indexes in lib/db/migrations.ts.
+function uniqueKeys(item: Item): string[] {
+  if (item.deletedAt) return [];
+  const keys: string[] = [];
+  if (item.barcode) keys.push(`barcode:${item.barcode}`);
+  if (item.sourceId && item.type !== 'book') keys.push(`source:${item.type}:${item.source}:${item.sourceId}`);
+  return keys;
+}
+
 export function planMerge(local: Item[], incoming: Item[]): MergePlan {
   const byId = new Map(local.map((item) => [item.id, item]));
-  const activeBarcodes = new Map<string, string>();
+  const owners = new Map<string, string>();
   for (const item of local) {
-    if (!item.deletedAt && item.barcode) activeBarcodes.set(item.barcode, item.id);
+    for (const key of uniqueKeys(item)) owners.set(key, item.id);
   }
 
   const plan: MergePlan = { operations: [], skipped: [] };
@@ -31,19 +41,17 @@ export function planMerge(local: Item[], incoming: Item[]): MergePlan {
     const current = byId.get(item.id);
     if (current && !isNewer(item.updatedAt, current.updatedAt)) continue;
 
-    if (!item.deletedAt && item.barcode) {
-      const owner = activeBarcodes.get(item.barcode);
-      if (owner && owner !== item.id) {
-        plan.skipped.push(item);
-        continue;
-      }
+    const keys = uniqueKeys(item);
+    if (keys.some((key) => (owners.get(key) ?? item.id) !== item.id)) {
+      plan.skipped.push(item);
+      continue;
     }
 
-    // Actualiza el registro de códigos activos con la nueva versión.
-    if (current?.barcode && activeBarcodes.get(current.barcode) === item.id) {
-      activeBarcodes.delete(current.barcode);
+    // Updates the key map with the new version.
+    if (current) {
+      for (const key of uniqueKeys(current)) owners.delete(key);
     }
-    if (!item.deletedAt && item.barcode) activeBarcodes.set(item.barcode, item.id);
+    for (const key of keys) owners.set(key, item.id);
 
     plan.operations.push({ kind: current ? 'update' : 'insert', item });
     byId.set(item.id, item);

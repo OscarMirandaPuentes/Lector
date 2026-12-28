@@ -1,9 +1,13 @@
-// Formato del archivo de exportación. Es también el formato de sincronización futura
-// con Google Drive: si cambia, se sube EXPORT_SCHEMA_VERSION (CLAUDE.md).
+// Export file format. It is also the future sync format
+// for Google Drive: if it changes, raise EXPORT_SCHEMA_VERSION (CLAUDE.md).
 
-import type { Item, ItemCondition, ItemSource, ItemType } from '@/lib/types';
+import { isCalendarDate, ITEM_FORMATS, ITEM_STATUSES, ITEM_TYPES } from '@/lib/tracking';
+import type { Item, ItemCondition, ItemSource } from '@/lib/types';
 
-export const EXPORT_SCHEMA_VERSION = 1;
+// 1: books only. 2: adds status, format, progress, rating, dates and ownership for every type.
+export const EXPORT_SCHEMA_VERSION = 2;
+// Version 1 files are still accepted: the fields they lack get their default value.
+const SUPPORTED_VERSIONS: unknown[] = [1, EXPORT_SCHEMA_VERSION];
 
 export type ExportFile = {
   app: 'lector';
@@ -23,8 +27,17 @@ export function buildExport(items: Item[], now: Date = new Date()): ExportFile {
   return { app: 'lector', schemaVersion: EXPORT_SCHEMA_VERSION, exportedAt: now.toISOString(), items };
 }
 
-const ITEM_TYPES: ItemType[] = ['book', 'game'];
-const ITEM_SOURCES: ItemSource[] = ['google_books', 'open_library', 'igdb', 'manual'];
+const ITEM_SOURCES: ItemSource[] = [
+  'google_books',
+  'open_library',
+  'igdb',
+  'anilist',
+  'tmdb',
+  'steam',
+  'psn',
+  'playnite',
+  'manual',
+];
 const ITEM_CONDITIONS: ItemCondition[] = ['new', 'used'];
 
 function str(value: unknown): string | null {
@@ -35,11 +48,16 @@ function num(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
+function count(value: unknown, max = Number.MAX_SAFE_INTEGER): number | null {
+  const parsed = num(value);
+  return parsed !== null && Number.isInteger(parsed) && parsed >= 0 && parsed <= max ? parsed : null;
+}
+
 function isDate(value: unknown): value is string {
   return typeof value === 'string' && !Number.isNaN(Date.parse(value));
 }
 
-// Valida un registro importado. Estricto con los campos obligatorios y tolerante con los opcionales.
+// Validates an imported item. Strict with required fields and tolerant with optional ones.
 function parseItem(value: unknown): Item | null {
   if (typeof value !== 'object' || value === null) return null;
   const v = value as Record<string, unknown>;
@@ -67,34 +85,42 @@ function parseItem(value: unknown): Item | null {
     sourceId: str(v.sourceId),
     condition: ITEM_CONDITIONS.find((c) => c === v.condition) ?? null,
     notes: str(v.notes),
+    status: ITEM_STATUSES.find((s) => s === v.status) ?? null,
+    format: ITEM_FORMATS.find((f) => f === v.format) ?? null,
+    progress: count(v.progress),
+    progressTotal: count(v.progressTotal),
+    rating: count(v.rating, 100),
+    startedAt: isCalendarDate(v.startedAt) ? v.startedAt : null,
+    finishedAt: isCalendarDate(v.finishedAt) ? v.finishedAt : null,
+    owned: typeof v.owned === 'boolean' ? v.owned : true,
     createdAt: v.createdAt,
     updatedAt: v.updatedAt,
     deletedAt: isDate(v.deletedAt) ? v.deletedAt : null,
   };
 }
 
-// Lee el texto de un archivo exportado. Lanza ExportFormatError con un mensaje para el usuario.
+// Reads the text of an exported file. Throws ExportFormatError with a message for the user.
 export function parseExport(text: string): Item[] {
   let data: unknown;
   try {
     data = JSON.parse(text);
   } catch {
-    throw new ExportFormatError('El archivo no es un JSON válido.');
+    throw new ExportFormatError('The file is not valid JSON.');
   }
   if (typeof data !== 'object' || data === null) {
-    throw new ExportFormatError('El archivo no es una exportación de Lector.');
+    throw new ExportFormatError('The file is not a Lector export.');
   }
   const file = data as Record<string, unknown>;
   if (file.app !== 'lector' || !Array.isArray(file.items)) {
-    throw new ExportFormatError('El archivo no es una exportación de Lector.');
+    throw new ExportFormatError('The file is not a Lector export.');
   }
-  if (file.schemaVersion !== EXPORT_SCHEMA_VERSION) {
-    throw new ExportFormatError(`Versión de archivo no compatible (${String(file.schemaVersion)}).`);
+  if (!SUPPORTED_VERSIONS.includes(file.schemaVersion)) {
+    throw new ExportFormatError(`Unsupported file version (${String(file.schemaVersion)}).`);
   }
 
   const items = file.items.map(parseItem);
   if (items.some((item) => item === null)) {
-    throw new ExportFormatError('El archivo tiene registros incompletos o dañados.');
+    throw new ExportFormatError('The file has incomplete or damaged items.');
   }
   return items as Item[];
 }

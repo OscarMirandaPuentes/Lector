@@ -1,11 +1,11 @@
-// Utilidades de ISBN. Funciones puras, con pruebas en isbn.test.ts.
+// ISBN utilities. Pure functions, tested in isbn.test.ts.
 
-// Quita guiones, espacios y cualquier carácter que no sea dígito o X.
+// Removes hyphens, spaces and any character that is not a digit or X.
 export function normalizeIsbn(input: string): string {
   return input.toUpperCase().replace(/[^0-9X]/g, '');
 }
 
-// Dígito de control EAN-13 a partir de los 12 primeros dígitos.
+// EAN-13 check digit computed from the first 12 digits.
 function ean13CheckDigit(first12: string): number {
   let sum = 0;
   for (let i = 0; i < 12; i++) {
@@ -33,15 +33,15 @@ export function isbn10to13(isbn10: string): string {
   return `${first12}${ean13CheckDigit(first12)}`;
 }
 
-// Un código de barras es de libro si es un EAN-13 válido con prefijo 978 o 979.
-// El prefijo 9790 es ISMN (partituras), no libros.
+// A barcode belongs to a book if it is a valid EAN-13 with prefix 978 or 979.
+// Prefix 9790 is ISMN (sheet music), not books.
 export function isBookBarcode(code: string): boolean {
   if (!isValidIsbn13(code)) return false;
   return code.startsWith('978') || (code.startsWith('979') && !code.startsWith('9790'));
 }
 
-// Convierte lo escaneado o escrito por el usuario (ISBN-13 o ISBN-10, con o sin guiones)
-// a un ISBN-13 de libro. Devuelve null si no es un ISBN válido.
+// Converts what the user scanned or typed (ISBN-13 or ISBN-10, with or without hyphens)
+// to a book ISBN-13. Returns null if it is not a valid ISBN.
 export function toIsbn13(input: string): string | null {
   const code = normalizeIsbn(input);
   if (code.length === 13) return isBookBarcode(code) ? code : null;

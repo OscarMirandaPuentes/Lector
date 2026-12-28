@@ -4,12 +4,12 @@ import type { ColorValue } from 'react-native';
 
 import { IconSize } from '@/constants/theme';
 
-// Solo se permiten iconos Ionicons en variante "-outline" (CLAUDE.md).
+// Only Ionicons in the "-outline" variant are allowed (CLAUDE.md).
 export type IconName = Extract<ComponentProps<typeof Ionicons>['name'], `${string}-outline`>;
 
 type IconProps = {
   name: IconName;
-  // ColorValue para aceptar también el color que entrega la barra de pestañas.
+  // ColorValue, to also accept the color provided by the tab bar.
   color: ColorValue;
   size?: number;
 };

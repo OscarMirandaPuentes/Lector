@@ -1,0 +1,75 @@
+# Hoja de ruta
+
+Espejo en español de [ROADMAP.md](../../ROADMAP.md). Si hay diferencias, vale la versión en inglés.
+
+Estado de cada iteración. Al terminar una, se marca con [x] y se anota lo pendiente.
+
+## Fase 1: Libros (implementada, falta probar en el teléfono)
+- [x] 1.0 Reglas del agente (CLAUDE.md) y hoja de ruta (este archivo).
+- [x] 1.1 Proyecto base: Expo SDK 58 + expo-router, tema claro/oscuro, barra inferior con Scan, Library y Settings, script `npm run check`.
+- [x] 1.2 APIs comprobadas: Open Library respondió con 3 ISBN reales (2 ediciones en español). Google Books sin clave respondió 429 (cuota agotada).
+- [x] 1.3 Lógica central con pruebas: ISBN, consulta de APIs, base SQLite, formato de exportación y merge (36 pruebas).
+- [x] 1.4 Pantalla Scan: cámara, guardado automático con Undo, avisos de duplicado, no es libro, no encontrado y sin conexión; campo para escribir el ISBN; linterna.
+- [x] 1.5 Formulario para agregar un libro a mano.
+- [x] 1.6 Library con buscador (ignora tildes) y ficha del libro (estado, notas, eliminar).
+- [x] 1.7 Settings: exportar e importar la colección en JSON.
+- [x] 1.8 Tomos rápidos: el formulario manual copia autor y editorial del último libro agregado a mano y sube el número de tomo ("Chainsaw Man 3" pasa a "Chainsaw Man 4").
+- [x] 1.9 Foto de portada con la cámara, en el formulario manual y en la ficha de cualquier libro.
+
+### Cobertura de datos (revisado el 2026-12-09)
+- Los tomos de Ivrea Argentina (ISBN 978-84 registrados en España) y de Panini México (978-607) no están en Open Library, Google Books, la BNE, la Agencia del ISBN de España ni UPCitemdb. Para ellos se usa el alta manual rápida (1.8 y 1.9).
+
+### Pendiente de la Fase 1
+- [ ] Probar en un Android real con Expo Go (lista de verificación en el README).
+- [ ] Revisar en el teléfono que el teclado no tape el campo "Type ISBN".
+- [ ] Opcional: crear la clave de Google Books y ponerla en .env.
+- [ ] Opcional: icono y pantalla de inicio propios (hoy son los del template de Expo).
+
+## Fase 2: Todos los hobbies
+Videojuegos, anime, manga, libros, series y películas, con estado, progreso y calificación. Pausa después de cada parte para probarla en el teléfono.
+
+- [x] 2A Inglés: interfaz, código y documentación en inglés, con un espejo en español en docs/es/.
+- [x] 2B Modelo de datos e interfaz para todos los tipos: estado, progreso, calificación (0 a 100), formato de anime, fechas y si se posee; pestaña Add con selector de tipo; filtros en Library. Las películas de anime van con el anime. El manga se registra por serie; los tomos escaneados siguen siendo libros. Un script local convierte los diarios de Obsidian (360 registros) en un archivo de importación.
+- [x] 2C Búsqueda en catálogos: TMDB (películas y series), IGDB (juegos) y AniList (anime y manga), con una pantalla para las claves y un aviso para los títulos que ya están en la biblioteca.
+- [x] 2D Importaciones: Steam (API oficial), y relacionar con AniList el anime importado de Obsidian.
+
+### Pendiente de 2B
+- [ ] Probar en el teléfono (puntos 8 y 9 de la lista del README).
+- [x] Importar el archivo de Obsidian en el teléfono.
+
+### Pendiente de 2C
+- [x] Probar TMDB, IGDB, Google Books y Steam con claves reales desde el computador.
+- [ ] Probar en el teléfono (punto 10 de la lista del README).
+- [x] Clave de TMDB (gratis para uso no comercial; exige mostrar su logo y aviso, y no permite guardar datos en caché más de 6 meses).
+- [x] App de desarrollador de Twitch para IGDB (gratis para uso no comercial, 4 consultas por segundo).
+- [ ] Leer los términos de AniList: https://docs.anilist.co/guide/terms-of-use (la página no se pudo leer automáticamente).
+
+### Hecho de 2D
+- [x] Importar de Steam: juegos nuevos, tiempo de juego y portadas faltantes, con una revisión antes de guardar. Probado con la biblioteca real.
+- [x] Relacionar el anime con AniList, con una revisión antes de guardar. En una prueba con los 76 títulos, 57 coincidieron solo por el título.
+- Descartado: importar de Playnite y PlayStation, porque necesitan un plugin con la cookie de sesión de la cuenta; los juegos de consola se agregan a mano. Listas de anime y películas, porque no se usa ningún servicio.
+
+### Pendiente de 2D
+- [ ] Relacionar el anime en el teléfono (punto 11 de la lista del README).
+
+### Siguiente
+- [ ] Registrar juegos en distintas plataformas (alcance por definir con el usuario).
+- [ ] Mejoras de diseño visual.
+
+## Fase 3: Google Drive
+- Respaldo y sincronización con un archivo visible `Lector/collection.json` (scope drive.file).
+- Mezcla por id usando updated_at y respetando deleted_at (reutiliza src/lib/sync/merge.ts).
+- Subir también las portadas tomadas con la cámara: hoy son archivos locales y el JSON solo guarda su ruta.
+- Requiere una development build de la app (gratis en Android): el inicio de sesión con Google no funciona en Expo Go.
+
+## Fase 4: Web / Windows
+- La misma app exportada a web como PWA instalable en Windows.
+- En la web, expo-sqlite necesita configuración adicional (wasm y cabeceras COOP/COEP); es viable porque todo el acceso a datos pasa por src/lib/db/.
+- El ISBN se ingresa por teclado o con un lector USB (el campo "Type ISBN" ya lo admite).
+
+## Ideas
+- Exportar a Obsidian: una nota Markdown por registro, con propiedades.
+- Códigos de barras de juegos con UPCitemdb (plan trial, unas 100 consultas al día).
+- Lista de deseos.
+- Préstamos.
+- Precios de mercado (PriceCharting, de pago).

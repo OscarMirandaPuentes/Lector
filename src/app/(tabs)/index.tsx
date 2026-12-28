@@ -6,8 +6,10 @@ import { useCallback, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Linking, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CatalogSearch } from '@/components/catalog-search';
 import { ScanBanner, type ScanOrigin, type ScanState } from '@/components/scan-banner';
 import { AppText } from '@/components/ui/app-text';
+import { ChoiceChips } from '@/components/ui/choice-chips';
 import { IconButton } from '@/components/ui/icon-button';
 import { TextButton } from '@/components/ui/text-button';
 import { TextField } from '@/components/ui/text-field';
@@ -15,6 +17,10 @@ import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { registerBook, type RegisterOutcome } from '@/lib/books';
 import { softDeleteItem } from '@/lib/db/items';
+import { ITEM_TYPES, TYPE_LABEL } from '@/lib/tracking';
+import type { ItemType } from '@/lib/types';
+
+const TYPES = ITEM_TYPES.map((type) => ({ value: type, label: TYPE_LABEL[type] }));
 
 function feedbackFor(outcome: RegisterOutcome): Haptics.NotificationFeedbackType {
   if (outcome.kind === 'saved') return Haptics.NotificationFeedbackType.Success;
@@ -22,17 +28,37 @@ function feedbackFor(outcome: RegisterOutcome): Haptics.NotificationFeedbackType
   return Haptics.NotificationFeedbackType.Warning;
 }
 
-export default function ScanScreen() {
-  const db = useSQLiteContext();
+// Add tab: choose a type. Books open the scanner; the other types search in their catalog.
+export default function AddScreen() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  // La cámara solo se monta mientras esta pestaña está visible (CLAUDE.md).
+  const [type, setType] = useState<ItemType>('book');
+
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <View style={[styles.types, { backgroundColor: colors.surface, paddingTop: insets.top + Spacing.sm }]}>
+        <ChoiceChips layout="scroll" options={TYPES} value={type} onChange={setType} />
+      </View>
+      {type === 'book' ? (
+        <BookScanner />
+      ) : (
+        // The key starts a new search when the type changes.
+        <CatalogSearch key={type} type={type} />
+      )}
+    </View>
+  );
+}
+
+function BookScanner() {
+  const db = useSQLiteContext();
+  const { colors } = useTheme();
+  // The camera is mounted only while this tab is visible with Books selected (CLAUDE.md).
   const isFocused = useIsFocused();
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
   const [manualCode, setManualCode] = useState('');
   const [state, setState] = useState<ScanState>({ status: 'idle' });
-  // Evita procesar el mismo código varias veces: la cámara lo reporta en cada fotograma.
+  // Avoids processing the same code several times: the camera reports it on every frame.
   const busyRef = useRef(false);
   const lastCodeRef = useRef<string | null>(null);
 
@@ -59,7 +85,7 @@ export default function ScanScreen() {
 
   const handleBarcode = useCallback(
     ({ data }: BarcodeScanningResult) => {
-      // El último código se ignora mientras su aviso siga en pantalla.
+      // The last code is ignored while its banner is still on screen.
       if (busyRef.current || data === lastCodeRef.current) return;
       void processCode(data, 'camera');
     },
@@ -97,16 +123,16 @@ export default function ScanScreen() {
                 onBarcodeScanned={state.status === 'busy' ? undefined : handleBarcode}
               />
             )}
-            <View style={[styles.topBar, { paddingTop: insets.top + Spacing.sm }]}>
+            <View style={styles.topBar}>
               <View style={[styles.hint, { backgroundColor: colors.overlay }]}>
                 <AppText variant="small" tone="onOverlay">
-                  Apunta al código de barras del libro
+                  Point at the book&apos;s barcode
                 </AppText>
               </View>
               <IconButton
                 tone="overlay"
                 icon={torch ? 'flash-outline' : 'flash-off-outline'}
-                accessibilityLabel={torch ? 'Apagar linterna' : 'Encender linterna'}
+                accessibilityLabel={torch ? 'Turn flashlight off' : 'Turn flashlight on'}
                 selected={torch}
                 onPress={() => setTorch((value) => !value)}
               />
@@ -116,24 +142,24 @@ export default function ScanScreen() {
             </View>
           </>
         ) : permission ? (
-          <View style={[styles.permission, { paddingTop: insets.top }]}>
-            <AppText variant="title">Cámara desactivada</AppText>
+          <View style={styles.permission}>
+            <AppText variant="title">Camera is off</AppText>
             <AppText tone="muted" style={styles.centered}>
-              Lector usa la cámara para leer el código de barras de tus libros. También puedes escribir el ISBN
-              abajo.
+              Lector uses the camera to read the barcodes of your books. You can also type the ISBN
+              below.
             </AppText>
             {permission.canAskAgain ? (
               <TextButton
                 variant="primary"
                 icon="camera-outline"
-                label="Permitir cámara"
+                label="Allow camera"
                 onPress={() => void requestPermission()}
               />
             ) : (
               <TextButton
                 variant="primary"
                 icon="settings-outline"
-                label="Abrir ajustes"
+                label="Open settings"
                 onPress={() => void Linking.openSettings()}
               />
             )}
@@ -145,10 +171,10 @@ export default function ScanScreen() {
             state={state}
             onDismiss={dismiss}
             onUndo={(id) => void undo(id)}
-            onOpen={(id) => router.push({ pathname: '/book/[id]', params: { id } })}
+            onOpen={(id) => router.push({ pathname: '/item/[id]', params: { id } })}
             onAddManually={(isbn) => {
               dismiss();
-              router.push({ pathname: '/book/new', params: { isbn } });
+              router.push({ pathname: '/item/new', params: { type: 'book', isbn } });
             }}
             onRetry={(isbn) => void processCode(isbn, state.status === 'done' ? state.origin : 'camera')}
           />
@@ -158,7 +184,7 @@ export default function ScanScreen() {
       <View style={[styles.manualRow, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
         <View style={styles.manualField}>
           <TextField
-            placeholder="Escribir ISBN"
+            placeholder="Type ISBN"
             value={manualCode}
             onChangeText={setManualCode}
             onSubmitEditing={submitManual}
@@ -167,7 +193,7 @@ export default function ScanScreen() {
             autoCorrect={false}
           />
         </View>
-        <IconButton icon="search-outline" accessibilityLabel="Buscar ISBN" onPress={submitManual} />
+        <IconButton icon="search-outline" accessibilityLabel="Search ISBN" onPress={submitManual} />
       </View>
     </KeyboardAvoidingView>
   );
@@ -177,6 +203,9 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
+  types: {
+    paddingBottom: Spacing.sm,
+  },
   cameraArea: {
     flex: 1,
   },
@@ -185,6 +214,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.sm,
   },
   hint: {
     paddingHorizontal: Spacing.md,

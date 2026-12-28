@@ -1,8 +1,8 @@
-import type { Item } from '@/lib/types';
+import { makeItem } from '@/lib/__fixtures__/item';
 
 import { buildExport, ExportFormatError, parseExport } from './format';
 
-const item: Item = {
+const item = makeItem({
   id: '6f1c1f4e-2d7a-4d43-9f43-8f3c2b1a0e11',
   type: 'book',
   barcode: '9780307474728',
@@ -19,31 +19,50 @@ const item: Item = {
   source: 'open_library',
   sourceId: 'OL23961914M',
   condition: 'used',
-  notes: 'Regalo',
+  notes: 'Gift',
   createdAt: '2026-12-09T15:00:00.000Z',
   updatedAt: '2026-12-09T15:00:00.000Z',
-  deletedAt: null,
-};
+  status: 'completed',
+  progress: 494,
+  rating: 94,
+  startedAt: '2026-11-01',
+  finishedAt: '2026-12-01',
+  owned: false,
+});
 
 describe('buildExport / parseExport', () => {
-  it('ida y vuelta sin pérdida de datos', () => {
+  it('round trip without data loss', () => {
     const file = buildExport([item], new Date('2026-12-09T16:00:00.000Z'));
-    expect(file).toMatchObject({ app: 'lector', schemaVersion: 1, exportedAt: '2026-12-09T16:00:00.000Z' });
+    expect(file).toMatchObject({ app: 'lector', schemaVersion: 2, exportedAt: '2026-12-09T16:00:00.000Z' });
     expect(parseExport(JSON.stringify(file))).toEqual([item]);
   });
 
-  it('rechaza archivos que no son JSON o no son de Lector', () => {
-    expect(() => parseExport('no es json')).toThrow(ExportFormatError);
-    expect(() => parseExport(JSON.stringify({ items: [] }))).toThrow('no es una exportación de Lector');
+  it('rejects files that are not JSON or not from Lector', () => {
+    expect(() => parseExport('not json')).toThrow(ExportFormatError);
+    expect(() => parseExport(JSON.stringify({ items: [] }))).toThrow('not a Lector export');
   });
 
-  it('rechaza versiones de archivo desconocidas', () => {
+  it('rejects unknown file versions', () => {
     const file = { ...buildExport([item]), schemaVersion: 99 };
-    expect(() => parseExport(JSON.stringify(file))).toThrow('Versión de archivo no compatible');
+    expect(() => parseExport(JSON.stringify(file))).toThrow('Unsupported file version');
   });
 
-  it('rechaza registros sin campos obligatorios', () => {
+  it('rejects items without required fields', () => {
     const file = buildExport([{ ...item, title: '' }]);
-    expect(() => parseExport(JSON.stringify(file))).toThrow('registros incompletos');
+    expect(() => parseExport(JSON.stringify(file))).toThrow('incomplete or damaged items');
+  });
+
+  it('accepts version 1 files and fills in the new fields', () => {
+    const { status, format, progress, progressTotal, rating, startedAt, finishedAt, owned, ...v1Item } = item;
+    const file = { ...buildExport([]), schemaVersion: 1, items: [v1Item] };
+    expect(parseExport(JSON.stringify(file))).toEqual([
+      makeItem({ ...v1Item, status: null, progress: null, rating: null, startedAt: null, finishedAt: null, owned: true }),
+    ]);
+  });
+
+  it('discards tracking values that are out of range', () => {
+    const broken = { ...item, rating: 101, progress: -141, startedAt: '1', finishedAt: '2026-02-30', status: 'x' };
+    const [parsed] = parseExport(JSON.stringify({ ...buildExport([]), items: [broken] }));
+    expect(parsed).toMatchObject({ rating: null, progress: null, startedAt: null, finishedAt: null, status: null });
   });
 });

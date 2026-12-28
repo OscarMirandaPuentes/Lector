@@ -1,0 +1,88 @@
+// Movies and series from TMDB (https://developer.themoviedb.org).
+// Its terms require showing its logo and notice (Settings) and refreshing data older than 6 months
+// (refreshStaleItems in lib/catalog.ts).
+
+import { fetchJson, type HttpOptions } from '@/lib/http';
+import type { NewItemInput } from '@/lib/types';
+
+import { clean, cleanList, parseYear } from './common';
+
+export type TmdbType = 'movie' | 'series';
+type Fetcher = <T>(url: string, options?: HttpOptions) => Promise<T>;
+
+// Movies use title and release_date; series use name and first_air_date.
+type TmdbSummary = {
+  id: number;
+  title?: string;
+  original_title?: string;
+  release_date?: string;
+  name?: string;
+  original_name?: string;
+  first_air_date?: string;
+  overview?: string;
+  poster_path?: string | null;
+};
+export type TmdbSearchResponse = { results?: TmdbSummary[] };
+export type TmdbDetails = TmdbSummary & {
+  number_of_episodes?: number;
+  created_by?: { name?: string }[];
+  credits?: { crew?: { job?: string; name?: string }[] };
+};
+
+const API = 'https://api.themoviedb.org/3';
+const PATH: Record<TmdbType, string> = { movie: 'movie', series: 'tv' };
+
+// Accepts the two credentials that TMDB offers: the short API key and the long read access token.
+export function tmdbRequest(path: string, params: Record<string, string>, key: string): [string, HttpOptions] {
+  const isShortKey = /^[0-9a-f]{32}$/i.test(key);
+  const query = Object.entries(isShortKey ? { ...params, api_key: key } : params)
+    .map(([name, value]) => `${name}=${encodeURIComponent(value)}`)
+    .join('&');
+  return [`${API}/${path}?${query}`, isShortKey ? {} : { headers: { Authorization: `Bearer ${key}` } }];
+}
+
+export function parseTmdbItem(type: TmdbType, data: TmdbDetails): NewItemInput | null {
+  const title = clean(data.title ?? data.name);
+  if (!title) return null;
+  const original = clean(data.original_title ?? data.original_name);
+  const directors = (data.credits?.crew ?? []).filter((person) => person.job === 'Director');
+  return {
+    type,
+    barcode: null,
+    title,
+    subtitle: original !== title ? original : null,
+    creators: cleanList((type === 'movie' ? directors : (data.created_by ?? [])).map((person) => person.name)),
+    releaseYear: parseYear(data.release_date ?? data.first_air_date),
+    description: clean(data.overview),
+    coverUrl: data.poster_path ? `https://image.tmdb.org/t/p/w342${data.poster_path}` : null,
+    progressTotal: type === 'series' && data.number_of_episodes ? data.number_of_episodes : null,
+    source: 'tmdb',
+    sourceId: String(data.id),
+  };
+}
+
+export async function searchTmdb(
+  type: TmdbType,
+  query: string,
+  key: string,
+  fetcher: Fetcher = fetchJson,
+): Promise<NewItemInput[]> {
+  const response = await fetcher<TmdbSearchResponse>(...tmdbRequest(`search/${PATH[type]}`, { query }, key));
+  return (response.results ?? [])
+    .map((result) => parseTmdbItem(type, result))
+    .filter((item): item is NewItemInput => item !== null);
+}
+
+// The search does not include directors, creators or the number of episodes; the details do.
+export async function fetchTmdbDetails(
+  type: TmdbType,
+  id: string,
+  key: string,
+  fetcher: Fetcher = fetchJson,
+): Promise<NewItemInput | null> {
+  const params: Record<string, string> = type === 'movie' ? { append_to_response: 'credits' } : {};
+  return parseTmdbItem(
+    type,
+    await fetcher<TmdbDetails>(...tmdbRequest(`${PATH[type]}/${encodeURIComponent(id)}`, params, key)),
+  );
+}

@@ -1,31 +1,44 @@
 # Lector
 
-App móvil para catalogar una colección de libros (y más adelante videojuegos) escaneando el código de barras.
+Mobile app to track hobbies. It tracks books, video games, anime, manga, series and movies with status, progress and rating. Books are added by scanning their barcode; the rest by searching their catalog or by hand.
 
-- Reglas del proyecto: [CLAUDE.md](CLAUDE.md)
-- Hoja de ruta: [ROADMAP.md](ROADMAP.md)
+- Project rules: [CLAUDE.md](CLAUDE.md)
+- Roadmap: [ROADMAP.md](ROADMAP.md)
+- Spanish version of the documentation: [docs/es](docs/es/README.md)
 
-## Puesta en marcha
+## Getting started
 
-1. Instalar dependencias: `npm install`
-2. Opcional: copiar `.env.example` como `.env` y poner la clave de Google Books.
-3. Iniciar el servidor de desarrollo: `npx expo start`
-4. En el teléfono Android, abrir Expo Go y escanear el código QR que aparece en la terminal.
+1. Install dependencies: `npm install`
+2. Optional: copy `.env.example` as `.env` and add the Google Books key.
+3. Start the development server: `npx expo start`
+4. On the Android phone, open Expo Go and scan the QR code shown in the terminal.
 
-## Probar en el teléfono
+## Service keys
 
-1. Escanear 5 libros reales, incluidas ediciones en español: cada uno se guarda con su portada.
-2. Volver a escanear uno: aparece "Ya está en tu colección" y no se crea un duplicado.
-3. Escanear algo que no es un libro (por ejemplo, un producto del supermercado): aparece "No es un libro".
-4. Escribir un ISBN que no esté en las APIs: "Agregar a mano" abre el formulario con el ISBN ya escrito.
-5. Con el modo avión activado: la biblioteca y las portadas se siguen viendo, y al escanear aparece "Sin conexión" con "Reintentar".
-6. Cambiar el tema del teléfono entre claro y oscuro: la app cambia sin colores rotos.
-7. Exportar desde Ajustes, borrar los datos de la app, importar el archivo y comprobar que la colección queda igual.
+Anime and manga need no key. For the rest, create the free keys and enter them in Settings > Service keys; "Test catalogs" checks the catalogs. "Load from file" reads them from a text file with the format described in `src/lib/keys-file.ts`; delete that file from the phone afterwards.
 
-## Comandos
+- Movies and series: in [TMDB](https://www.themoviedb.org/settings/api), request an API key for personal use. The short API key is the easiest to type.
+- Games: in the [Twitch developer console](https://dev.twitch.tv/console/apps), register an application with `http://localhost` as the redirect URL and "Confidential" as the client type. Copy the client ID and create a client secret. Twitch asks for two-factor authentication on the account.
+- Steam library: create a [Steam Web API key](https://steamcommunity.com/dev/apikey) and set Game details to Public in the profile's privacy settings. Then use Settings > Import from Steam.
 
-| Comando | Qué hace |
+## Testing on the phone
+
+1. Scan 5 real books, including Spanish editions: each one is saved with its cover.
+2. Scan one of them again: "Already in your library" appears and no duplicate is created.
+3. Scan something that is not a book (for example, a supermarket product): "Not a book" appears.
+4. Type an ISBN that is not in the APIs: "Add manually" opens the form with the ISBN already filled in.
+5. With airplane mode on: the library and covers are still visible, and scanning shows "No connection" with "Retry".
+6. Switch the phone theme between light and dark: the app changes with no broken colors.
+7. Export from Settings, use "Delete all data", import the file and check that the library is the same.
+8. In the Add tab, choose another type, search a title, add it and find it with the Library filters.
+9. In its details, change status, progress, rating, dates and notes, go back and open it again: everything was saved. Also try going back with the keyboard still open.
+10. Add the same result again: "Already in your library" appears. Search a game imported from Steam and add it: "You may already have this" appears.
+11. In Settings > Match anime with AniList, find the matches, choose one by hand, go back with the phone's back button (the review stays open) and save.
+
+## Commands
+
+| Command | What it does |
 |---|---|
-| `npm start` | Servidor de desarrollo |
-| `npm test` | Pruebas unitarias |
-| `npm run check` | Tipos, lint, pruebas y verificación de que no hay emojis |
+| `npm start` | Development server |
+| `npm test` | Unit tests |
+| `npm run check` | Types, lint, tests and the no-emoji check |

@@ -1,12 +1,12 @@
-// Migraciones numeradas de la base local (PRAGMA user_version).
-// Regla: una migración ya aplicada no se edita nunca; los cambios van en una migración nueva al final.
+// Numbered migrations of the local database (PRAGMA user_version).
+// Rule: an applied migration is never edited; changes go in a new migration at the end.
 
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 export const DATABASE_NAME = 'lector.db';
 
 const MIGRATIONS: string[] = [
-  // 1: tabla de registros de la colección.
+  // 1: table of collection items.
   `
   CREATE TABLE items (
     id TEXT PRIMARY KEY NOT NULL,
@@ -35,6 +35,21 @@ const MIGRATIONS: string[] = [
   CREATE UNIQUE INDEX ux_items_active_barcode ON items (barcode)
     WHERE deleted_at IS NULL AND barcode IS NOT NULL;
   CREATE INDEX ix_items_list ON items (type, deleted_at, created_at);
+  `,
+  // 2: tracking for every hobby. Existing books stay owned. Books are left out of the source index
+  // because their unique key is the barcode.
+  `
+  ALTER TABLE items ADD COLUMN status TEXT;
+  ALTER TABLE items ADD COLUMN format TEXT;
+  ALTER TABLE items ADD COLUMN progress INTEGER;
+  ALTER TABLE items ADD COLUMN progress_total INTEGER;
+  ALTER TABLE items ADD COLUMN rating INTEGER;
+  ALTER TABLE items ADD COLUMN started_at TEXT;
+  ALTER TABLE items ADD COLUMN finished_at TEXT;
+  ALTER TABLE items ADD COLUMN owned INTEGER NOT NULL DEFAULT 1;
+  ALTER TABLE items ADD COLUMN fetched_at TEXT;
+  CREATE UNIQUE INDEX ux_items_active_source ON items (type, source, source_id)
+    WHERE deleted_at IS NULL AND source_id IS NOT NULL AND type <> 'book';
   `,
 ];
 

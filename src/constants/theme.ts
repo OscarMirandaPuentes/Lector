@@ -1,5 +1,5 @@
-// Tema de la app: paleta neutra con un único color de acento.
-// Regla: ningún componente escribe colores sueltos; todo sale de aquí.
+// App theme: neutral palette with a single accent color.
+// Rule: no component hardcodes colors; everything comes from here.
 
 export const Colors = {
   light: {
@@ -55,10 +55,10 @@ export const FontSize = {
   heading: 24,
 } as const;
 
-// Área táctil mínima (CLAUDE.md: al menos 44 px).
+// Minimum touch area (CLAUDE.md: at least 44 px).
 export const TouchSize = 44;
 
-// Tamaños de icono (CLAUDE.md: 24 en la barra de pestañas, 20 dentro de las pantallas).
+// Icon sizes (CLAUDE.md: 24 in the tab bar, 20 inside screens).
 export const IconSize = {
   tab: 24,
   inline: 20,

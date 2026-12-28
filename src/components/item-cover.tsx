@@ -4,15 +4,15 @@ import { StyleSheet } from 'react-native';
 import { Radius } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-type BookCoverProps = {
+type ItemCoverProps = {
   uri: string | null;
   width: number;
-  // Para listas que reciclan filas: evita mostrar la portada anterior mientras carga la nueva.
+  // For lists that recycle rows: avoids showing the previous cover while the new one loads.
   recyclingKey?: string;
 };
 
-// Portada con proporción 2:3 y caché en disco. Si no hay portada, queda un recuadro neutro.
-export function BookCover({ uri, width, recyclingKey }: BookCoverProps) {
+// Cover with a 2:3 ratio and disk cache. Without a cover, a neutral box is shown.
+export function ItemCover({ uri, width, recyclingKey }: ItemCoverProps) {
   const { colors } = useTheme();
   return (
     <Image

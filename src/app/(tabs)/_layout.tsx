@@ -1,12 +1,21 @@
 import { Tabs } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useEffect } from 'react';
 
 import { Icon } from '@/components/ui/icon';
 import { IconSize } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { refreshStaleItems } from '@/lib/catalog';
 
-// Menú principal: barra de pestañas inferior con icono y etiqueta corta (CLAUDE.md).
+// Main menu: bottom tab bar with an icon and a short label (CLAUDE.md).
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const db = useSQLiteContext();
+
+  // In the background, once per start. If it fails (for example, offline), the next start tries again.
+  useEffect(() => {
+    refreshStaleItems(db).catch(() => {});
+  }, [db]);
 
   return (
     <Tabs
@@ -22,22 +31,22 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Escanear',
+          title: 'Add',
           headerShown: false,
-          tabBarIcon: ({ color }) => <Icon name="barcode-outline" color={color} size={IconSize.tab} />,
+          tabBarIcon: ({ color }) => <Icon name="add-circle-outline" color={color} size={IconSize.tab} />,
         }}
       />
       <Tabs.Screen
         name="library"
         options={{
-          title: 'Biblioteca',
+          title: 'Library',
           tabBarIcon: ({ color }) => <Icon name="library-outline" color={color} size={IconSize.tab} />,
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          title: 'Ajustes',
+          title: 'Settings',
           tabBarIcon: ({ color }) => <Icon name="settings-outline" color={color} size={IconSize.tab} />,
         }}
       />

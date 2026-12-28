@@ -1,49 +1,68 @@
-# Lector: reglas del proyecto
+# Lector: project rules
 
-App para catalogar coleccionables (libros; más adelante videojuegos) escaneando el código de barras.
-Stack: Expo SDK 58 (React Native) + TypeScript + expo-router + expo-sqlite. Plataforma de prueba: Android con Expo Go.
-Responder siempre al usuario en español.
+App to track hobbies: books, video games, anime, manga, series and movies. Books are added by scanning their barcode and everything else by searching its catalog or by hand; ROADMAP.md says what is implemented.
+Stack: Expo SDK 58 (React Native) + TypeScript + expo-router + expo-sqlite. Test platform: Android with Expo Go.
 
-## Interfaz
-- Nunca usar emojis: ni en la interfaz, ni en textos, código, comentarios, commits o documentación.
-- Iconos: solo Ionicons en variante "-outline" de @expo/vector-icons, a través del componente src/components/ui/icon.tsx (su tipo solo admite nombres "-outline"). Tamaño 24 en la barra de pestañas y 20 dentro de las pantallas (IconSize en el tema). Ningún icono decorativo: cada icono corresponde a una acción o a un estado. Los botones que solo tienen icono llevan accessibilityLabel.
-- Diseño sencillo y elegante: tipografía del sistema, paleta neutra con un único color de acento, sin degradados ni ilustraciones, con sombras mínimas o ninguna. Solo se usan las animaciones nativas de navegación.
-- Todos los colores y espaciados salen de src/constants/theme.ts (tema claro y oscuro según el sistema, vía src/hooks/use-theme.ts). Prohibido escribir colores sueltos en los componentes.
-- Navegación principal: barra de pestañas inferior (Tabs de expo-router) con icono y etiqueta corta. Sin menú hamburguesa ni botones flotantes. Las acciones secundarias van dentro de la pantalla como filas o botones de texto.
-- Reutilizar los componentes de src/components/ui/ (AppText, TextButton, IconButton, ListRow, Banner, TextField) antes de crear otros.
-- Textos de la interfaz en español, cortos y directos. Áreas táctiles de al menos 44 px.
+## Language
+The user is practicing English, so this project works in English.
+- Respond to the user only in English.
+- If a prompt is not in English, do not act on it: ask the user to write it again in English, and help with vocabulary if needed.
+- When a prompt has a notable English mistake, end the reply with one short correction. Ignore small typos.
+- Interface text, code, comments, documentation and commits are in English.
+- The documentation has a Spanish mirror in docs/es/: README.md, ROADMAP.md and CLAUDE.es.md (this file). Any change to one of these documents updates its mirror in the same task. The English version is the authoritative one.
+- AGENTS.md comes from Expo and has no mirror.
 
-## Rendimiento
-- Pocas dependencias: preferir los módulos de Expo. Justificar cualquier librería nueva antes de añadirla. Instalar con `npx expo install` (desde bash, las de desarrollo con `npx expo install paquete -- --dev`).
-- Listas con FlatList y alto de fila fijo (getItemLayout). Portadas con expo-image y caché en disco, como miniaturas pequeñas.
-- La cámara solo está montada mientras la pestaña Escanear está visible.
-- Consultar primero la base local y después la API. Toda llamada de red lleva un timeout de 8 s y nunca se reintenta en bucle.
+## Interface
+- Never use emojis: not in the interface, text, code, comments, commits or documentation.
+- Icons: only Ionicons in the "-outline" variant from @expo/vector-icons, through the src/components/ui/icon.tsx component (its type only accepts "-outline" names). Size 24 in the tab bar and 20 inside screens (IconSize in the theme). No decorative icons: each icon stands for an action or a state. Icon-only buttons have an accessibilityLabel.
+- Simple, elegant design: system typography, neutral palette with a single accent color, no gradients or illustrations, minimal or no shadows. Only native navigation animations are used.
+- All colors and spacing come from src/constants/theme.ts (light and dark theme following the system, via src/hooks/use-theme.ts). Hardcoding colors in components is forbidden.
+- Main navigation: bottom tab bar (expo-router Tabs) with an icon and a short label. No hamburger menu or floating buttons. Secondary actions go inside the screen as rows or text buttons.
+- Reuse the components in src/components/ui/ (AppText, TextButton, IconButton, ListRow, Banner, TextField, SavedField, ChoiceChips) before creating others.
+- Short, direct interface text. Touch areas of at least 44 px.
 
-## Datos y arquitectura (preparado para sincronización)
-- Estructura: rutas en src/app/, componentes en src/components/, lógica en src/lib/. La lógica no importa componentes; las pantallas llaman a src/lib/.
-- SQLite solo se usa a través de src/lib/db/. Ninguna pantalla escribe SQL.
-- Cada registro tiene id UUID (expo-crypto), created_at, updated_at (ISO 8601 en UTC) y deleted_at (borrado lógico). Nunca se borran filas físicamente, y toda modificación actualiza updated_at.
-- El esquema cambia mediante migraciones numeradas en src/lib/db/migrations.ts (PRAGMA user_version). Una migración ya aplicada no se edita nunca.
-- El JSON de exportación (src/lib/sync/format.ts) es el formato de sincronización y lleva schemaVersion. Si cambia, se sube la versión. La mezcla de colecciones está en src/lib/sync/merge.ts.
-- Las claves de API van en .env con el prefijo EXPO_PUBLIC_ y se leen en src/lib/config.ts. El archivo .env no se sube a git; .env.example documenta las variables.
-- Lo específico del móvil (cámara, vibración) queda dentro de los componentes de pantalla, para que una futura versión web pueda sustituirlo.
+## Performance
+- Few dependencies: prefer Expo modules. Justify any new library before adding it. Install with `npx expo install` (from bash, development ones with `npx expo install package -- --dev`).
+- Lists use FlatList with a fixed row height (getItemLayout). Covers use expo-image with disk cache, as small thumbnails.
+- The camera is mounted only while the Add tab is visible with Books selected.
+- Check the local database first and the API second. Every network call has an 8 s timeout and is never retried in a loop.
 
-## Código y calidad
-- TypeScript estricto. Nombres en inglés; comentarios y documentación en español. Nombres de archivo en kebab-case (convención del template de Expo).
-- Las APIs de Expo cambian en cada SDK: leer AGENTS.md y consultar la documentación versionada (https://docs.expo.dev/versions/v58.0.0/) en lugar de confiar en la memoria.
-- Las funciones puras (ISBN, normalizadores de las APIs, merge, formato de exportación) tienen pruebas unitarias con jest-expo (archivos *.test.ts junto al código).
-- Antes de dar una tarea por terminada, ejecutar `npm run check` (tsc, lint, pruebas y verificación de que no hay emojis).
-- No hacer commits sin que el usuario lo pida.
+## Data and architecture (ready for sync)
+- Structure: routes in src/app/, components in src/components/, logic in src/lib/. Logic does not import components; screens call src/lib/.
+- SQLite is only used through src/lib/db/. No screen writes SQL.
+- Every item has a UUID id (expo-crypto), created_at, updated_at (ISO 8601 in UTC) and deleted_at (soft delete). Rows are never physically deleted, and every change updates updated_at. The only exception is Settings > Delete all data (eraseAllItems), so a backup can be imported again.
+- The schema changes through numbered migrations in src/lib/db/migrations.ts (PRAGMA user_version). An applied migration is never edited.
+- Tracking rules (status, progress, rating, dates) are in src/lib/tracking.ts. Progress is stored in pages, chapters, episodes or, for games, minutes. Rating goes from 0 to 100. An empty status means "not classified" and is never guessed.
+- Anime films are anime items with the "movie" format. Manga is tracked per series; scanned volumes are books.
+- Two active items never share a barcode or, except for books, the same type, source and source id.
+- The export JSON (src/lib/sync/format.ts) is the sync format and carries schemaVersion. If it changes, the version goes up and older versions are still accepted. Collection merging is in src/lib/sync/merge.ts.
+- Catalog search is in src/lib/catalog.ts, with one parser per source in src/lib/lookup/: TMDB (movies, series), IGDB (games) and AniList (anime, manga). It only searches when the user submits, never on each key press.
+- Imports from stores are in src/lib/import/. planImport decides the changes and the user confirms them before they are saved. They only add playtime and missing covers to known items, and never touch status, rating or notes.
+- src/lib/import/anilist-match.ts links anime without a source to AniList. It only fills in empty fields and waits between searches to respect the limit.
+- Service keys (TMDB, Twitch, Steam) are entered in the app, by hand or from a text file (src/lib/keys-file.ts), and stored with expo-secure-store (src/lib/credentials.ts). They never go in EXPO_PUBLIC_ variables, which are readable in the bundle, in exports or in logs.
+- The Google Books key goes in .env with the EXPO_PUBLIC_ prefix and is read in src/lib/config.ts. The .env file is not committed to git; .env.example documents the variables.
+- Mobile-specific code (camera, vibration) stays inside the screen components, so a future web version can replace it.
 
-## Notas técnicas
-- Google Books sin clave devuelve 429 (cuota pública agotada). Sin clave, la app consulta primero Open Library.
-- @expo/vector-icons está anunciado como futuro deprecado, pero es lo que funciona en Expo Go. Al pasar a development build (Fase 3), migrar a @react-native-vector-icons/ionicons.
-- NativeTabs no se usa: sus iconos vectoriales exigen development build.
-- Ivrea Argentina (ISBN 978-84) y Panini México (978-607) no están en ninguna fuente abierta revisada; ver ROADMAP.md. No proponer scraping de catálogos de manga (sin API pública).
-- Portadas tomadas con la cámara: captura en src/components/cover-photo.ts (expo-image-picker + expo-image-manipulator, 600 px) y archivos en Paths.document/covers vía src/lib/covers.ts. No viajan dentro del JSON de exportación.
+## Code and quality
+- Strict TypeScript. File names in kebab-case (Expo template convention).
+- Expo APIs change in every SDK: read AGENTS.md and check the versioned documentation (https://docs.expo.dev/versions/v58.0.0/) instead of trusting memory.
+- Pure functions (ISBN, API normalizers, tracking, merge, export format) have unit tests with jest-expo (*.test.ts files next to the code). src/lib/db/items.test.ts runs the real migrations and queries on Node's SQLite.
+- Before calling a task done, run `npm run check` (tsc, lint, tests and the no-emoji check).
+- Do not commit unless the user asks.
 
-## Hoja de ruta
-- ROADMAP.md tiene las fases. Al terminar cada iteración, marcarla y anotar lo pendiente.
-- No implementar fases futuras (videojuegos, Google Drive, web o Windows) sin que el usuario lo pida.
-- Idea de Google Drive: archivo visible Lector/coleccion.json (scope drive.file). Mezcla por id usando updated_at y respetando deleted_at. Los duplicados por código de barras se resuelven al sincronizar.
-- Idea de web/Windows: el mismo código Expo exportado a web como PWA instalable en Windows. El ISBN se ingresa por teclado o con un lector USB.
+## Technical notes
+- TMDB requires its logo and notice in Settings (do not remove or recolor them) and refreshing its data before 6 months: refreshStaleItems does it at startup using fetched_at.
+- Request limits: AniList 30 per minute (each search inside a grouped request counts), IGDB 4 per second.
+- Google Books without a key returns 429 (public quota exhausted). Without a key, the app queries Open Library first.
+- @expo/vector-icons is announced as a future deprecation, but it is what works in Expo Go. When moving to a development build (Phase 3), migrate to @react-native-vector-icons/ionicons.
+- NativeTabs is not used: its vector icons require a development build.
+- Ivrea Argentina (ISBN 978-84) and Panini Mexico (978-607) are not in any open source checked; see ROADMAP.md. Do not propose scraping manga catalogs (no public API).
+- Covers taken with the camera: captured in src/components/cover-photo.ts (expo-image-picker + expo-image-manipulator, 600 px), with files in Paths.document/covers via src/lib/covers.ts. They do not travel inside the export JSON.
+
+- local/ is ignored by git: personal data and one-off scripts. local/obsidian-import.mjs turns the user's Obsidian journals into a file for Import library.
+
+## Roadmap
+- ROADMAP.md has the phases. When an iteration is finished, mark it and note what is pending.
+- Do not implement future phases without the user asking. Phase 2 is approved, with a pause after each part so the user can test it on the phone.
+- Google Drive idea: visible file Lector/collection.json (drive.file scope). Merge by id using updated_at and respecting deleted_at. Barcode duplicates are resolved when syncing.
+- Web/Windows idea: the same Expo code exported to web as a PWA installable on Windows. The ISBN is entered with the keyboard or a USB reader.
