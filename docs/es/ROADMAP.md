@@ -34,6 +34,7 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [x] 2D Importaciones: Steam (API oficial), y relacionar con AniList el anime importado de Obsidian.
 
 - [x] 2E Diseño: Collection como primera pestaña, con listas desplegables y una vista opcional por categoría; Add pregunta primero la categoría y tiene un solo diseño para todas; calificaciones como cuadros de color de 1 a 10; ficha más simple; saltos de línea LF.
+- [x] 2F Vistas y grupos: Collection como lista, como portadas o por categoría, con las tres listas desplegables en una línea; temporadas de anime agrupadas en una entrada, siguiendo precuelas y secuelas directas, y las temporadas nuevas entran solas; solo se califica lo completado o abandonado, desde el cuadro junto a la portada. Versión 3 de la exportación.
 
 ### Pendiente de 2B
 - [ ] Probar en el teléfono (puntos 8 y 9 de la lista del README).
@@ -57,13 +58,13 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 ### Pendiente de 2E
 - [ ] Probar en el teléfono (puntos 8, 9 y 12 de la lista del README).
 
+### Pendiente de 2F
+- [ ] Probar en el teléfono (puntos 9, 12, 13 y 14 de la lista del README).
+- [ ] Relacionar antes el anime con AniList: solo se puede agrupar el anime relacionado.
+
 ### Siguiente
+- [ ] Elegir el nuevo aspecto del estado y del progreso en la lista (ideas entregadas al usuario).
 - [ ] Registrar juegos en distintas plataformas (alcance por definir con el usuario).
-- [ ] Agrupar las temporadas de un anime en una sola entrada (propuesto, sin aprobar todavía):
-  - AniList tiene una entrada por temporada, enlazadas como precuela y secuela. Ranma 1/2 (2024) tiene tres temporadas enlazadas, y el anime de 1989 es una cadena aparte. Las series de TMDB ya incluyen todas sus temporadas.
-  - Las temporadas siguen siendo registros normales y comparten un grupo: dos campos nuevos (id y título del grupo), con una migración y una versión de exportación nuevas. El id del grupo es el id de AniList de la primera entrada, que se encuentra siguiendo las precuelas, así que no importa el orden en que se agregan.
-  - Una temporada nueva entra a su grupo automáticamente. Collection muestra una fila por grupo, y su ficha lista las temporadas. El usuario puede separar un registro, y esa decisión se conserva.
-  - Solo se agrupan las precuelas y secuelas directas, en cualquier formato. Antes hay que relacionar el anime con AniList.
 
 ## Fase 3: Google Drive
 - Respaldo y sincronización con un archivo visible `Lector/collection.json` (scope drive.file).
@@ -77,6 +78,9 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - El ISBN se ingresa por teclado o con un lector USB (el campo "Type ISBN" ya lo admite).
 
 ## Ideas
+- Logros de Steam, analizado el 2026-12-28. Es posible con la clave y el perfil que la app ya usa:
+  - IPlayerService/GetAchievementsProgress da el avance de muchos juegos en una consulta (POST). No tiene documentación oficial y falta probarlo con una clave real.
+  - ISteamUserStats/GetPlayerAchievements (oficial, un juego por consulta) da los logros del usuario; IPlayerService/GetGameAchievements da nombres, iconos y rareza.
 - Exportar a Obsidian: una nota Markdown por registro, con propiedades.
 - Códigos de barras de juegos con UPCitemdb (plan trial, unas 100 consultas al día).
 - Lista de deseos.

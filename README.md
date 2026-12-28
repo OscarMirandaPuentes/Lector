@@ -31,10 +31,12 @@ Anime and manga need no key. For the rest, create the free keys and enter them i
 6. Switch the phone theme between light and dark: the app changes with no broken colors.
 7. Export from Settings, use "Delete all data", import the file and check that the collection is the same.
 8. In the Add tab, choose another category, search a title, add it and find it with the Collection filters. After visiting another tab, Add asks for the category again.
-9. In its details, change status, progress, score, dates and notes, go back and open it again: everything was saved. Also try going back with the keyboard still open.
+9. In its details, change status, progress, dates and notes. Mark it as completed or dropped: the dotted square to rate it appears beside the cover. Choose a score, go back and open it again: everything was saved. Also try going back with the keyboard still open.
 10. Add the same result again: "Already in your collection" appears. Search a game imported from Steam and add it: "You may already have this" appears.
 11. In Settings > Match anime with AniList, find the matches, choose one by hand, go back with the phone's back button (the review stays open) and save.
-12. In Collection, open both droplists and use "Group by category": each menu opens next to its field and the category headers stay at the top while scrolling.
+12. In Collection, open the three droplists: each menu opens next to its field. Try the List, Covers and By category views; tap a category to see only its items, and use the phone's back button to return to the categories. Close and open the app: it keeps List or Covers.
+13. In Settings > Group anime seasons, review the groups, leave one out and save. Collection shows one entry per group, and tapping it lists its seasons.
+14. Add a new season of a grouped anime: the notice says which group it joined. In its details, use "Separate from group" and then "Group with its seasons".
 
 ## Commands
 

@@ -25,7 +25,7 @@ El usuario está practicando inglés, así que este proyecto se trabaja en ingl�
 
 ## Rendimiento
 - Pocas dependencias: preferir los módulos de Expo. Justificar cualquier librería nueva antes de añadirla. Instalar con `npx expo install` (desde bash, las de desarrollo con `npx expo install paquete -- --dev`).
-- Listas con FlatList y altos de fila fijos (getItemLayout). Las filas de Collection, con o sin grupos, salen de src/lib/collection-rows.ts. Portadas con expo-image y caché en disco, como miniaturas pequeñas.
+- Listas con FlatList y altos de fila fijos (getItemLayout). Collection tiene tres vistas: lista, portadas y categorías (src/lib/categories.ts). La vista elegida se guarda en src/lib/db/preferences.ts. Portadas con expo-image y caché en disco, como miniaturas pequeñas.
 - La cámara solo está montada mientras la pestaña Add está visible con Books seleccionado.
 - Consultar primero la base local y después la API. Toda llamada de red lleva un timeout de 8 s y nunca se reintenta en bucle.
 
@@ -34,13 +34,14 @@ El usuario está practicando inglés, así que este proyecto se trabaja en ingl�
 - SQLite solo se usa a través de src/lib/db/. Ninguna pantalla escribe SQL.
 - Cada registro tiene id UUID (expo-crypto), created_at, updated_at (ISO 8601 en UTC) y deleted_at (borrado lógico). Nunca se borran filas físicamente, y toda modificación actualiza updated_at. La única excepción es Settings > Delete all data (eraseAllItems), para poder importar de nuevo un respaldo.
 - El esquema cambia mediante migraciones numeradas en src/lib/db/migrations.ts (PRAGMA user_version). Una migración ya aplicada no se edita nunca.
-- Las reglas de seguimiento (estado, progreso, calificación, fechas) están en src/lib/tracking.ts. El progreso se guarda en páginas, capítulos, episodios o, para los juegos, minutos. La calificación se guarda de 0 a 100 y se muestra como un número entero de 1 a 10 (scoreOf). Un estado vacío significa "sin clasificar" y nunca se adivina.
+- Las reglas de seguimiento (estado, progreso, calificación, fechas) están en src/lib/tracking.ts. El progreso se guarda en páginas, capítulos, episodios o, para los juegos, minutos. La calificación se guarda de 0 a 100 y se muestra como un número entero de 1 a 10 (scoreOf). Solo se califica lo completado o abandonado (canScore); en cualquier otro estado la calificación se oculta, pero se conserva. Un estado vacío significa "sin clasificar" y nunca se adivina.
 - Las películas de anime son registros de anime con el formato "movie". El manga se registra por serie; los tomos escaneados son libros.
 - Dos registros activos nunca comparten código de barras ni, salvo los libros, el mismo tipo, fuente e id de la fuente.
 - El JSON de exportación (src/lib/sync/format.ts) es el formato de sincronización y lleva schemaVersion. Si cambia, se sube la versión y se siguen aceptando las anteriores. La mezcla de colecciones está en src/lib/sync/merge.ts.
 - La búsqueda en catálogos está en src/lib/catalog.ts, con un parser por fuente en src/lib/lookup/: TMDB (películas, series), IGDB (juegos) y AniList (anime, manga). Solo busca cuando el usuario lo confirma, nunca con cada tecla.
 - Las importaciones de tiendas están en src/lib/import/. planImport decide los cambios y el usuario los confirma antes de guardarlos. A lo ya registrado solo le agregan tiempo de juego y portadas faltantes, y nunca tocan estado, calificación ni notas.
 - src/lib/import/anilist-match.ts relaciona con AniList el anime sin fuente. Solo completa campos vacíos y espera entre búsquedas para respetar el límite.
+- Las temporadas de anime siguen siendo registros separados que comparten groupId y groupTitle (src/lib/groups.ts). El id del grupo es el id de AniList de la primera entrada, que se encuentra siguiendo las precuelas (src/lib/import/anime-groups.ts). Un registro que el usuario separa recibe un id de grupo propio, y nada lo vuelve a agrupar por sí solo.
 - Las claves de los servicios (TMDB, Twitch, Steam) se ingresan en la app, a mano o desde un archivo de texto (src/lib/keys-file.ts), y se guardan con expo-secure-store (src/lib/credentials.ts). Nunca van en variables EXPO_PUBLIC_, que se pueden leer en el paquete de la app, ni en exportaciones o registros.
 - La clave de Google Books va en .env con el prefijo EXPO_PUBLIC_ y se lee en src/lib/config.ts. El archivo .env no se sube a git; .env.example documenta las variables.
 - Lo específico del móvil (cámara, vibración) queda dentro de los componentes de pantalla, para que una futura versión web pueda sustituirlo.

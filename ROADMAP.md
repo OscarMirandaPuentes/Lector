@@ -32,6 +32,7 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [x] 2D Imports: Steam (official API), and matching the anime imported from Obsidian with AniList.
 
 - [x] 2E Design: Collection as the first tab, with droplists and an optional view by category; Add asks for the category first and has one layout for all; scores as colored squares from 1 to 10; simpler detail screen; LF line endings.
+- [x] 2F Views and groups: Collection as a list, as covers or by category, with the three droplists in one line; anime seasons grouped in one entry, following direct prequels and sequels, and new seasons join by themselves; only completed or dropped items can be scored, from the square beside the cover. Export version 3.
 
 ### Pending from 2B
 - [ ] Test on the phone (items 8 and 9 of the README checklist).
@@ -55,13 +56,13 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 ### Pending from 2E
 - [ ] Test on the phone (items 8, 9 and 12 of the README checklist).
 
+### Pending from 2F
+- [ ] Test on the phone (items 9, 12, 13 and 14 of the README checklist).
+- [ ] Match the anime with AniList first: only matched anime can be grouped.
+
 ### Next
+- [ ] Choose the new look of the status and the progress in the list (ideas given to the user).
 - [ ] Track games on different platforms (scope to be defined with the user).
-- [ ] Group the seasons of an anime in one entry (proposed, not approved yet):
-  - AniList has one entry per season, linked as prequel and sequel. Ranma 1/2 (2024) has three linked seasons, and the 1989 anime is a separate chain. TMDB series already include all their seasons.
-  - Seasons stay as normal items and share a group: two new fields (group id and title), with a new migration and export version. The group id is the AniList id of the first entry, found by following the prequels, so the order of adding does not matter.
-  - A new season joins its group automatically. The Collection shows one row per group, and its detail lists the seasons. The user can separate an item, and that choice is kept.
-  - Only direct prequels and sequels are grouped, in any format. Anime must be matched with AniList first.
 
 ## Phase 3: Google Drive
 - Backup and sync with a visible file `Lector/collection.json` (drive.file scope).
@@ -75,6 +76,9 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - The ISBN is entered with the keyboard or a USB reader (the "Type ISBN" field already supports it).
 
 ## Ideas
+- Steam achievements, analyzed on 2026-12-28. Possible with the key and profile the app already uses:
+  - IPlayerService/GetAchievementsProgress gives the progress of many games in one request (POST). It is not officially documented and still has to be tested with a real key.
+  - ISteamUserStats/GetPlayerAchievements (official, one game per request) gives the achievements of the user; IPlayerService/GetGameAchievements gives names, icons and rarity.
 - Export to Obsidian: one Markdown note per item, with properties.
 - Game barcodes with UPCitemdb (trial plan, about 100 lookups per day).
 - Wish list.

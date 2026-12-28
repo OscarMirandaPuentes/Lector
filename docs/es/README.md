@@ -33,10 +33,12 @@ El anime y el manga no necesitan clave. Para lo demás, crear las claves gratuit
 6. Cambiar el tema del teléfono entre claro y oscuro: la app cambia sin colores rotos.
 7. Exportar desde Settings, usar "Delete all data", importar el archivo y comprobar que la colección queda igual.
 8. En la pestaña Add, elegir otra categoría, buscar un título, agregarlo y encontrarlo con los filtros de Collection. Después de visitar otra pestaña, Add vuelve a preguntar la categoría.
-9. En su ficha, cambiar estado, progreso, calificación, fechas y notas, volver y abrirla de nuevo: todo quedó guardado. Probar también a volver con el teclado abierto.
+9. En su ficha, cambiar estado, progreso, fechas y notas. Marcarlo como completado o abandonado: junto a la portada aparece el cuadro punteado para calificarlo. Elegir una calificación, volver y abrirla de nuevo: todo quedó guardado. Probar también a volver con el teclado abierto.
 10. Agregar otra vez el mismo resultado: aparece "Already in your collection". Buscar un juego importado de Steam y agregarlo: aparece "You may already have this".
 11. En Settings > Match anime with AniList, buscar las coincidencias, elegir una a mano, volver con el botón atrás del teléfono (la revisión sigue abierta) y guardar.
-12. En Collection, abrir las dos listas desplegables y usar "Group by category": cada menú se abre junto a su campo y los títulos de categoría quedan arriba al desplazarse.
+12. En Collection, abrir las tres listas desplegables: cada menú se abre junto a su campo. Probar las vistas List, Covers y By category; tocar una categoría para ver solo sus registros, y volver a las categorías con el botón atrás del teléfono. Cerrar y abrir la app: conserva List o Covers.
+13. En Settings > Group anime seasons, revisar los grupos, dejar uno fuera y guardar. Collection muestra una entrada por grupo, y al tocarla se ven sus temporadas.
+14. Agregar una temporada nueva de un anime agrupado: el aviso dice a qué grupo entró. En su ficha, usar "Separate from group" y después "Group with its seasons".
 
 ## Comandos
 
