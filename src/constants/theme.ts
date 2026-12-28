@@ -1,0 +1,65 @@
+// Tema de la app: paleta neutra con un único color de acento.
+// Regla: ningún componente escribe colores sueltos; todo sale de aquí.
+
+export const Colors = {
+  light: {
+    background: '#F7F7F5',
+    surface: '#FFFFFF',
+    surfaceMuted: '#EFEFEC',
+    text: '#1C1C1E',
+    textMuted: '#6B6B70',
+    border: '#E2E2DF',
+    accent: '#1F6F66',
+    onAccent: '#FFFFFF',
+    danger: '#B42318',
+    overlay: 'rgba(0, 0, 0, 0.45)',
+    onOverlay: '#FFFFFF',
+  },
+  dark: {
+    background: '#121212',
+    surface: '#1C1C1E',
+    surfaceMuted: '#2A2A2D',
+    text: '#F2F2F2',
+    textMuted: '#A0A0A5',
+    border: '#2E2E31',
+    accent: '#6CC2B6',
+    onAccent: '#0B1F1C',
+    danger: '#F97066',
+    overlay: 'rgba(0, 0, 0, 0.55)',
+    onOverlay: '#FFFFFF',
+  },
+} as const;
+
+export type ColorScheme = keyof typeof Colors;
+export type ThemeColors = { [K in keyof typeof Colors.light]: string };
+
+export const Spacing = {
+  xs: 4,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 24,
+  xxl: 32,
+} as const;
+
+export const Radius = {
+  sm: 6,
+  md: 10,
+  lg: 14,
+} as const;
+
+export const FontSize = {
+  small: 13,
+  body: 16,
+  title: 18,
+  heading: 24,
+} as const;
+
+// Área táctil mínima (CLAUDE.md: al menos 44 px).
+export const TouchSize = 44;
+
+// Tamaños de icono (CLAUDE.md: 24 en la barra de pestañas, 20 dentro de las pantallas).
+export const IconSize = {
+  tab: 24,
+  inline: 20,
+} as const;
