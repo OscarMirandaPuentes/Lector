@@ -19,7 +19,7 @@ type CatalogRowProps = {
   action?: 'Add' | 'Choose';
 };
 
-// Search result. Same height as the library rows; tapping it adds the entry.
+// Search result. Same height as the collection rows; tapping it adds the entry.
 export const CatalogRow = memo(function CatalogRow({ entry, onAdd, action = 'Add' }: CatalogRowProps) {
   const { colors } = useTheme();
   const details = [

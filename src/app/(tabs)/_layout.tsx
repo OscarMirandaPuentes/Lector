@@ -31,16 +31,16 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Add',
-          headerShown: false,
-          tabBarIcon: ({ color }) => <Icon name="add-circle-outline" color={color} size={IconSize.tab} />,
+          title: 'Collection',
+          tabBarIcon: ({ color }) => <Icon name="library-outline" color={color} size={IconSize.tab} />,
         }}
       />
       <Tabs.Screen
-        name="library"
+        name="add"
         options={{
-          title: 'Library',
-          tabBarIcon: ({ color }) => <Icon name="library-outline" color={color} size={IconSize.tab} />,
+          title: 'Add',
+          headerShown: false,
+          tabBarIcon: ({ color }) => <Icon name="add-circle-outline" color={color} size={IconSize.tab} />,
         }}
       />
       <Tabs.Screen

@@ -49,16 +49,16 @@ export default function SettingsScreen() {
       }
       const items = await exportAllItems(db);
       const date = new Date().toISOString().slice(0, 10);
-      const file = new File(Paths.cache, `lector-library-${date}.json`);
+      const file = new File(Paths.cache, `lector-collection-${date}.json`);
       file.create({ overwrite: true });
       await file.write(JSON.stringify(buildExport(items), null, 2));
       await Sharing.shareAsync(file.uri, {
         mimeType: 'application/json',
         UTI: 'public.json',
-        dialogTitle: 'Export library',
+        dialogTitle: 'Export collection',
       });
     } catch (error) {
-      setStatus({ tone: 'danger', text: describeError('Could not export the library.', error) });
+      setStatus({ tone: 'danger', text: describeError('Could not export the collection.', error) });
     } finally {
       setBusy(false);
     }
@@ -113,7 +113,7 @@ export default function SettingsScreen() {
   const confirmErase = () => {
     Alert.alert(
       'Delete all data',
-      'Every item and cover photo will be deleted from this phone. This cannot be undone. Export the library first if you want to keep it.',
+      'Every item and cover photo will be deleted from this phone. This cannot be undone. Export the collection first if you want to keep it.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete all', style: 'destructive', onPress: () => void eraseEverything() },
@@ -125,7 +125,7 @@ export default function SettingsScreen() {
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.section}>
         <AppText variant="label" tone="muted" style={styles.sectionTitle}>
-          Library
+          Collection
         </AppText>
         {ITEM_TYPES.map((type) => (
           <ListRow key={type} label={TYPE_PLURAL_LABEL[type]} detail={counts ? String(counts[type]) : ''} />
@@ -146,14 +146,14 @@ export default function SettingsScreen() {
         </AppText>
         <ListRow
           icon="share-outline"
-          label="Export library"
+          label="Export collection"
           onPress={() => void exportCollection()}
           disabled={busy}
           showChevron={false}
         />
         <ListRow
           icon="download-outline"
-          label="Import library"
+          label="Import collection"
           onPress={() => void importCollection()}
           disabled={busy}
           showChevron={false}
@@ -171,7 +171,7 @@ export default function SettingsScreen() {
           </AppText>
         )}
         <AppText variant="small" tone="muted" style={styles.note}>
-          The JSON file includes your whole library. Importing it merges its content into the current one without
+          The JSON file includes your whole collection. Importing it merges its content into the current one without
           creating duplicates.
         </AppText>
       </View>

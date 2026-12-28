@@ -66,7 +66,7 @@ export default function MatchAnimeScreen() {
     cancelledRef.current = false;
     loadPending()
       .then(setPending)
-      .catch(() => setState({ step: 'failed', text: 'The library could not be read.' }));
+      .catch(() => setState({ step: 'failed', text: 'The collection could not be read.' }));
     return () => {
       cancelledRef.current = true;
     };
@@ -204,7 +204,7 @@ export default function MatchAnimeScreen() {
               .filter(Boolean)
               .join('\n')}
           </AppText>
-          <TextButton variant="primary" label="Open library" onPress={() => router.navigate('/library')} />
+          <TextButton variant="primary" label="Open collection" onPress={() => router.navigate('/')} />
         </>
       )}
     </View>

@@ -1,201 +1,183 @@
-import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import * as Haptics from 'expo-haptics';
-import { router, useIsFocused } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Linking, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FlatList, StyleSheet, View } from 'react-native';
 
-import { CatalogSearch } from '@/components/catalog-search';
-import { ScanBanner, type ScanOrigin, type ScanState } from '@/components/scan-banner';
+import { ITEM_ROW_HEIGHT, ItemRow } from '@/components/item-row';
 import { AppText } from '@/components/ui/app-text';
-import { ChoiceChips } from '@/components/ui/choice-chips';
 import { IconButton } from '@/components/ui/icon-button';
+import { Select, type Choice } from '@/components/ui/select';
 import { TextButton } from '@/components/ui/text-button';
 import { TextField } from '@/components/ui/text-field';
-import { Radius, Spacing } from '@/constants/theme';
+import { Spacing, TouchSize } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { registerBook, type RegisterOutcome } from '@/lib/books';
-import { softDeleteItem } from '@/lib/db/items';
-import { ITEM_TYPES, TYPE_LABEL } from '@/lib/tracking';
-import type { ItemType } from '@/lib/types';
+import { buildCollectionRows, layoutRows } from '@/lib/collection-rows';
+import { countActiveByType, listItems, type TypeCounts } from '@/lib/db/items';
+import { ITEM_STATUSES, ITEM_TYPES, STATUS_LABEL, TYPE_PLURAL_LABEL } from '@/lib/tracking';
+import type { Item, ItemStatus, ItemType } from '@/lib/types';
 
-const TYPES = ITEM_TYPES.map((type) => ({ value: type, label: TYPE_LABEL[type] }));
+const SEARCH_DELAY_MS = 200;
+const HEADER_ROW_HEIGHT = 40;
 
-function feedbackFor(outcome: RegisterOutcome): Haptics.NotificationFeedbackType {
-  if (outcome.kind === 'saved') return Haptics.NotificationFeedbackType.Success;
-  if (outcome.kind === 'error') return Haptics.NotificationFeedbackType.Error;
-  return Haptics.NotificationFeedbackType.Warning;
-}
+type TypeFilter = ItemType | 'all';
+type StatusFilter = ItemStatus | 'none' | 'any';
 
-// Add tab: choose a type. Books open the scanner; the other types search in their catalog.
-export default function AddScreen() {
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const [type, setType] = useState<ItemType>('book');
+const STATUS_OPTIONS: Choice<StatusFilter>[] = [
+  { value: 'any', label: 'Any status' },
+  ...ITEM_STATUSES.map((status) => ({ value: status, label: STATUS_LABEL[status] })),
+  { value: 'none', label: 'No status' },
+];
 
-  return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <View style={[styles.types, { backgroundColor: colors.surface, paddingTop: insets.top + Spacing.sm }]}>
-        <ChoiceChips layout="scroll" options={TYPES} value={type} onChange={setType} />
-      </View>
-      {type === 'book' ? (
-        <BookScanner />
-      ) : (
-        // The key starts a new search when the type changes.
-        <CatalogSearch key={type} type={type} />
-      )}
-    </View>
-  );
-}
+const openAdd = () => router.navigate('/add');
 
-function BookScanner() {
+// First tab: everything the user tracks, with search, filters and an optional view by category.
+export default function CollectionScreen() {
   const db = useSQLiteContext();
   const { colors } = useTheme();
-  // The camera is mounted only while this tab is visible with Books selected (CLAUDE.md).
-  const isFocused = useIsFocused();
-  const [permission, requestPermission] = useCameraPermissions();
-  const [torch, setTorch] = useState(false);
-  const [manualCode, setManualCode] = useState('');
-  const [state, setState] = useState<ScanState>({ status: 'idle' });
-  // Avoids processing the same code several times: the camera reports it on every frame.
-  const busyRef = useRef(false);
-  const lastCodeRef = useRef<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [type, setType] = useState<TypeFilter>('all');
+  const [status, setStatus] = useState<StatusFilter>('any');
+  const [groupByType, setGroupByType] = useState(false);
+  const [items, setItems] = useState<Item[]>([]);
+  const [counts, setCounts] = useState<TypeCounts | null>(null);
 
-  const processCode = useCallback(
-    async (code: string, origin: ScanOrigin) => {
-      if (busyRef.current) return;
-      busyRef.current = true;
-      lastCodeRef.current = code;
-      setState({ status: 'busy', code });
+  // Waits 200 ms after the last key press before searching.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(search), SEARCH_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [search]);
 
-      let outcome: RegisterOutcome;
-      try {
-        outcome = await registerBook(db, code);
-      } catch {
-        outcome = { kind: 'error', isbn: code, reason: 'server' };
-      }
-      busyRef.current = false;
-      setState({ status: 'done', outcome, origin });
-      void Haptics.notificationAsync(feedbackFor(outcome));
-      if (origin === 'manual' && outcome.kind !== 'invalid') setManualCode('');
-    },
-    [db],
+  // Reloads when the tab opens (for example, after scanning) and when the search or the filters change.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      const filter = {
+        type: type === 'all' ? null : type,
+        status: status === 'any' ? null : status,
+        search: debouncedSearch,
+      };
+      void Promise.all([listItems(db, filter), countActiveByType(db)]).then(([list, byType]) => {
+        if (!active) return;
+        setItems(list);
+        setCounts(byType);
+      });
+      return () => {
+        active = false;
+      };
+    }, [db, debouncedSearch, type, status]),
   );
 
-  const handleBarcode = useCallback(
-    ({ data }: BarcodeScanningResult) => {
-      // The last code is ignored while its banner is still on screen.
-      if (busyRef.current || data === lastCodeRef.current) return;
-      void processCode(data, 'camera');
-    },
-    [processCode],
-  );
+  const openItem = useCallback((id: string) => router.push({ pathname: '/item/[id]', params: { id } }), []);
 
-  const dismiss = useCallback(() => {
-    lastCodeRef.current = null;
-    setState({ status: 'idle' });
-  }, []);
+  // With a single category there is nothing to group.
+  const grouped = groupByType && type === 'all';
+  const { rows, layouts, headerIndexes } = useMemo(() => {
+    const built = buildCollectionRows(items, grouped);
+    return {
+      rows: built,
+      layouts: layoutRows(built, { header: HEADER_ROW_HEIGHT, item: ITEM_ROW_HEIGHT }),
+      headerIndexes: built.flatMap((row, index) => (row.kind === 'header' ? [index] : [])),
+    };
+  }, [items, grouped]);
 
-  const undo = useCallback(
-    async (id: string) => {
-      await softDeleteItem(db, id);
-      dismiss();
-    },
-    [db, dismiss],
-  );
+  const total = counts && ITEM_TYPES.reduce((sum, itemType) => sum + counts[itemType], 0);
 
-  const submitManual = () => {
-    if (manualCode.trim()) void processCode(manualCode, 'manual');
-  };
+  if (total === 0) {
+    return (
+      <View style={styles.empty}>
+        <AppText variant="title">Your collection is empty</AppText>
+        <AppText tone="muted" style={styles.centered}>
+          Scan a book or add anything you are playing, watching or reading.
+        </AppText>
+        <TextButton variant="primary" icon="add-outline" label="Add" onPress={openAdd} />
+      </View>
+    );
+  }
+
+  // Types without items are hidden, except the selected one: its last item may have just been deleted.
+  const typeOptions: Choice<TypeFilter>[] = [
+    { value: 'all', label: 'All categories' },
+    ...ITEM_TYPES.filter((itemType) => itemType === type || (counts?.[itemType] ?? 0) > 0).map((itemType) => ({
+      value: itemType,
+      label: TYPE_PLURAL_LABEL[itemType],
+    })),
+  ];
+  const typeTotal = counts && type !== 'all' ? counts[type] : total;
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={[styles.screen, { backgroundColor: colors.background }]}>
-      <View style={styles.cameraArea}>
-        {permission?.granted ? (
-          <>
-            {isFocused && (
-              <CameraView
-                style={StyleSheet.absoluteFill}
-                facing="back"
-                enableTorch={torch}
-                barcodeScannerSettings={{ barcodeTypes: ['ean13'] }}
-                onBarcodeScanned={state.status === 'busy' ? undefined : handleBarcode}
-              />
-            )}
-            <View style={styles.topBar}>
-              <View style={[styles.hint, { backgroundColor: colors.overlay }]}>
-                <AppText variant="small" tone="onOverlay">
-                  Point at the book&apos;s barcode
-                </AppText>
-              </View>
-              <IconButton
-                tone="overlay"
-                icon={torch ? 'flash-outline' : 'flash-off-outline'}
-                accessibilityLabel={torch ? 'Turn flashlight off' : 'Turn flashlight on'}
-                selected={torch}
-                onPress={() => setTorch((value) => !value)}
-              />
-            </View>
-            <View pointerEvents="none" style={styles.frameWrap}>
-              <View style={[styles.frame, { borderColor: colors.onOverlay }]} />
-            </View>
-          </>
-        ) : permission ? (
-          <View style={styles.permission}>
-            <AppText variant="title">Camera is off</AppText>
-            <AppText tone="muted" style={styles.centered}>
-              Lector uses the camera to read the barcodes of your books. You can also type the ISBN
-              below.
-            </AppText>
-            {permission.canAskAgain ? (
-              <TextButton
-                variant="primary"
-                icon="camera-outline"
-                label="Allow camera"
-                onPress={() => void requestPermission()}
-              />
-            ) : (
-              <TextButton
-                variant="primary"
-                icon="settings-outline"
-                label="Open settings"
-                onPress={() => void Linking.openSettings()}
-              />
-            )}
+    <View style={styles.screen}>
+      <View style={styles.header}>
+        <View style={styles.row}>
+          <View style={styles.flex}>
+            <TextField
+              placeholder="Search by title, author or ISBN"
+              value={search}
+              onChangeText={setSearch}
+              returnKeyType="search"
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+            />
           </View>
-        ) : null}
-
-        <View style={styles.bannerArea}>
-          <ScanBanner
-            state={state}
-            onDismiss={dismiss}
-            onUndo={(id) => void undo(id)}
-            onOpen={(id) => router.push({ pathname: '/item/[id]', params: { id } })}
-            onAddManually={(isbn) => {
-              dismiss();
-              router.push({ pathname: '/item/new', params: { type: 'book', isbn } });
-            }}
-            onRetry={(isbn) => void processCode(isbn, state.status === 'done' ? state.origin : 'camera')}
-          />
+          <IconButton icon="add-outline" accessibilityLabel="Add to collection" onPress={openAdd} />
+        </View>
+        <View style={styles.row}>
+          <View style={styles.flex}>
+            <Select label="Category" hideLabel options={typeOptions} value={type} onChange={setType} />
+          </View>
+          <View style={styles.flex}>
+            <Select label="Status" hideLabel options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+          </View>
+        </View>
+        <View style={[styles.row, styles.summary]}>
+          <AppText variant="small" tone="muted" style={styles.flex}>
+            {typeTotal !== null &&
+              `${items.length === typeTotal ? typeTotal : `${items.length} of ${typeTotal}`} ${typeTotal === 1 ? 'item' : 'items'}`}
+          </AppText>
+          {type === 'all' && (
+            <TextButton
+              label="Group by category"
+              variant={groupByType ? 'primary' : 'secondary'}
+              selected={groupByType}
+              onPress={() => setGroupByType((value) => !value)}
+            />
+          )}
         </View>
       </View>
-
-      <View style={[styles.manualRow, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
-        <View style={styles.manualField}>
-          <TextField
-            placeholder="Type ISBN"
-            value={manualCode}
-            onChangeText={setManualCode}
-            onSubmitEditing={submitManual}
-            returnKeyType="search"
-            autoCapitalize="characters"
-            autoCorrect={false}
-          />
-        </View>
-        <IconButton icon="search-outline" accessibilityLabel="Search ISBN" onPress={submitManual} />
-      </View>
-    </KeyboardAvoidingView>
+      <FlatList
+        // Starts from the top when the view changes.
+        key={grouped ? 'grouped' : 'flat'}
+        data={rows}
+        keyExtractor={(row) => row.key}
+        renderItem={({ item: row }) =>
+          row.kind === 'header' ? (
+            <View
+              accessibilityRole="header"
+              style={[styles.groupHeader, { backgroundColor: colors.surfaceMuted }]}>
+              <AppText variant="label" style={styles.flex}>
+                {TYPE_PLURAL_LABEL[row.type]}
+              </AppText>
+              <AppText variant="small" tone="muted">
+                {row.count}
+              </AppText>
+            </View>
+          ) : (
+            <ItemRow item={row.item} showType={type === 'all' && !grouped} onPress={openItem} />
+          )
+        }
+        getItemLayout={(_, index) => layouts[index] ?? { length: 0, offset: 0, index }}
+        stickyHeaderIndices={headerIndexes}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        ListEmptyComponent={
+          counts !== null ? (
+            <AppText tone="muted" style={styles.noResults}>
+              Nothing matches these filters.
+            </AppText>
+          ) : undefined
+        }
+      />
+    </View>
   );
 }
 
@@ -203,37 +185,31 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
-  types: {
+  header: {
+    paddingTop: Spacing.md,
     paddingBottom: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    gap: Spacing.sm,
   },
-  cameraArea: {
-    flex: 1,
-  },
-  topBar: {
+  row: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.sm,
+    gap: Spacing.sm,
   },
-  hint: {
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs,
-    borderRadius: Radius.lg,
+  // Same height with and without the button, so the list does not jump.
+  summary: {
+    minHeight: TouchSize,
   },
-  frameWrap: {
-    ...StyleSheet.absoluteFill,
+  flex: {
+    flex: 1,
+  },
+  groupHeader: {
+    height: HEADER_ROW_HEIGHT,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    paddingHorizontal: Spacing.lg,
   },
-  frame: {
-    width: '72%',
-    aspectRatio: 2.2,
-    borderWidth: 2,
-    borderRadius: Radius.md,
-    opacity: 0.7,
-  },
-  permission: {
+  empty: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -243,21 +219,8 @@ const styles = StyleSheet.create({
   centered: {
     textAlign: 'center',
   },
-  bannerArea: {
-    position: 'absolute',
-    left: Spacing.md,
-    right: Spacing.md,
-    bottom: Spacing.md,
-  },
-  manualRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  manualField: {
-    flex: 1,
+  noResults: {
+    padding: Spacing.lg,
+    textAlign: 'center',
   },
 });

@@ -20,11 +20,10 @@ import type { NewItemInput } from '@/lib/types';
 import { CatalogRow } from './catalog-row';
 import { ItemCover } from './item-cover';
 import { ITEM_ROW_HEIGHT } from './item-row';
+import { SearchRow } from './search-row';
 import { AppText } from './ui/app-text';
 import { Banner } from './ui/banner';
-import { IconButton } from './ui/icon-button';
 import { TextButton } from './ui/text-button';
-import { TextField } from './ui/text-field';
 
 const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
 
@@ -45,7 +44,7 @@ function failureText(reason: CatalogFailure, catalog: string): string {
 
 type Notice = { kind: 'outcome'; outcome: AddOutcome } | { kind: 'error' };
 
-// Search by title in the catalog of one type. Tapping a result adds it to the library.
+// Search by title in the catalog of one type. Tapping a result adds it to the collection.
 export function CatalogSearch({ type }: { type: CatalogType }) {
   const db = useSQLiteContext();
   const { colors } = useTheme();
@@ -101,19 +100,12 @@ export function CatalogSearch({ type }: { type: CatalogType }) {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.searchRow}>
-        <View style={styles.flex}>
-          <TextField
-            placeholder={`Search ${catalog}`}
-            value={query}
-            onChangeText={setQuery}
-            onSubmitEditing={() => void search()}
-            returnKeyType="search"
-            autoCorrect={false}
-          />
-        </View>
-        <IconButton icon="search-outline" accessibilityLabel={`Search ${catalog}`} onPress={() => void search()} />
-      </View>
+      <SearchRow
+        placeholder={`Search ${catalog}`}
+        value={query}
+        onChangeText={setQuery}
+        onSubmit={() => void search()}
+      />
 
       {searching ? (
         <View style={styles.message}>
@@ -202,7 +194,7 @@ function AddNotice({ notice, onDismiss, onUndo, onAddAnyway }: AddNoticeProps) {
     case 'duplicate':
       return (
         <Banner
-          title="Already in your library"
+          title="Already in your collection"
           message={outcome.item.title}
           icon="checkmark-circle-outline"
           actions={[view]}
@@ -225,16 +217,6 @@ function AddNotice({ notice, onDismiss, onUndo, onAddAnyway }: AddNoticeProps) {
 
 const styles = StyleSheet.create({
   screen: {
-    flex: 1,
-  },
-  searchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-  },
-  flex: {
     flex: 1,
   },
   message: {

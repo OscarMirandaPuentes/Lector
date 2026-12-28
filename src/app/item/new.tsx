@@ -7,7 +7,7 @@ import { takeCoverPhoto } from '@/components/cover-photo';
 import { ItemCover } from '@/components/item-cover';
 import { AppText } from '@/components/ui/app-text';
 import { Banner } from '@/components/ui/banner';
-import { ChoiceChips } from '@/components/ui/choice-chips';
+import { Select, type Choice } from '@/components/ui/select';
 import { TextButton } from '@/components/ui/text-button';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
@@ -18,8 +18,14 @@ import { draftFromPrevious } from '@/lib/series';
 import { FORMAT_LABEL, ITEM_FORMATS, ITEM_STATUSES, ITEM_TYPES, STATUS_LABEL, TYPE_LABEL } from '@/lib/tracking';
 import type { Item, ItemFormat, ItemStatus } from '@/lib/types';
 
-const STATUSES = ITEM_STATUSES.map((status) => ({ value: status, label: STATUS_LABEL[status] }));
-const FORMATS = ITEM_FORMATS.map((format) => ({ value: format, label: FORMAT_LABEL[format] }));
+const STATUSES: Choice<ItemStatus | null>[] = [
+  { value: null, label: 'No status' },
+  ...ITEM_STATUSES.map((status) => ({ value: status, label: STATUS_LABEL[status] })),
+];
+const FORMATS: Choice<ItemFormat | null>[] = [
+  { value: null, label: 'No format' },
+  ...ITEM_FORMATS.map((format) => ({ value: format, label: FORMAT_LABEL[format] })),
+];
 
 type TextKey = Exclude<keyof ManualItemInput, 'format' | 'status'>;
 
@@ -60,11 +66,6 @@ export default function NewItemScreen() {
   }, [db, type]);
 
   const setField = (field: TextKey) => (value: string) => setForm((current) => ({ ...current, [field]: value }));
-  // Tapping the selected option clears it.
-  const toggleStatus = (status: ItemStatus) =>
-    setForm((current) => ({ ...current, status: current.status === status ? null : status }));
-  const toggleFormat = (format: ItemFormat) =>
-    setForm((current) => ({ ...current, format: current.format === format ? null : format }));
 
   const clearTemplate = () => {
     setTemplate(null);
@@ -159,19 +160,19 @@ export default function NewItemScreen() {
           )}
         </View>
         {fields.format && (
-          <View style={styles.section}>
-            <AppText variant="small" tone="muted">
-              Format
-            </AppText>
-            <ChoiceChips options={FORMATS} value={form.format} onChange={toggleFormat} />
-          </View>
+          <Select
+            label="Format"
+            options={FORMATS}
+            value={form.format}
+            onChange={(format) => setForm((current) => ({ ...current, format }))}
+          />
         )}
-        <View style={styles.section}>
-          <AppText variant="small" tone="muted">
-            Status
-          </AppText>
-          <ChoiceChips options={STATUSES} value={form.status} onChange={toggleStatus} />
-        </View>
+        <Select
+          label="Status"
+          options={STATUSES}
+          value={form.status}
+          onChange={(status) => setForm((current) => ({ ...current, status }))}
+        />
 
         <View style={styles.section}>
           <AppText variant="small" tone="muted">
@@ -197,7 +198,7 @@ export default function NewItemScreen() {
 
         {duplicate && (
           <Banner
-            title="Already in your library"
+            title="Already in your collection"
             message={duplicate.title}
             icon="checkmark-circle-outline"
             actions={[

@@ -52,7 +52,7 @@ export function ScanBanner({ state, onDismiss, onUndo, onOpen, onAddManually, on
     case 'duplicate':
       return (
         <Banner
-          title="Already in your library"
+          title="Already in your collection"
           message={outcome.item.title}
           icon="checkmark-circle-outline"
           actions={[{ label: 'View', onPress: () => onOpen(outcome.item.id) }]}

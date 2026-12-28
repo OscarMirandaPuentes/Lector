@@ -15,7 +15,7 @@ type TextButtonProps = {
   variant?: Variant;
   disabled?: boolean;
   loading?: boolean;
-  // Only for buttons that work as an option (see choice-chips.tsx).
+  // Only for buttons that turn something on and off.
   selected?: boolean;
   style?: StyleProp<ViewStyle>;
 };
