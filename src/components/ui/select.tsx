@@ -8,7 +8,12 @@ import { useTheme } from '@/hooks/use-theme';
 import { AppText } from './app-text';
 import { Icon } from './icon';
 
-export type Choice<T> = { value: T; label: string };
+export type Choice<T> = {
+  value: T;
+  label: string;
+  // Shown in a compact field instead of the label.
+  shortLabel?: string;
+};
 
 type SelectProps<T> = {
   options: Choice<T>[];
@@ -18,6 +23,8 @@ type SelectProps<T> = {
   // Name of the field for the screen reader; also shown above it unless hideLabel is set.
   label: string;
   hideLabel?: boolean;
+  // Small text and no label, for several fields in one row.
+  compact?: boolean;
   placeholder?: string;
   // Replaces the default field, for example with a score badge.
   children?: ReactNode;
@@ -34,6 +41,7 @@ export function Select<T extends string | number | null>({
   onChange,
   label,
   hideLabel = false,
+  compact = false,
   placeholder = 'Choose',
   children,
 }: SelectProps<T>) {
@@ -49,7 +57,7 @@ export function Select<T extends string | number | null>({
 
   return (
     <View style={styles.wrapper}>
-      {!hideLabel && (
+      {!hideLabel && !compact && (
         <AppText variant="small" tone="muted">
           {label}
         </AppText>
@@ -63,14 +71,19 @@ export function Select<T extends string | number | null>({
         style={({ pressed }) => [
           children === undefined && [
             styles.field,
+            compact && styles.compactField,
             { backgroundColor: colors.surface, borderColor: anchor ? colors.accent : colors.border },
           ],
           pressed && styles.pressed,
         ]}>
         {children ?? (
           <>
-            <AppText tone={selected ? 'default' : 'muted'} numberOfLines={1} style={styles.flex}>
-              {selected?.label ?? placeholder}
+            <AppText
+              variant={compact ? 'small' : 'body'}
+              tone={selected ? 'default' : 'muted'}
+              numberOfLines={1}
+              style={styles.flex}>
+              {(compact && selected?.shortLabel) || (selected?.label ?? placeholder)}
             </AppText>
             <Icon name="chevron-down-outline" color={colors.textMuted} />
           </>
@@ -168,6 +181,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.md,
     borderWidth: StyleSheet.hairlineWidth,
     borderRadius: Radius.md,
+  },
+  compactField: {
+    gap: Spacing.xs,
+    paddingHorizontal: Spacing.sm,
   },
   flex: {
     flex: 1,

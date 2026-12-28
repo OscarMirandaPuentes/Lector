@@ -1,46 +1,69 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useNavigation } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { BackHandler, FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { ITEM_ROW_HEIGHT, ItemRow } from '@/components/item-row';
+import { CATEGORY_TILE_HEIGHT, CategoryTile } from '@/components/category-tile';
+import { CoverTile } from '@/components/cover-tile';
+import { GroupRow, ITEM_ROW_HEIGHT, ItemRow } from '@/components/item-row';
 import { AppText } from '@/components/ui/app-text';
 import { IconButton } from '@/components/ui/icon-button';
 import { Select, type Choice } from '@/components/ui/select';
 import { TextButton } from '@/components/ui/text-button';
 import { TextField } from '@/components/ui/text-field';
-import { Spacing, TouchSize } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-import { buildCollectionRows, layoutRows } from '@/lib/collection-rows';
+import { Spacing } from '@/constants/theme';
+import { buildCategories } from '@/lib/categories';
 import { countActiveByType, listItems, type TypeCounts } from '@/lib/db/items';
+import { getItemsView, saveItemsView, type ItemsView } from '@/lib/db/preferences';
+import { buildEntries, summarizeGroup } from '@/lib/groups';
 import { ITEM_STATUSES, ITEM_TYPES, STATUS_LABEL, TYPE_PLURAL_LABEL } from '@/lib/tracking';
 import type { Item, ItemStatus, ItemType } from '@/lib/types';
 
 const SEARCH_DELAY_MS = 200;
-const HEADER_ROW_HEIGHT = 40;
+const COVER_MIN_WIDTH = 104;
+const MIN_COVER_COLUMNS = 3;
+const CATEGORY_COLUMNS = 2;
 
 type TypeFilter = ItemType | 'all';
 type StatusFilter = ItemStatus | 'none' | 'any';
+type CollectionView = ItemsView | 'categories';
 
 const STATUS_OPTIONS: Choice<StatusFilter>[] = [
-  { value: 'any', label: 'Any status' },
+  { value: 'any', label: 'Any status', shortLabel: 'Status' },
   ...ITEM_STATUSES.map((status) => ({ value: status, label: STATUS_LABEL[status] })),
   { value: 'none', label: 'No status' },
 ];
 
-const openAdd = () => router.navigate('/add');
+const VIEW_OPTIONS: Choice<CollectionView>[] = [
+  { value: 'list', label: 'List' },
+  { value: 'covers', label: 'Covers' },
+  { value: 'categories', label: 'By category', shortLabel: 'Categories' },
+];
 
-// First tab: everything the user tracks, with search, filters and an optional view by category.
+const openAdd = () => router.navigate('/add');
+const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
+const openGroup = (id: string) => router.push({ pathname: '/group/[id]', params: { id } });
+
+// First tab: everything the user tracks, as a list, as covers or by category.
 export default function CollectionScreen() {
   const db = useSQLiteContext();
-  const { colors } = useTheme();
+  const navigation = useNavigation();
+  const window = useWindowDimensions();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [type, setType] = useState<TypeFilter>('all');
   const [status, setStatus] = useState<StatusFilter>('any');
-  const [groupByType, setGroupByType] = useState(false);
+  // Null until the saved preference is read, so the list does not change in front of the user.
+  const [itemsView, setItemsView] = useState<ItemsView | null>(null);
+  const [showCategories, setShowCategories] = useState(false);
+  // The user came from the categories, so the back button returns to them.
+  const [cameFromCategories, setCameFromCategories] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
   const [counts, setCounts] = useState<TypeCounts | null>(null);
+
+  useEffect(() => {
+    getItemsView().then(setItemsView, () => setItemsView('list'));
+  }, []);
 
   // Waits 200 ms after the last key press before searching.
   useEffect(() => {
@@ -68,22 +91,63 @@ export default function CollectionScreen() {
     }, [db, debouncedSearch, type, status]),
   );
 
-  const openItem = useCallback((id: string) => router.push({ pathname: '/item/[id]', params: { id } }), []);
+  const openCategories = useCallback(() => {
+    setType('all');
+    setShowCategories(true);
+    setCameFromCategories(false);
+  }, []);
 
-  // With a single category there is nothing to group.
-  const grouped = groupByType && type === 'all';
-  const { rows, layouts, headerIndexes } = useMemo(() => {
-    const built = buildCollectionRows(items, grouped);
-    return {
-      rows: built,
-      layouts: layoutRows(built, { header: HEADER_ROW_HEIGHT, item: ITEM_ROW_HEIGHT }),
-      headerIndexes: built.flatMap((row, index) => (row.kind === 'header' ? [index] : [])),
-    };
-  }, [items, grouped]);
+  useFocusEffect(
+    useCallback(() => {
+      if (!cameFromCategories) return;
+      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+        openCategories();
+        return true;
+      });
+      return () => subscription.remove();
+    }, [cameFromCategories, openCategories]),
+  );
 
-  const total = counts && ITEM_TYPES.reduce((sum, itemType) => sum + counts[itemType], 0);
+  const openCategory = useCallback((next: ItemType) => {
+    setType(next);
+    setShowCategories(false);
+    setCameFromCategories(true);
+  }, []);
 
-  if (total === 0) {
+  const chooseType = (next: TypeFilter) => {
+    setType(next);
+    setShowCategories(false);
+    setCameFromCategories(false);
+  };
+
+  const chooseView = (next: CollectionView) => {
+    if (next === 'categories') {
+      openCategories();
+      return;
+    }
+    setShowCategories(false);
+    setItemsView(next);
+    // Without the saved preference, the app only opens with the list next time.
+    saveItemsView(next).catch(() => {});
+  };
+
+  const entries = useMemo(() => buildEntries(items), [items]);
+  const categories = useMemo(() => buildCategories(items), [items]);
+
+  // The number of items goes in the title bar, so it takes no space from the list.
+  const itemCount = counts === null ? null : items.length;
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () =>
+        itemCount ? (
+          <AppText variant="small" tone="muted" style={styles.count}>
+            {`${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
+          </AppText>
+        ) : null,
+    });
+  }, [navigation, itemCount]);
+
+  if (counts && ITEM_TYPES.every((itemType) => counts[itemType] === 0)) {
     return (
       <View style={styles.empty}>
         <AppText variant="title">Your collection is empty</AppText>
@@ -97,13 +161,33 @@ export default function CollectionScreen() {
 
   // Types without items are hidden, except the selected one: its last item may have just been deleted.
   const typeOptions: Choice<TypeFilter>[] = [
-    { value: 'all', label: 'All categories' },
+    { value: 'all', label: 'All categories', shortLabel: 'Category' },
     ...ITEM_TYPES.filter((itemType) => itemType === type || (counts?.[itemType] ?? 0) > 0).map((itemType) => ({
       value: itemType,
       label: TYPE_PLURAL_LABEL[itemType],
     })),
   ];
-  const typeTotal = counts && type !== 'all' ? counts[type] : total;
+
+  const contentWidth = window.width - Spacing.lg * 2;
+  const coverColumns = Math.max(
+    MIN_COVER_COLUMNS,
+    Math.floor((contentWidth + Spacing.sm) / (COVER_MIN_WIDTH + Spacing.sm)),
+  );
+  const coverWidth = Math.floor((contentWidth - Spacing.sm * (coverColumns - 1)) / coverColumns);
+  const coverRow = coverWidth * 1.5 + Spacing.sm;
+  const categoryWidth = Math.floor((contentWidth - Spacing.sm * (CATEGORY_COLUMNS - 1)) / CATEGORY_COLUMNS);
+  const categoryRow = CATEGORY_TILE_HEIGHT + Spacing.sm;
+
+  const listProps = {
+    keyboardShouldPersistTaps: 'handled',
+    keyboardDismissMode: 'on-drag',
+    ListEmptyComponent:
+      counts === null ? undefined : (
+        <AppText tone="muted" style={styles.noResults}>
+          Nothing matches these filters.
+        </AppText>
+      ),
+  } as const;
 
   return (
     <View style={styles.screen}>
@@ -123,60 +207,79 @@ export default function CollectionScreen() {
         </View>
         <View style={styles.row}>
           <View style={styles.flex}>
-            <Select label="Category" hideLabel options={typeOptions} value={type} onChange={setType} />
+            <Select compact label="Category" options={typeOptions} value={type} onChange={chooseType} />
           </View>
           <View style={styles.flex}>
-            <Select label="Status" hideLabel options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+            <Select compact label="Status" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+          </View>
+          <View style={styles.flex}>
+            <Select
+              compact
+              label="View"
+              options={VIEW_OPTIONS}
+              value={showCategories ? 'categories' : (itemsView ?? 'list')}
+              onChange={chooseView}
+            />
           </View>
         </View>
-        <View style={[styles.row, styles.summary]}>
-          <AppText variant="small" tone="muted" style={styles.flex}>
-            {typeTotal !== null &&
-              `${items.length === typeTotal ? typeTotal : `${items.length} of ${typeTotal}`} ${typeTotal === 1 ? 'item' : 'items'}`}
-          </AppText>
-          {type === 'all' && (
-            <TextButton
-              label="Group by category"
-              variant={groupByType ? 'primary' : 'secondary'}
-              selected={groupByType}
-              onPress={() => setGroupByType((value) => !value)}
-            />
-          )}
-        </View>
       </View>
-      <FlatList
-        // Starts from the top when the view changes.
-        key={grouped ? 'grouped' : 'flat'}
-        data={rows}
-        keyExtractor={(row) => row.key}
-        renderItem={({ item: row }) =>
-          row.kind === 'header' ? (
-            <View
-              accessibilityRole="header"
-              style={[styles.groupHeader, { backgroundColor: colors.surfaceMuted }]}>
-              <AppText variant="label" style={styles.flex}>
-                {TYPE_PLURAL_LABEL[row.type]}
-              </AppText>
-              <AppText variant="small" tone="muted">
-                {row.count}
-              </AppText>
-            </View>
-          ) : (
-            <ItemRow item={row.item} showType={type === 'all' && !grouped} onPress={openItem} />
-          )
-        }
-        getItemLayout={(_, index) => layouts[index] ?? { length: 0, offset: 0, index }}
-        stickyHeaderIndices={headerIndexes}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        ListEmptyComponent={
-          counts !== null ? (
-            <AppText tone="muted" style={styles.noResults}>
-              Nothing matches these filters.
-            </AppText>
-          ) : undefined
-        }
-      />
+      {/* The keys start each view from the top. */}
+      {showCategories ? (
+        <FlatList
+          {...listProps}
+          key="categories"
+          data={categories}
+          numColumns={CATEGORY_COLUMNS}
+          keyExtractor={(category) => category.type}
+          renderItem={({ item }) => <CategoryTile category={item} width={categoryWidth} onPress={openCategory} />}
+          getItemLayout={(_, index) => ({ length: categoryRow, offset: categoryRow * index, index })}
+          columnWrapperStyle={styles.tiles}
+        />
+      ) : itemsView === 'covers' ? (
+        <FlatList
+          {...listProps}
+          key={`covers-${coverColumns}`}
+          data={entries}
+          numColumns={coverColumns}
+          keyExtractor={(entry) => entry.key}
+          renderItem={({ item: entry }) =>
+            entry.kind === 'group' ? (
+              <CoverTile
+                id={entry.group.id}
+                title={entry.group.title}
+                coverUrl={summarizeGroup(entry.group).coverUrl}
+                width={coverWidth}
+                onPress={openGroup}
+              />
+            ) : (
+              <CoverTile
+                id={entry.item.id}
+                title={entry.item.title}
+                coverUrl={entry.item.coverUrl}
+                width={coverWidth}
+                onPress={openItem}
+              />
+            )
+          }
+          getItemLayout={(_, index) => ({ length: coverRow, offset: coverRow * index, index })}
+          columnWrapperStyle={styles.tiles}
+        />
+      ) : itemsView === 'list' ? (
+        <FlatList
+          {...listProps}
+          key="list"
+          data={entries}
+          keyExtractor={(entry) => entry.key}
+          renderItem={({ item: entry }) =>
+            entry.kind === 'group' ? (
+              <GroupRow group={entry.group} showType={type === 'all'} onPress={openGroup} />
+            ) : (
+              <ItemRow item={entry.item} showType={type === 'all'} onPress={openItem} />
+            )
+          }
+          getItemLayout={(_, index) => ({ length: ITEM_ROW_HEIGHT, offset: ITEM_ROW_HEIGHT * index, index })}
+        />
+      ) : null}
     </View>
   );
 }
@@ -185,9 +288,11 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
+  count: {
+    paddingRight: Spacing.lg,
+  },
   header: {
-    paddingTop: Spacing.md,
-    paddingBottom: Spacing.sm,
+    paddingVertical: Spacing.md,
     paddingHorizontal: Spacing.lg,
     gap: Spacing.sm,
   },
@@ -196,17 +301,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.sm,
   },
-  // Same height with and without the button, so the list does not jump.
-  summary: {
-    minHeight: TouchSize,
-  },
   flex: {
     flex: 1,
   },
-  groupHeader: {
-    height: HEADER_ROW_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
+  // The bottom margin is part of the row height given to getItemLayout.
+  tiles: {
+    gap: Spacing.sm,
+    marginBottom: Spacing.sm,
     paddingHorizontal: Spacing.lg,
   },
   empty: {
