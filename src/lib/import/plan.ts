@@ -1,11 +1,12 @@
 // Decides what an import from a store changes in the library. Pure functions, tested in plan.test.ts.
 // Rules:
-// - An entry matches the item with the same source and source id.
+// - An entry matches the item with the same source and source id, or with the same Steam app id.
 // - Otherwise it matches an item from another source with the same title and the same platform (or none).
-// - A match only gains playtime and, if it has none, a cover. Status, rating and notes are never touched.
+// - A match only gains playtime, achievements, its Steam app id and, if it has none, a cover. Status, rating and notes are never touched.
 // - Entries that the user deleted from the library are not added again.
 
 import { titleKey } from '@/lib/text';
+import { steamAppIdOf } from '@/lib/tracking';
 import type { Item, ItemPatch, NewItemInput } from '@/lib/types';
 
 export type ImportUpdate = { item: Item; patch: ItemPatch };
@@ -17,7 +18,9 @@ export type ImportPlan = {
 };
 
 function sameEntry(item: Item, entry: NewItemInput): boolean {
-  return item.type === entry.type && item.source === entry.source && item.sourceId === entry.sourceId;
+  if (item.type !== entry.type) return false;
+  if (item.source === entry.source && item.sourceId === entry.sourceId) return true;
+  return entry.source === 'steam' && item.steamAppId !== null && item.steamAppId === entry.sourceId;
 }
 
 function sameTitle(item: Item, entry: NewItemInput): boolean {
@@ -51,6 +54,14 @@ export function planImport(items: Item[], entries: NewItemInput[]): ImportPlan {
     const patch: ItemPatch = {};
     if ((entry.progress ?? 0) > (match.progress ?? 0)) patch.progress = entry.progress;
     if (!match.coverUrl && entry.coverUrl) patch.coverUrl = entry.coverUrl;
+    if (entry.source === 'steam' && entry.sourceId && !steamAppIdOf(match)) patch.steamAppId = entry.sourceId;
+    // Without data from the store, what is saved stays.
+    if (typeof entry.achievementsTotal === 'number') {
+      const { achievements = null, achievementsTotal } = entry;
+      if (achievements !== match.achievements || achievementsTotal !== match.achievementsTotal) {
+        Object.assign(patch, { achievements, achievementsTotal });
+      }
+    }
     if (Object.keys(patch).length > 0) plan.update.push({ item: match, patch });
     else plan.unchanged++;
   }

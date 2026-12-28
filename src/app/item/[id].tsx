@@ -3,6 +3,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 
+import { AchievementsLink } from '@/components/achievements-link';
 import { takeCoverPhoto } from '@/components/cover-photo';
 import { ItemCover } from '@/components/item-cover';
 import { ScoreButton } from '@/components/score-button';
@@ -30,6 +31,7 @@ import {
   progressToText,
   progressTotalOf,
   STATUS_LABEL,
+  steamAppIdOf,
   stepProgress,
   todayDate,
   TYPE_LABEL,
@@ -256,6 +258,14 @@ export default function ItemScreen() {
               />
             </View>
           </View>
+        )}
+
+        {steamAppIdOf(item) !== null && (
+          <AchievementsLink
+            achievements={item.achievements}
+            total={item.achievementsTotal}
+            onPress={() => router.push({ pathname: '/achievements/[id]', params: { id: item.id } })}
+          />
         )}
 
         {item.type === 'game' && (

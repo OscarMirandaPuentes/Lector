@@ -44,6 +44,21 @@ describe('planImport', () => {
     expect(planImport([old], [entry({ title: 'FINAL FANTASY VII', sourceId: '3837340' })]).add).toHaveLength(1);
   });
 
+  it('updates the achievements only when the store sends them', () => {
+    const known = { ...steamItem, progress: 100, achievements: 5, achievementsTotal: 43 };
+    const counts = { achievements: 6, achievementsTotal: 43 };
+    expect(planImport([known], [entry(counts)]).update).toEqual([{ item: known, patch: counts }]);
+    expect(planImport([known], [entry({ achievements: 5, achievementsTotal: 43 })]).unchanged).toBe(1);
+    expect(planImport([known], [entry()]).unchanged).toBe(1);
+  });
+
+  it('remembers the Steam app of a game from another source, even if its title changes later', () => {
+    const manual = makeItem({ type: 'game', title: 'Dark Souls III', progress: 100 });
+    expect(planImport([manual], [entry()]).update).toEqual([{ item: manual, patch: { steamAppId: '374320' } }]);
+    const renamed = { ...manual, title: 'DS3', steamAppId: '374320' };
+    expect(planImport([renamed], [entry()])).toMatchObject({ add: [], update: [], unchanged: 1 });
+  });
+
   it('does not add again what the user deleted', () => {
     const deleted = { ...steamItem, deletedAt: '2026-12-01T00:00:00.000Z' };
     expect(planImport([deleted], [entry()])).toEqual({ add: [], update: [], unchanged: 0, deleted: 1 });

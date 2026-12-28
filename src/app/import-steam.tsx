@@ -10,21 +10,13 @@ import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
 import { applyImport } from '@/lib/db/items';
 import type { ImportPlan } from '@/lib/import/plan';
-import { prepareSteamImport, type SteamFailure } from '@/lib/import/steam-import';
-
-const FAILURE_TEXT: Record<SteamFailure, string> = {
-  missing_key: 'Add your Steam key and your profile first.',
-  credentials: 'Steam rejected the key. Check it and try again.',
-  no_profile: 'Steam found no profile with that name or address.',
-  private: 'Your games are hidden. In Steam, open Edit Profile > Privacy Settings and set Game details to Public.',
-  network: 'No connection. Check it and try again.',
-  server: 'Steam did not respond. Try again later.',
-};
+import { needsKeys, STEAM_FAILURE_TEXT } from '@/lib/import/steam-account';
+import { prepareSteamImport } from '@/lib/import/steam-import';
 
 type State =
   | { step: 'start' }
   | { step: 'failed'; text: string; needsKeys: boolean }
-  | { step: 'review'; plan: ImportPlan }
+  | { step: 'review'; plan: ImportPlan; achievementsComplete: boolean }
   | { step: 'done'; added: number; updated: number };
 
 function games(count: number): string {
@@ -34,7 +26,7 @@ function games(count: number): string {
 function summaryOf(plan: ImportPlan): string {
   return [
     `${games(plan.add.length)} to add.`,
-    `${games(plan.update.length)} with more hours or a missing cover to update.`,
+    `${games(plan.update.length)} to update with hours, achievements or a missing cover.`,
     `${games(plan.unchanged)} already up to date.`,
     plan.deleted > 0 ? `${games(plan.deleted)} that you deleted will not be added again.` : null,
   ]
@@ -63,9 +55,8 @@ export default function ImportSteamScreen() {
   const check = () =>
     run(async () => {
       const result = await prepareSteamImport(db);
-      if (result.ok) return { step: 'review', plan: result.plan };
-      const needsKeys = ['missing_key', 'credentials', 'no_profile'].includes(result.reason);
-      return { step: 'failed', text: FAILURE_TEXT[result.reason], needsKeys };
+      if (result.ok) return { step: 'review', plan: result.plan, achievementsComplete: result.achievementsComplete };
+      return { step: 'failed', text: STEAM_FAILURE_TEXT[result.reason], needsKeys: needsKeys(result.reason) };
     });
 
   const save = (plan: ImportPlan) =>
@@ -86,6 +77,9 @@ export default function ImportSteamScreen() {
         ListHeaderComponent={
           <View style={styles.header}>
             <AppText>{summaryOf(plan)}</AppText>
+            {!state.achievementsComplete && (
+              <AppText tone="danger">Steam did not send all the achievements. You can import the rest later.</AppText>
+            )}
             <AppText variant="small" tone="muted">
               Your status, ratings and notes will not change.
             </AppText>
@@ -104,7 +98,7 @@ export default function ImportSteamScreen() {
     <View style={styles.message}>
       {state.step === 'start' && (
         <AppText tone="muted" style={styles.centered}>
-          Finds the games you do not have in Lector yet and updates the hours of the rest. You can review the changes
+          Finds the games you do not have in Lector yet and updates the hours and achievements of the rest. You can review the changes
           before saving.
         </AppText>
       )}

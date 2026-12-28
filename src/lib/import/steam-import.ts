@@ -2,27 +2,27 @@
 
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-import { getCredentials } from '@/lib/credentials';
 import { exportAllItems } from '@/lib/db/items';
-import { HttpError } from '@/lib/http';
 
 import { planImport, type ImportPlan } from './plan';
-import { fetchOwnedGames, fetchStoreDetails, parseSteamProfile, resolveSteamId } from './steam';
+import { fetchOwnedGames, fetchStoreDetails } from './steam';
+import { getSteamAccount, steamFailureOf, type SteamFailure } from './steam-account';
+import { fetchAchievementCounts } from './steam-achievements';
 
-export type SteamFailure = 'missing_key' | 'credentials' | 'no_profile' | 'private' | 'network' | 'server';
-export type SteamImportResult = { ok: true; plan: ImportPlan } | { ok: false; reason: SteamFailure };
+export type SteamImportResult =
+  | { ok: true; plan: ImportPlan; achievementsComplete: boolean }
+  | { ok: false; reason: SteamFailure };
 
 export async function prepareSteamImport(db: SQLiteDatabase): Promise<SteamImportResult> {
-  const { steam_key: key, steam_profile: profileText } = await getCredentials();
-  if (!key || !profileText) return { ok: false, reason: 'missing_key' };
-  const profile = parseSteamProfile(profileText);
-  if (!profile) return { ok: false, reason: 'no_profile' };
-
   try {
-    const steamId = await resolveSteamId(profile, key);
-    if (!steamId) return { ok: false, reason: 'no_profile' };
-    const games = await fetchOwnedGames(steamId, key);
-    if (!games) return { ok: false, reason: 'private' };
+    const account = await getSteamAccount();
+    if (!account.ok) return account;
+    const owned = await fetchOwnedGames(account.steamId, account.key);
+    if (!owned) return { ok: false, reason: 'private' };
+
+    const appIds = owned.flatMap((game) => game.sourceId ?? []);
+    const { counts, complete } = await fetchAchievementCounts(account.steamId, account.key, appIds);
+    const games = owned.map((game) => ({ ...game, ...counts.get(game.sourceId ?? '') }));
 
     const items = await exportAllItems(db);
     const draft = planImport(items, games);
@@ -30,10 +30,9 @@ export async function prepareSteamImport(db: SQLiteDatabase): Promise<SteamImpor
     const withoutCover = items.filter((item) => !item.deletedAt && item.source === 'steam' && !item.coverUrl);
     const ids = [...draft.add.map((game) => game.sourceId), ...withoutCover.map((item) => item.sourceId)];
     const details = await fetchStoreDetails(ids.filter((id): id is string => Boolean(id)));
-    return { ok: true, plan: planImport(items, games.map((game) => ({ ...game, ...details.get(game.sourceId ?? '') }))) };
+    const plan = planImport(items, games.map((game) => ({ ...game, ...details.get(game.sourceId ?? '') })));
+    return { ok: true, plan, achievementsComplete: complete };
   } catch (error) {
-    if (!(error instanceof HttpError)) throw error;
-    if (error.status === 401 || error.status === 403) return { ok: false, reason: 'credentials' };
-    return { ok: false, reason: error.kind === 'network' ? 'network' : 'server' };
+    return { ok: false, reason: steamFailureOf(error) };
   }
 }
