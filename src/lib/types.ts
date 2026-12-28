@@ -51,6 +51,11 @@ export type Item = {
   // Items that share a groupId are shown as one entry (see lib/groups.ts). Null: its group was never looked up.
   groupId: string | null;
   groupTitle: string | null;
+  // Games only. The Steam app of a game from another source; for a Steam game, sourceId already has it.
+  steamAppId: string | null;
+  // Unlocked achievements and how many the game has. Null: unknown, or the game has none.
+  achievements: number | null;
+  achievementsTotal: number | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -90,5 +95,8 @@ export type ItemPatch = Partial<
     | 'owned'
     | 'groupId'
     | 'groupTitle'
+    | 'steamAppId'
+    | 'achievements'
+    | 'achievementsTotal'
   >
 >;

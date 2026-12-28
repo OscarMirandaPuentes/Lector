@@ -29,7 +29,7 @@ describe('migrations', () => {
     await db.execAsync('DROP INDEX ux_items_active_source');
     for (const column of [
       'status', 'format', 'progress', 'progress_total', 'rating', 'started_at', 'finished_at', 'owned', 'fetched_at',
-      'group_id', 'group_title',
+      'group_id', 'group_title', 'steam_app_id', 'achievements', 'achievements_total',
     ]) {
       await db.execAsync(`ALTER TABLE items DROP COLUMN ${column}`);
     }
@@ -61,11 +61,14 @@ describe('items', () => {
       owned: false,
       groupId: 'anilist:6547',
       groupTitle: 'Angel Beats!',
+      steamAppId: '620',
+      achievements: 12,
+      achievementsTotal: 50,
     });
     expect(await getItemById(db, saved.id)).toEqual(saved);
 
-    await updateItem(db, saved.id, { status: 'completed', progress: 13, owned: true });
-    expect(await getItemById(db, saved.id)).toMatchObject({ status: 'completed', progress: 13, owned: true, rating: 100 });
+    await updateItem(db, saved.id, { status: 'completed', progress: 13, owned: true, achievements: 13 });
+    expect(await getItemById(db, saved.id)).toMatchObject({ status: 'completed', progress: 13, owned: true, rating: 100, achievements: 13, achievementsTotal: 50 });
   });
 
   it('filters by type, status and text', async () => {

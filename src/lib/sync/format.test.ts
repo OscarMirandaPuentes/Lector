@@ -30,12 +30,15 @@ const item = makeItem({
   owned: false,
   groupId: 'anilist:1',
   groupTitle: 'Group',
+  steamAppId: '620',
+  achievements: 12,
+  achievementsTotal: 50,
 });
 
 describe('buildExport / parseExport', () => {
   it('round trip without data loss', () => {
     const file = buildExport([item], new Date('2026-12-09T16:00:00.000Z'));
-    expect(file).toMatchObject({ app: 'lector', schemaVersion: 3, exportedAt: '2026-12-09T16:00:00.000Z' });
+    expect(file).toMatchObject({ app: 'lector', schemaVersion: 4, exportedAt: '2026-12-09T16:00:00.000Z' });
     expect(parseExport(JSON.stringify(file))).toEqual([item]);
   });
 
@@ -55,10 +58,18 @@ describe('buildExport / parseExport', () => {
   });
 
   it('accepts version 1 files and fills in the new fields', () => {
-    const { status, format, progress, progressTotal, rating, startedAt, finishedAt, owned, groupId, groupTitle, ...v1Item } = item;
+    const { status, format, progress, progressTotal, rating, startedAt, finishedAt, owned, groupId, groupTitle, steamAppId, achievements, achievementsTotal, ...v1Item } = item;
     const file = { ...buildExport([]), schemaVersion: 1, items: [v1Item] };
     expect(parseExport(JSON.stringify(file))).toEqual([
       makeItem({ ...v1Item, status: null, progress: null, rating: null, startedAt: null, finishedAt: null, owned: true }),
+    ]);
+  });
+
+  it('accepts version 3 files, which have no achievements', () => {
+    const { steamAppId, achievements, achievementsTotal, ...v3Item } = item;
+    const file = { ...buildExport([]), schemaVersion: 3, items: [v3Item] };
+    expect(parseExport(JSON.stringify(file))).toEqual([
+      { ...item, steamAppId: null, achievements: null, achievementsTotal: null },
     ]);
   });
 

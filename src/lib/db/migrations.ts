@@ -56,6 +56,12 @@ const MIGRATIONS: string[] = [
   ALTER TABLE items ADD COLUMN group_id TEXT;
   ALTER TABLE items ADD COLUMN group_title TEXT;
   `,
+  // 4: Steam achievements.
+  `
+  ALTER TABLE items ADD COLUMN steam_app_id TEXT;
+  ALTER TABLE items ADD COLUMN achievements INTEGER;
+  ALTER TABLE items ADD COLUMN achievements_total INTEGER;
+  `,
 ];
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
