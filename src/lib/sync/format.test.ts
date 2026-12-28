@@ -28,12 +28,14 @@ const item = makeItem({
   startedAt: '2026-11-01',
   finishedAt: '2026-12-01',
   owned: false,
+  groupId: 'anilist:1',
+  groupTitle: 'Group',
 });
 
 describe('buildExport / parseExport', () => {
   it('round trip without data loss', () => {
     const file = buildExport([item], new Date('2026-12-09T16:00:00.000Z'));
-    expect(file).toMatchObject({ app: 'lector', schemaVersion: 2, exportedAt: '2026-12-09T16:00:00.000Z' });
+    expect(file).toMatchObject({ app: 'lector', schemaVersion: 3, exportedAt: '2026-12-09T16:00:00.000Z' });
     expect(parseExport(JSON.stringify(file))).toEqual([item]);
   });
 
@@ -53,11 +55,17 @@ describe('buildExport / parseExport', () => {
   });
 
   it('accepts version 1 files and fills in the new fields', () => {
-    const { status, format, progress, progressTotal, rating, startedAt, finishedAt, owned, ...v1Item } = item;
+    const { status, format, progress, progressTotal, rating, startedAt, finishedAt, owned, groupId, groupTitle, ...v1Item } = item;
     const file = { ...buildExport([]), schemaVersion: 1, items: [v1Item] };
     expect(parseExport(JSON.stringify(file))).toEqual([
       makeItem({ ...v1Item, status: null, progress: null, rating: null, startedAt: null, finishedAt: null, owned: true }),
     ]);
+  });
+
+  it('accepts version 2 files, which have no groups', () => {
+    const { groupId, groupTitle, ...v2Item } = item;
+    const file = { ...buildExport([]), schemaVersion: 2, items: [v2Item] };
+    expect(parseExport(JSON.stringify(file))).toEqual([{ ...item, groupId: null, groupTitle: null }]);
   });
 
   it('discards tracking values that are out of range', () => {

@@ -25,10 +25,11 @@ jest.mock('expo-crypto', () => {
 describe('migrations', () => {
   it('keeps the books of a version 1 database and marks them as owned', async () => {
     const db = await openMigrated();
-    // Goes back to version 1: removes what migration 2 added.
+    // Goes back to version 1: removes what the later migrations added.
     await db.execAsync('DROP INDEX ux_items_active_source');
     for (const column of [
       'status', 'format', 'progress', 'progress_total', 'rating', 'started_at', 'finished_at', 'owned', 'fetched_at',
+      'group_id', 'group_title',
     ]) {
       await db.execAsync(`ALTER TABLE items DROP COLUMN ${column}`);
     }
@@ -58,6 +59,8 @@ describe('items', () => {
       startedAt: '2017-08-15',
       finishedAt: '2017-08-25',
       owned: false,
+      groupId: 'anilist:6547',
+      groupTitle: 'Angel Beats!',
     });
     expect(await getItemById(db, saved.id)).toEqual(saved);
 

@@ -90,6 +90,58 @@ export async function searchAniList(
     .filter((item): item is NewItemInput => item !== null);
 }
 
+export type AnimeLinks = { id: string; title: string; prequelId: string | null };
+
+type AniListDate = { year?: number | null; month?: number | null; day?: number | null };
+export type AniListLinksResponse = {
+  data?: {
+    Page?: {
+      media?: {
+        id: number;
+        title?: { romaji?: string | null; english?: string | null };
+        relations?: {
+          edges?: { relationType?: string; node?: { id: number; type?: string; startDate?: AniListDate } }[];
+        };
+      }[];
+    };
+  } | null;
+};
+
+const LINKS_QUERY = `query ($ids: [Int]) {
+  Page(perPage: 50) {
+    media(id_in: $ids, type: ANIME) {
+      id
+      title { romaji english }
+      relations { edges { relationType(version: 2) node { id type startDate { year month day } } } }
+    }
+  }
+}`;
+
+// Without a date, an entry goes last.
+function dateOrder({ year, month, day }: AniListDate = {}): number {
+  return year ? year * 10000 + (month ?? 12) * 100 + (day ?? 31) : Infinity;
+}
+
+// Up to 50 entries with their direct prequel. If there are several, the oldest one leads to the start of the story.
+export async function fetchAnimeLinks(ids: string[], fetcher: Fetcher = fetchJson): Promise<AnimeLinks[]> {
+  const response = await fetcher<AniListLinksResponse>('https://graphql.anilist.co', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: LINKS_QUERY, variables: { ids: ids.map(Number) } }),
+  });
+  return (response.data?.Page?.media ?? []).map((media) => {
+    const prequels = (media.relations?.edges ?? [])
+      .filter((edge) => edge.relationType === 'PREQUEL' && edge.node?.type === 'ANIME')
+      .flatMap((edge) => edge.node ?? [])
+      .sort((a, b) => dateOrder(a.startDate) - dateOrder(b.startDate) || a.id - b.id);
+    return {
+      id: String(media.id),
+      title: clean(media.title?.romaji) ?? clean(media.title?.english) ?? '',
+      prequelId: prequels.length > 0 ? String(prequels[0].id) : null,
+    };
+  });
+}
+
 // "titles" also has the alternative ones, to compare them with the title the user wrote.
 export type AnimeCandidate = { entry: NewItemInput; titles: string[] };
 export type AniListGroupResponse = { data?: Record<string, { media?: AniListMedia[] } | null> | null };

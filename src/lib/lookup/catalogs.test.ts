@@ -2,7 +2,7 @@ import type { HttpOptions } from '@/lib/http';
 
 import anime from './__fixtures__/anilist-anime.json';
 import manga from './__fixtures__/anilist-manga.json';
-import { searchAniList } from './anilist';
+import { fetchAnimeLinks, searchAniList } from './anilist';
 import { htmlToText } from './common';
 import { igdbQuery, isTokenFresh, parseIgdbGame, requestIgdbToken } from './igdb';
 import { fetchTmdbDetails, searchTmdb } from './tmdb';
@@ -38,6 +38,27 @@ describe('AniList', () => {
       sourceId: '204270',
     });
     expect(entries[1].description).not.toMatch(/<|\n{3}/);
+  });
+
+  it('finds the oldest prequel of an anime', async () => {
+    // Shape and data of a real response for "Ranma 1/2 SUPER", which has two prequels.
+    const node = (id: number, year: number, type = 'ANIME') => ({ id, type, startDate: { year, month: null, day: null } });
+    const edges = [
+      { relationType: 'PREQUEL', node: node(5493, 2008) },
+      { relationType: 'PREQUEL', node: node(1010, 1994) },
+      { relationType: 'PREQUEL', node: node(7, 1980, 'MANGA') },
+      { relationType: 'SEQUEL', node: node(8, 1970) },
+    ];
+    const media = [
+      { id: 1011, title: { romaji: 'Ranma 1/2 SUPER' }, relations: { edges } },
+      { id: 1, title: { romaji: 'Cowboy Bebop' }, relations: { edges: [] } },
+    ];
+    const { fetcher, calls } = fakeFetcher({ data: { Page: { media } } });
+    expect(await fetchAnimeLinks(['1011', '1'], fetcher)).toEqual([
+      { id: '1011', title: 'Ranma 1/2 SUPER', prequelId: '1010' },
+      { id: '1', title: 'Cowboy Bebop', prequelId: null },
+    ]);
+    expect(JSON.parse(calls[0].options?.body ?? '').variables).toEqual({ ids: [1011, 1] });
   });
 
   it('takes the authors of a manga from its staff, without assistants or translators', async () => {

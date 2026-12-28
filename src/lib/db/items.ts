@@ -44,6 +44,8 @@ type ItemRow = {
   started_at: string | null;
   finished_at: string | null;
   owned: number;
+  group_id: string | null;
+  group_title: string | null;
   created_at: string;
   updated_at: string;
   deleted_at: string | null;
@@ -52,7 +54,7 @@ type ItemRow = {
 const COLUMNS =
   'id, type, barcode, title, subtitle, creators, publisher, platform, release_year, page_count, language, ' +
   'description, cover_url, source, source_id, condition, notes, status, format, progress, progress_total, rating, ' +
-  'started_at, finished_at, owned, created_at, updated_at, deleted_at';
+  'started_at, finished_at, owned, group_id, group_title, created_at, updated_at, deleted_at';
 
 function parseCreators(value: string): string[] {
   try {
@@ -90,6 +92,8 @@ function fromRow(row: ItemRow): Item {
     startedAt: row.started_at,
     finishedAt: row.finished_at,
     owned: row.owned === 1,
+    groupId: row.group_id,
+    groupTitle: row.group_title,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     deletedAt: row.deleted_at,
@@ -128,6 +132,8 @@ function insertParams(item: Item, rawJson: string | null, fetchedAt: string | nu
     item.startedAt,
     item.finishedAt,
     item.owned ? 1 : 0,
+    item.groupId,
+    item.groupTitle,
     item.createdAt,
     item.updatedAt,
     item.deletedAt,
@@ -158,7 +164,7 @@ async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
     `UPDATE items SET type = ?, barcode = ?, title = ?, subtitle = ?, creators = ?, publisher = ?, platform = ?,
        release_year = ?, page_count = ?, language = ?, description = ?, cover_url = ?, source = ?, source_id = ?,
        condition = ?, notes = ?, status = ?, format = ?, progress = ?, progress_total = ?, rating = ?,
-       started_at = ?, finished_at = ?, owned = ?, created_at = ?, updated_at = ?, deleted_at = ?, search_text = ?
+       started_at = ?, finished_at = ?, owned = ?, group_id = ?, group_title = ?, created_at = ?, updated_at = ?, deleted_at = ?, search_text = ?
      WHERE id = ?`,
     [
       item.type,
@@ -185,6 +191,8 @@ async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
       item.startedAt,
       item.finishedAt,
       item.owned ? 1 : 0,
+      item.groupId,
+      item.groupTitle,
       item.createdAt,
       item.updatedAt,
       item.deletedAt,
@@ -297,6 +305,15 @@ export async function listItems(db: SQLiteDatabase, filter: ItemFilter = {}): Pr
   return rows.map(fromRow);
 }
 
+// Active items of a group (see lib/groups.ts).
+export async function listGroup(db: SQLiteDatabase, groupId: string): Promise<Item[]> {
+  const rows = await db.getAllAsync<ItemRow>(
+    `SELECT ${COLUMNS} FROM items WHERE group_id = ? AND deleted_at IS NULL`,
+    [groupId],
+  );
+  return rows.map(fromRow);
+}
+
 // Last active item added manually; the starting point for the next volume of a series.
 export async function getLastManualItem(db: SQLiteDatabase, type: ItemType): Promise<Item | null> {
   const row = await db.getFirstAsync<ItemRow>(
@@ -347,6 +364,8 @@ export async function insertItem(db: SQLiteDatabase, input: NewItemInput): Promi
     startedAt: input.startedAt ?? null,
     finishedAt: input.finishedAt ?? null,
     owned: input.owned ?? true,
+    groupId: input.groupId ?? null,
+    groupTitle: input.groupTitle ?? null,
     createdAt: now,
     updatedAt: now,
     deletedAt: null,

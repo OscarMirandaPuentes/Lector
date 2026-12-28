@@ -48,6 +48,9 @@ export type Item = {
   startedAt: string | null;
   finishedAt: string | null;
   owned: boolean;
+  // Items that share a groupId are shown as one entry (see lib/groups.ts). Null: its group was never looked up.
+  groupId: string | null;
+  groupTitle: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
@@ -85,5 +88,7 @@ export type ItemPatch = Partial<
     | 'startedAt'
     | 'finishedAt'
     | 'owned'
+    | 'groupId'
+    | 'groupTitle'
   >
 >;

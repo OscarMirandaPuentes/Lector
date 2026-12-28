@@ -5,9 +5,10 @@ import { isCalendarDate, ITEM_FORMATS, ITEM_STATUSES, ITEM_TYPES } from '@/lib/t
 import type { Item, ItemCondition, ItemSource } from '@/lib/types';
 
 // 1: books only. 2: adds status, format, progress, rating, dates and ownership for every type.
-export const EXPORT_SCHEMA_VERSION = 2;
-// Version 1 files are still accepted: the fields they lack get their default value.
-const SUPPORTED_VERSIONS: unknown[] = [1, EXPORT_SCHEMA_VERSION];
+// 3: adds groups.
+export const EXPORT_SCHEMA_VERSION = 3;
+// Older files are still accepted: the fields they lack get their default value.
+const SUPPORTED_VERSIONS: unknown[] = [1, 2, EXPORT_SCHEMA_VERSION];
 
 export type ExportFile = {
   app: 'lector';
@@ -93,6 +94,8 @@ function parseItem(value: unknown): Item | null {
     startedAt: isCalendarDate(v.startedAt) ? v.startedAt : null,
     finishedAt: isCalendarDate(v.finishedAt) ? v.finishedAt : null,
     owned: typeof v.owned === 'boolean' ? v.owned : true,
+    groupId: str(v.groupId),
+    groupTitle: str(v.groupTitle),
     createdAt: v.createdAt,
     updatedAt: v.updatedAt,
     deletedAt: isDate(v.deletedAt) ? v.deletedAt : null,

@@ -51,6 +51,11 @@ const MIGRATIONS: string[] = [
   CREATE UNIQUE INDEX ux_items_active_source ON items (type, source, source_id)
     WHERE deleted_at IS NULL AND source_id IS NOT NULL AND type <> 'book';
   `,
+  // 3: groups of related items, such as the seasons of an anime.
+  `
+  ALTER TABLE items ADD COLUMN group_id TEXT;
+  ALTER TABLE items ADD COLUMN group_title TEXT;
+  `,
 ];
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {

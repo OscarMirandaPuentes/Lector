@@ -29,6 +29,8 @@ export function makeItem(overrides: Partial<Item> = {}): Item {
     startedAt: null,
     finishedAt: null,
     owned: true,
+    groupId: null,
+    groupTitle: null,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
     deletedAt: null,
