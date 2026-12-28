@@ -35,6 +35,7 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 
 - [x] 2E Diseño: Collection como primera pestaña, con listas desplegables y una vista opcional por categoría; Add pregunta primero la categoría y tiene un solo diseño para todas; calificaciones como cuadros de color de 1 a 10; ficha más simple; saltos de línea LF.
 - [x] 2F Vistas y grupos: Collection como lista, como portadas o por categoría, con las tres listas desplegables en una línea; temporadas de anime agrupadas en una entrada, siguiendo precuelas y secuelas directas, y las temporadas nuevas entran solas; solo se califica lo completado o abandonado, desde el cuadro junto a la portada. Versión 3 de la exportación.
+- [x] 2G Progreso y logros: una barra fina para lo que está en progreso y un visto para lo completado; logros de Steam, con el total en cada juego y la lista completa al abrirla. Versión 4 de la exportación.
 
 ### Pendiente de 2B
 - [ ] Probar en el teléfono (puntos 8 y 9 de la lista del README).
@@ -62,8 +63,10 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [ ] Probar en el teléfono (puntos 9, 12, 13 y 14 de la lista del README).
 - [ ] Relacionar antes el anime con AniList: solo se puede agrupar el anime relacionado.
 
+### Pendiente de 2G
+- [ ] Probar en el teléfono con la clave real de Steam (puntos 15 y 16 de la lista del README). La prueba en el computador usó una cuenta simulada. El servicio que da los totales (IPlayerService/GetAchievementsProgress) no tiene documentación oficial; si falla, abrir la lista de un juego igual da su total.
+
 ### Siguiente
-- [ ] Elegir el nuevo aspecto del estado y del progreso en la lista (ideas entregadas al usuario).
 - [ ] Registrar juegos en distintas plataformas (alcance por definir con el usuario).
 
 ## Fase 3: Google Drive
@@ -78,9 +81,6 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - El ISBN se ingresa por teclado o con un lector USB (el campo "Type ISBN" ya lo admite).
 
 ## Ideas
-- Logros de Steam, analizado el 2026-12-28. Es posible con la clave y el perfil que la app ya usa:
-  - IPlayerService/GetAchievementsProgress da el avance de muchos juegos en una consulta (POST). No tiene documentación oficial y falta probarlo con una clave real.
-  - ISteamUserStats/GetPlayerAchievements (oficial, un juego por consulta) da los logros del usuario; IPlayerService/GetGameAchievements da nombres, iconos y rareza.
 - Exportar a Obsidian: una nota Markdown por registro, con propiedades.
 - Códigos de barras de juegos con UPCitemdb (plan trial, unas 100 consultas al día).
 - Lista de deseos.

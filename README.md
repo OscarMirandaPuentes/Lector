@@ -37,6 +37,8 @@ Anime and manga need no key. For the rest, create the free keys and enter them i
 12. In Collection, open the three droplists: each menu opens next to its field. Try the List, Covers and By category views; tap a category to see only its items, and use the phone's back button to return to the categories. Close and open the app: it keeps List or Covers.
 13. In Settings > Group anime seasons, review the groups, leave one out and save. Collection shows one entry per group, and tapping it lists its seasons.
 14. Add a new season of a grouped anime: the notice says which group it joined. In its details, use "Separate from group" and then "Group with its seasons".
+15. In the Collection list, an item in progress shows a thin bar with its count, and a completed one shows a check.
+16. In Settings > Import from Steam, check the library and import. Games show their achievements next to a trophy; compare some totals with Steam. Open a game and tap Achievements to see the full list.
 
 ## Commands
 

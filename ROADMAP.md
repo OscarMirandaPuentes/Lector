@@ -33,6 +33,7 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 
 - [x] 2E Design: Collection as the first tab, with droplists and an optional view by category; Add asks for the category first and has one layout for all; scores as colored squares from 1 to 10; simpler detail screen; LF line endings.
 - [x] 2F Views and groups: Collection as a list, as covers or by category, with the three droplists in one line; anime seasons grouped in one entry, following direct prequels and sequels, and new seasons join by themselves; only completed or dropped items can be scored, from the square beside the cover. Export version 3.
+- [x] 2G Progress and achievements: a thin bar for what is in progress and a check for what is completed; Steam achievements, with the total in each game and the full list on demand. Export version 4.
 
 ### Pending from 2B
 - [ ] Test on the phone (items 8 and 9 of the README checklist).
@@ -60,8 +61,10 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [ ] Test on the phone (items 9, 12, 13 and 14 of the README checklist).
 - [ ] Match the anime with AniList first: only matched anime can be grouped.
 
+### Pending from 2G
+- [ ] Test on the phone with the real Steam key (items 15 and 16 of the README checklist). The computer test used a simulated account. The service that gives the totals (IPlayerService/GetAchievementsProgress) is not officially documented; if it fails, opening the list of a game still gives its total.
+
 ### Next
-- [ ] Choose the new look of the status and the progress in the list (ideas given to the user).
 - [ ] Track games on different platforms (scope to be defined with the user).
 
 ## Phase 3: Google Drive
@@ -76,9 +79,6 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - The ISBN is entered with the keyboard or a USB reader (the "Type ISBN" field already supports it).
 
 ## Ideas
-- Steam achievements, analyzed on 2026-12-28. Possible with the key and profile the app already uses:
-  - IPlayerService/GetAchievementsProgress gives the progress of many games in one request (POST). It is not officially documented and still has to be tested with a real key.
-  - ISteamUserStats/GetPlayerAchievements (official, one game per request) gives the achievements of the user; IPlayerService/GetGameAchievements gives names, icons and rarity.
 - Export to Obsidian: one Markdown note per item, with properties.
 - Game barcodes with UPCitemdb (trial plan, about 100 lookups per day).
 - Wish list.

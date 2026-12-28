@@ -18,7 +18,7 @@ The user is practicing English, so this project works in English.
 - Simple, elegant design: system typography, neutral palette with a single accent color (plus the green, amber and red of the scores), no gradients or illustrations, minimal or no shadows. Only native navigation animations are used.
 - All colors and spacing come from src/constants/theme.ts (light and dark theme following the system, via src/hooks/use-theme.ts). Hardcoding colors in components is forbidden.
 - Main navigation: bottom tab bar (expo-router Tabs) with an icon and a short label. The order is Collection, Add, Settings, and the app opens on Collection. No hamburger menu or floating buttons. Secondary actions go inside the screen as rows or text buttons.
-- Reuse the components in src/components/ui/ (AppText, TextButton, IconButton, ListRow, Banner, TextField, SavedField, Select, ScoreBadge) before creating others. Choices from a list always use Select, the droplist.
+- Reuse the components in src/components/ui/ (AppText, TextButton, IconButton, ListRow, Banner, TextField, SavedField, Select, ScoreBadge, ProgressLine) before creating others. Choices from a list always use Select, the droplist.
 - Short, direct interface text. Touch areas of at least 44 px.
 
 ## Performance
@@ -32,12 +32,13 @@ The user is practicing English, so this project works in English.
 - SQLite is only used through src/lib/db/. No screen writes SQL.
 - Every item has a UUID id (expo-crypto), created_at, updated_at (ISO 8601 in UTC) and deleted_at (soft delete). Rows are never physically deleted, and every change updates updated_at. The only exception is Settings > Delete all data (eraseAllItems), so a backup can be imported again.
 - The schema changes through numbered migrations in src/lib/db/migrations.ts (PRAGMA user_version). An applied migration is never edited.
-- Tracking rules (status, progress, rating, dates) are in src/lib/tracking.ts. Progress is stored in pages, chapters, episodes or, for games, minutes. Rating is stored from 0 to 100 and shown as a whole score from 1 to 10 (scoreOf). Only completed or dropped items can be scored (canScore); in any other status the score is hidden but kept. An empty status means "not classified" and is never guessed.
+- Tracking rules (status, progress, rating, dates) are in src/lib/tracking.ts. Progress is stored in pages, chapters, episodes or, for games, minutes. Rating is stored from 0 to 100 and shown as a whole score from 1 to 10 (scoreOf). Only completed or dropped items can be scored (canScore); in any other status the score is hidden but kept. How status and progress look in one line is decided by summarizeTracking and drawn by src/components/tracking-line.tsx. An empty status means "not classified" and is never guessed.
 - Anime films are anime items with the "movie" format. Manga is tracked per series; scanned volumes are books.
 - Two active items never share a barcode or, except for books, the same type, source and source id.
 - The export JSON (src/lib/sync/format.ts) is the sync format and carries schemaVersion. If it changes, the version goes up and older versions are still accepted. Collection merging is in src/lib/sync/merge.ts.
 - Catalog search is in src/lib/catalog.ts, with one parser per source in src/lib/lookup/: TMDB (movies, series), IGDB (games) and AniList (anime, manga). It only searches when the user submits, never on each key press.
-- Imports from stores are in src/lib/import/. planImport decides the changes and the user confirms them before they are saved. They only add playtime and missing covers to known items, and never touch status, rating or notes.
+- Imports from stores are in src/lib/import/. planImport decides the changes and the user confirms them before they are saved. They only add playtime, Steam achievements, the Steam app id and missing covers to known items, and never touch status, rating or notes.
+- Steam achievements (src/lib/import/steam-achievements.ts): the totals are stored in the item and come with the Steam import. The list of one game is requested when it is opened and is not stored; it also updates the total. steamAppId links a game from another source to Steam.
 - src/lib/import/anilist-match.ts links anime without a source to AniList. It only fills in empty fields and waits between searches to respect the limit.
 - Anime seasons stay as separate items that share groupId and groupTitle (src/lib/groups.ts). The group id is the AniList id of the first entry, found by following the prequels (src/lib/import/anime-groups.ts). An item the user separates gets its own group id, and nothing groups it again by itself.
 - Service keys (TMDB, Twitch, Steam) are entered in the app, by hand or from a text file (src/lib/keys-file.ts), and stored with expo-secure-store (src/lib/credentials.ts). They never go in EXPO_PUBLIC_ variables, which are readable in the bundle, in exports or in logs.

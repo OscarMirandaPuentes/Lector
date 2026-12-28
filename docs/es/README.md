@@ -39,6 +39,8 @@ El anime y el manga no necesitan clave. Para lo demás, crear las claves gratuit
 12. En Collection, abrir las tres listas desplegables: cada menú se abre junto a su campo. Probar las vistas List, Covers y By category; tocar una categoría para ver solo sus registros, y volver a las categorías con el botón atrás del teléfono. Cerrar y abrir la app: conserva List o Covers.
 13. En Settings > Group anime seasons, revisar los grupos, dejar uno fuera y guardar. Collection muestra una entrada por grupo, y al tocarla se ven sus temporadas.
 14. Agregar una temporada nueva de un anime agrupado: el aviso dice a qué grupo entró. En su ficha, usar "Separate from group" y después "Group with its seasons".
+15. En la lista de Collection, un registro en progreso muestra una barra fina con su cuenta, y uno completado muestra un visto.
+16. En Settings > Import from Steam, revisar la biblioteca e importar. Los juegos muestran sus logros junto a un trofeo; comparar algunos totales con Steam. Abrir un juego y tocar Achievements para ver la lista completa.
 
 ## Comandos
 
