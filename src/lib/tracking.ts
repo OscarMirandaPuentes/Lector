@@ -92,6 +92,30 @@ export function stepProgress(item: Item, direction: 1 | -1): number {
   return total === null ? next : Math.min(next, Math.max(total, item.progress ?? 0));
 }
 
+// Ratings are stored from 0 to 100 and shown as a whole score from 1 to 10.
+export const SCORES = [10, 9, 8, 7, 6, 5, 4, 3, 2, 1];
+
+export function scoreOf(rating: number | null): number | null {
+  return rating === null ? null : Math.max(1, Math.round(rating / 10));
+}
+
+export function ratingFromScore(score: number | null): number | null {
+  return score === null ? null : score * 10;
+}
+
+export type ScoreLevel = 'high' | 'mid' | 'low';
+
+export const SCORE_LEVEL_LABEL: Record<ScoreLevel, string> = {
+  high: 'Favorable',
+  mid: 'Mixed',
+  low: 'Unfavorable',
+};
+
+export function scoreLevel(score: number): ScoreLevel {
+  if (score >= 7) return 'high';
+  return score >= 4 ? 'mid' : 'low';
+}
+
 // Result of reading a text field. An empty field is valid and clears the value.
 export type FieldResult<T> = { ok: true; value: T | null } | { ok: false; error: string };
 
@@ -116,10 +140,6 @@ export function parseTotal(text: string): FieldResult<number> {
   return parseWholeNumber(text, MAX_COUNT, 'Use a whole number.');
 }
 
-export function parseRating(text: string): FieldResult<number> {
-  return parseWholeNumber(text, 100, 'Use 0 to 100.');
-}
-
 // True only for real calendar dates: 2026-02-30 is rejected.
 export function isCalendarDate(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -139,11 +159,11 @@ export function todayDate(now: Date = new Date()): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
-// Changes that come with a new status. Choosing the current status clears it.
+// Changes that come with a new status; null clears it. Choosing the current status changes nothing.
 // Dates are only filled in when the user moves forward from a tracked status: marking an old,
 // unclassified item as completed says nothing about when it happened.
-export function changeStatus(item: Item, status: ItemStatus, today: string): ItemPatch {
-  if (item.status === status) return { status: null };
+export function changeStatus(item: Item, status: ItemStatus | null, today: string): ItemPatch {
+  if (item.status === status) return {};
   const patch: ItemPatch = { status };
   if (status === 'in_progress' && item.status === 'planned' && !item.startedAt) patch.startedAt = today;
   if (status === 'completed') {

@@ -3,11 +3,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { describeProgress, FORMAT_LABEL, STATUS_LABEL, TYPE_LABEL } from '@/lib/tracking';
+import { describeProgress, FORMAT_LABEL, scoreOf, STATUS_LABEL, TYPE_LABEL } from '@/lib/tracking';
 import type { Item } from '@/lib/types';
 
 import { ItemCover } from './item-cover';
 import { AppText } from './ui/app-text';
+import { ScoreBadge } from './ui/score-badge';
 
 const COVER_WIDTH = 48;
 // Fixed row height: lets the list compute positions without measuring (getItemLayout).
@@ -32,11 +33,8 @@ export const ItemRow = memo(function ItemRow({ item, showType, onPress }: ItemRo
     item.creators.join(', '),
     item.releaseYear?.toString(),
   ]);
-  const tracking = join([
-    item.status && STATUS_LABEL[item.status],
-    describeProgress(item),
-    item.rating === null ? null : `${item.rating}/100`,
-  ]);
+  const tracking = join([item.status && STATUS_LABEL[item.status], describeProgress(item)]);
+  const score = scoreOf(item.rating);
 
   return (
     <Pressable
@@ -59,6 +57,7 @@ export const ItemRow = memo(function ItemRow({ item, showType, onPress }: ItemRo
           </AppText>
         ) : null}
       </View>
+      {score !== null && <ScoreBadge score={score} size="row" />}
     </Pressable>
   );
 });

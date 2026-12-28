@@ -5,8 +5,10 @@ import {
   describeProgress,
   parseDate,
   parseProgress,
-  parseRating,
   progressToText,
+  ratingFromScore,
+  scoreLevel,
+  scoreOf,
   stepProgress,
   todayDate,
 } from './tracking';
@@ -36,13 +38,24 @@ describe('progress', () => {
   });
 });
 
-describe('fields', () => {
-  it('accepts ratings from 0 to 100', () => {
-    expect(parseRating('100')).toEqual({ ok: true, value: 100 });
-    expect(parseRating('0')).toEqual({ ok: true, value: 0 });
-    expect(parseRating('101').ok).toBe(false);
+describe('score', () => {
+  it('shows a rating from 0 to 100 as a whole score from 1 to 10', () => {
+    expect([0, 4, 15, 94, 95, 100].map(scoreOf)).toEqual([1, 1, 2, 9, 10, 10]);
+    expect(scoreOf(null)).toBeNull();
   });
 
+  it('stores a score so that it reads back the same', () => {
+    expect(ratingFromScore(9)).toBe(90);
+    expect(scoreOf(ratingFromScore(1))).toBe(1);
+    expect(ratingFromScore(null)).toBeNull();
+  });
+
+  it('has three levels', () => {
+    expect([1, 3, 4, 6, 7, 10].map(scoreLevel)).toEqual(['low', 'low', 'mid', 'mid', 'high', 'high']);
+  });
+});
+
+describe('fields', () => {
   it('accepts only real calendar dates', () => {
     expect(parseDate('2026-12-28')).toEqual({ ok: true, value: '2026-12-28' });
     expect(parseDate('2026-02-30').ok).toBe(false);
@@ -57,8 +70,9 @@ describe('fields', () => {
 describe('changeStatus', () => {
   const today = '2026-12-28';
 
-  it('clears the status when the current one is chosen', () => {
-    expect(changeStatus(makeItem({ status: 'paused' }), 'paused', today)).toEqual({ status: null });
+  it('clears the status only when asked to', () => {
+    expect(changeStatus(makeItem({ status: 'paused' }), null, today)).toEqual({ status: null });
+    expect(changeStatus(makeItem({ status: 'paused' }), 'paused', today)).toEqual({});
   });
 
   it('fills in dates when moving forward from a tracked status', () => {

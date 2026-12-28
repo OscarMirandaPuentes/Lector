@@ -4,7 +4,7 @@ import { FontSize, type ThemeColors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 type Variant = 'body' | 'small' | 'label' | 'title' | 'heading';
-export type TextTone = 'default' | 'muted' | 'accent' | 'danger' | 'onAccent' | 'onOverlay';
+export type TextTone = 'default' | 'muted' | 'accent' | 'danger' | 'onAccent' | 'onOverlay' | 'onScore';
 
 const toneColor: Record<TextTone, keyof ThemeColors> = {
   default: 'text',
@@ -13,6 +13,7 @@ const toneColor: Record<TextTone, keyof ThemeColors> = {
   danger: 'danger',
   onAccent: 'onAccent',
   onOverlay: 'onOverlay',
+  onScore: 'onScore',
 };
 
 export type AppTextProps = TextProps & {

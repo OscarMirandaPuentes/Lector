@@ -6,10 +6,11 @@ import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react
 import { takeCoverPhoto } from '@/components/cover-photo';
 import { ItemCover } from '@/components/item-cover';
 import { AppText } from '@/components/ui/app-text';
-import { ChoiceChips, type Choice } from '@/components/ui/choice-chips';
 import { IconButton } from '@/components/ui/icon-button';
 import { ListRow } from '@/components/ui/list-row';
 import { SavedField } from '@/components/ui/saved-field';
+import { ScoreBadge } from '@/components/ui/score-badge';
+import { Select, type Choice } from '@/components/ui/select';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { deleteLocalCover, isLocalCover, storeCoverPhoto } from '@/lib/covers';
@@ -21,18 +22,22 @@ import {
   ITEM_STATUSES,
   parseDate,
   parseProgress,
-  parseRating,
   parseTotal,
   PROGRESS_UNIT,
   progressToText,
   progressTotalOf,
+  ratingFromScore,
+  SCORE_LEVEL_LABEL,
+  scoreLevel,
+  scoreOf,
+  SCORES,
   STATUS_LABEL,
   stepProgress,
   todayDate,
   TYPE_LABEL,
   type FieldResult,
 } from '@/lib/tracking';
-import type { Item, ItemCondition, ItemPatch, ItemSource } from '@/lib/types';
+import type { Item, ItemCondition, ItemPatch, ItemSource, ItemStatus } from '@/lib/types';
 
 const SOURCE_LABEL: Record<ItemSource, string> = {
   google_books: 'Google Books',
@@ -46,12 +51,21 @@ const SOURCE_LABEL: Record<ItemSource, string> = {
   manual: 'Manual entry',
 };
 
-const CONDITIONS: Choice<ItemCondition>[] = [
+const CONDITIONS: Choice<ItemCondition | null>[] = [
+  { value: null, label: 'Not set' },
   { value: 'new', label: 'New' },
   { value: 'used', label: 'Used' },
 ];
 
-const STATUSES = ITEM_STATUSES.map((status) => ({ value: status, label: STATUS_LABEL[status] }));
+const STATUSES: Choice<ItemStatus | null>[] = [
+  { value: null, label: 'No status' },
+  ...ITEM_STATUSES.map((status) => ({ value: status, label: STATUS_LABEL[status] })),
+];
+
+const SCORE_OPTIONS: Choice<number | null>[] = [
+  ...SCORES.map((score) => ({ value: score, label: String(score) })),
+  { value: null, label: 'No score' },
+];
 
 export default function ItemScreen() {
   const db = useSQLiteContext();
@@ -77,7 +91,7 @@ export default function ItemScreen() {
   if (item === null) {
     return (
       <View style={styles.missing}>
-        <AppText tone="muted">This item is no longer in your library.</AppText>
+        <AppText tone="muted">This item is no longer in your collection.</AppText>
       </View>
     );
   }
@@ -118,7 +132,7 @@ export default function ItemScreen() {
   };
 
   const confirmDelete = () => {
-    Alert.alert('Delete item', `"${item.title}" will be removed from your library.`, [
+    Alert.alert('Delete item', `"${item.title}" will be removed from your collection.`, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Delete',
@@ -141,6 +155,7 @@ export default function ItemScreen() {
   ].filter(Boolean);
   const unit = PROGRESS_UNIT[item.type];
   const total = progressTotalOf(item);
+  const score = scoreOf(item.rating);
   const isPhysical = item.type === 'book' || item.type === 'game';
 
   return (
@@ -164,20 +179,43 @@ export default function ItemScreen() {
           </View>
         </View>
 
-        <View style={styles.section}>
-          <AppText variant="label" tone="muted">
-            Status
-          </AppText>
-          <ChoiceChips
-            options={STATUSES}
-            value={item.status}
-            onChange={(status) => save(changeStatus(item, status, todayDate()))}
-          />
+        <View style={[styles.row, styles.tracking]}>
+          <View style={styles.flex}>
+            <Select
+              label="Status"
+              options={STATUSES}
+              value={item.status}
+              onChange={(status) => {
+                if (status !== item.status) save(changeStatus(item, status, todayDate()));
+              }}
+            />
+          </View>
+          <Select
+            label="My score"
+            hideLabel
+            options={SCORE_OPTIONS}
+            value={score}
+            // Choosing the same score keeps the stored rating, which may be more precise.
+            onChange={(next) => {
+              if (next !== score) save({ rating: ratingFromScore(next) });
+            }}>
+            <View style={styles.row}>
+              <View style={styles.scoreTexts}>
+                <AppText variant="small" tone="muted">
+                  My score
+                </AppText>
+                <AppText style={styles.scoreLevel}>
+                  {score === null ? 'Not rated' : SCORE_LEVEL_LABEL[scoreLevel(score)]}
+                </AppText>
+              </View>
+              <ScoreBadge score={score} size="detail" />
+            </View>
+          </Select>
         </View>
 
         {unit !== null && (
           <View style={styles.section}>
-            <AppText variant="label" tone="muted">
+            <AppText variant="small" tone="muted">
               Progress ({unit})
             </AppText>
             <View style={styles.row}>
@@ -236,17 +274,6 @@ export default function ItemScreen() {
         <View style={[styles.row, styles.alignTop]}>
           <View style={styles.flex}>
             <SavedField
-              key={`rating-${item.rating}`}
-              label="Rating"
-              initialValue={item.rating === null ? '' : String(item.rating)}
-              placeholder="0-100"
-              keyboardType="number-pad"
-              maxLength={3}
-              onSave={(text) => saveParsed(parseRating(text), (rating) => ({ rating }))}
-            />
-          </View>
-          <View style={styles.flexWide}>
-            <SavedField
               key={`started-${item.startedAt}`}
               label="Started"
               initialValue={item.startedAt ?? ''}
@@ -255,7 +282,7 @@ export default function ItemScreen() {
               onSave={(text) => saveParsed(parseDate(text), (startedAt) => ({ startedAt }))}
             />
           </View>
-          <View style={styles.flexWide}>
+          <View style={styles.flex}>
             <SavedField
               key={`finished-${item.finishedAt}`}
               label="Finished"
@@ -268,21 +295,16 @@ export default function ItemScreen() {
         </View>
 
         {isPhysical && item.owned && (
-          <View style={styles.section}>
-            <AppText variant="label" tone="muted">
-              Condition
-            </AppText>
-            <ChoiceChips
-              options={CONDITIONS}
-              value={item.condition}
-              // Tapping the selected condition clears it.
-              onChange={(condition) => save({ condition: item.condition === condition ? null : condition })}
-            />
-          </View>
+          <Select
+            label="Condition"
+            options={CONDITIONS}
+            value={item.condition}
+            onChange={(condition) => save({ condition })}
+          />
         )}
 
         <View style={styles.section}>
-          <AppText variant="label" tone="muted">
+          <AppText variant="small" tone="muted">
             Notes
           </AppText>
           <SavedField
@@ -301,7 +323,7 @@ export default function ItemScreen() {
 
         {item.description ? (
           <View style={styles.section}>
-            <AppText variant="label" tone="muted">
+            <AppText variant="small" tone="muted">
               Description
             </AppText>
             <AppText>{item.description}</AppText>
@@ -326,7 +348,7 @@ export default function ItemScreen() {
             onPress={() => void changeCover()}
             showChevron={false}
           />
-          <ListRow icon="trash-outline" label="Delete from library" tone="danger" onPress={confirmDelete} />
+          <ListRow icon="trash-outline" label="Delete from collection" tone="danger" onPress={confirmDelete} />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -368,8 +390,15 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  flexWide: {
-    flex: 1.6,
+  tracking: {
+    alignItems: 'flex-end',
+    gap: Spacing.lg,
+  },
+  scoreTexts: {
+    alignItems: 'flex-end',
+  },
+  scoreLevel: {
+    fontWeight: '600',
   },
   notes: {
     minHeight: 88,

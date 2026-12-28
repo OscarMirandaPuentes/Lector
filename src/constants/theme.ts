@@ -1,4 +1,4 @@
-// App theme: neutral palette with a single accent color.
+// App theme: neutral palette with a single accent color. The score colors are only for score-badge.tsx.
 // Rule: no component hardcodes colors; everything comes from here.
 
 export const Colors = {
@@ -14,6 +14,10 @@ export const Colors = {
     danger: '#B42318',
     overlay: 'rgba(0, 0, 0, 0.45)',
     onOverlay: '#FFFFFF',
+    scoreHigh: '#00CE7A',
+    scoreMid: '#FFBD3F',
+    scoreLow: '#FF6874',
+    onScore: '#1C1C1E',
   },
   dark: {
     background: '#121212',
@@ -27,6 +31,10 @@ export const Colors = {
     danger: '#F97066',
     overlay: 'rgba(0, 0, 0, 0.55)',
     onOverlay: '#FFFFFF',
+    scoreHigh: '#1FBF7C',
+    scoreMid: '#E8AE3E',
+    scoreLow: '#EE6A74',
+    onScore: '#121212',
   },
 } as const;
 
@@ -57,6 +65,12 @@ export const FontSize = {
 
 // Minimum touch area (CLAUDE.md: at least 44 px).
 export const TouchSize = 44;
+
+// Side of the score square: in the list rows and in the detail screen.
+export const ScoreSize = {
+  row: 40,
+  detail: 56,
+} as const;
 
 // Icon sizes (CLAUDE.md: 24 in the tab bar, 20 inside screens).
 export const IconSize = {
