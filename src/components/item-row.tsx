@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { describeProgress, FORMAT_LABEL, scoreOf, STATUS_LABEL, TYPE_LABEL } from '@/lib/tracking';
+import { summarizeGroup, type ItemGroup } from '@/lib/groups';
+import { describeProgress, FORMAT_LABEL, scoreOfItem, STATUS_LABEL, TYPE_LABEL } from '@/lib/tracking';
 import type { Item } from '@/lib/types';
 
 import { ItemCover } from './item-cover';
@@ -14,6 +15,10 @@ const COVER_WIDTH = 48;
 // Fixed row height: lets the list compute positions without measuring (getItemLayout).
 export const ITEM_ROW_HEIGHT = COVER_WIDTH * 1.5 + Spacing.md * 2;
 
+function join(parts: (string | null | undefined)[]): string {
+  return parts.filter(Boolean).join(' · ');
+}
+
 type ItemRowProps = {
   item: Item;
   // The type is only useful when the list mixes several.
@@ -21,30 +26,68 @@ type ItemRowProps = {
   onPress: (id: string) => void;
 };
 
-function join(parts: (string | null | undefined)[]): string {
-  return parts.filter(Boolean).join(' · ');
-}
-
 export const ItemRow = memo(function ItemRow({ item, showType, onPress }: ItemRowProps) {
-  const { colors } = useTheme();
-  const details = join([
-    showType ? TYPE_LABEL[item.type] : null,
-    item.format && FORMAT_LABEL[item.format],
-    item.creators.join(', '),
-    item.releaseYear?.toString(),
-  ]);
-  const tracking = join([item.status && STATUS_LABEL[item.status], describeProgress(item)]);
-  const score = scoreOf(item.rating);
+  return (
+    <Row
+      id={item.id}
+      title={item.title}
+      coverUrl={item.coverUrl}
+      details={join([
+        showType ? TYPE_LABEL[item.type] : null,
+        item.format && FORMAT_LABEL[item.format],
+        item.creators.join(', '),
+        item.releaseYear?.toString(),
+      ])}
+      tracking={join([item.status && STATUS_LABEL[item.status], describeProgress(item)])}
+      score={scoreOfItem(item)}
+      onPress={() => onPress(item.id)}
+    />
+  );
+});
 
+type GroupRowProps = {
+  group: ItemGroup;
+  showType: boolean;
+  onPress: (groupId: string) => void;
+};
+
+// One row for all the seasons of a group.
+export const GroupRow = memo(function GroupRow({ group, showType, onPress }: GroupRowProps) {
+  const { coverUrl, count, years, status, progress, score } = summarizeGroup(group);
+  return (
+    <Row
+      id={group.id}
+      title={group.title}
+      coverUrl={coverUrl}
+      details={join([showType ? TYPE_LABEL[group.items[0].type] : null, count, years])}
+      tracking={join([status && STATUS_LABEL[status], progress])}
+      score={score}
+      onPress={() => onPress(group.id)}
+    />
+  );
+});
+
+type RowProps = {
+  id: string;
+  title: string;
+  coverUrl: string | null;
+  details: string;
+  tracking: string;
+  score: number | null;
+  onPress: () => void;
+};
+
+function Row({ id, title, coverUrl, details, tracking, score, onPress }: RowProps) {
+  const { colors } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      onPress={() => onPress(item.id)}
+      onPress={onPress}
       style={({ pressed }) => [styles.row, { borderBottomColor: colors.border }, pressed && styles.pressed]}>
-      <ItemCover uri={item.coverUrl} width={COVER_WIDTH} recyclingKey={item.id} />
+      <ItemCover uri={coverUrl} width={COVER_WIDTH} recyclingKey={id} />
       <View style={styles.texts}>
         <AppText numberOfLines={details && tracking ? 1 : 2} style={styles.title}>
-          {item.title}
+          {title}
         </AppText>
         {details ? (
           <AppText variant="small" tone="muted" numberOfLines={1}>
@@ -60,7 +103,7 @@ export const ItemRow = memo(function ItemRow({ item, showType, onPress }: ItemRo
       {score !== null && <ScoreBadge score={score} size="row" />}
     </Pressable>
   );
-});
+}
 
 const styles = StyleSheet.create({
   row: {

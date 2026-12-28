@@ -15,6 +15,7 @@ import {
   type CatalogType,
 } from '@/lib/catalog';
 import { softDeleteItem } from '@/lib/db/items';
+import { groupAnime } from '@/lib/import/anime-groups';
 import type { NewItemInput } from '@/lib/types';
 
 import { CatalogRow } from './catalog-row';
@@ -42,7 +43,7 @@ function failureText(reason: CatalogFailure, catalog: string): string {
   }
 }
 
-type Notice = { kind: 'outcome'; outcome: AddOutcome } | { kind: 'error' };
+type Notice = { kind: 'outcome'; outcome: AddOutcome; group?: string } | { kind: 'error' };
 
 // Search by title in the catalog of one type. Tapping a result adds it to the collection.
 export function CatalogSearch({ type }: { type: CatalogType }) {
@@ -72,7 +73,15 @@ export function CatalogSearch({ type }: { type: CatalogType }) {
       if (addingRef.current) return;
       addingRef.current = true;
       try {
-        setNotice({ kind: 'outcome', outcome: await addFromCatalog(db, entry, allowSimilar) });
+        const outcome = await addFromCatalog(db, entry, allowSimilar);
+        setNotice({ kind: 'outcome', outcome });
+        if (outcome.kind !== 'saved') return;
+        // Without waiting: the item is already saved. If it fails, Settings > Group anime seasons finds it later.
+        groupAnime(db, outcome.item)
+          .then((group) => {
+            if (group) setNotice((current) => (current?.kind === 'outcome' && current.outcome === outcome ? { ...current, group } : current));
+          })
+          .catch(() => {});
       } catch {
         setNotice({ kind: 'error' });
       } finally {
@@ -185,7 +194,7 @@ function AddNotice({ notice, onDismiss, onUndo, onAddAnyway }: AddNoticeProps) {
       return (
         <Banner
           title={outcome.item.title}
-          message="Saved"
+          message={notice.group ? `Saved in the group ${notice.group}` : 'Saved'}
           leading={<ItemCover uri={outcome.item.coverUrl} width={36} />}
           actions={[{ label: 'Undo', onPress: () => onUndo(outcome.item.id) }, view]}
           onDismiss={onDismiss}

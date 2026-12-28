@@ -5,17 +5,20 @@ import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react
 
 import { takeCoverPhoto } from '@/components/cover-photo';
 import { ItemCover } from '@/components/item-cover';
+import { ScoreButton } from '@/components/score-button';
 import { AppText } from '@/components/ui/app-text';
 import { IconButton } from '@/components/ui/icon-button';
 import { ListRow } from '@/components/ui/list-row';
 import { SavedField } from '@/components/ui/saved-field';
-import { ScoreBadge } from '@/components/ui/score-badge';
 import { Select, type Choice } from '@/components/ui/select';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { deleteLocalCover, isLocalCover, storeCoverPhoto } from '@/lib/covers';
-import { getItemById, softDeleteItem, updateItem } from '@/lib/db/items';
+import { getItemById, listGroup, softDeleteItem, updateItem } from '@/lib/db/items';
+import { isSeparated, separatePatch } from '@/lib/groups';
+import { groupAnime } from '@/lib/import/anime-groups';
 import {
+  canScore,
   changeStatus,
   FORMAT_LABEL,
   hasProgressTotal,
@@ -26,11 +29,6 @@ import {
   PROGRESS_UNIT,
   progressToText,
   progressTotalOf,
-  ratingFromScore,
-  SCORE_LEVEL_LABEL,
-  scoreLevel,
-  scoreOf,
-  SCORES,
   STATUS_LABEL,
   stepProgress,
   todayDate,
@@ -62,24 +60,24 @@ const STATUSES: Choice<ItemStatus | null>[] = [
   ...ITEM_STATUSES.map((status) => ({ value: status, label: STATUS_LABEL[status] })),
 ];
 
-const SCORE_OPTIONS: Choice<number | null>[] = [
-  ...SCORES.map((score) => ({ value: score, label: String(score) })),
-  { value: null, label: 'No score' },
-];
-
 export default function ItemScreen() {
   const db = useSQLiteContext();
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [item, setItem] = useState<Item | null | undefined>(undefined);
+  // Items of its group, including this one.
+  const [groupSize, setGroupSize] = useState(0);
   // Saves run one after the other, so two quick changes never overwrite each other.
   const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      void getItemById(db, id).then((found) => {
-        if (active) setItem(found && !found.deletedAt ? found : null);
+      void getItemById(db, id).then(async (found) => {
+        const size = found?.groupId ? (await listGroup(db, found.groupId)).length : 0;
+        if (!active) return;
+        setItem(found && !found.deletedAt ? found : null);
+        setGroupSize(size);
       });
       return () => {
         active = false;
@@ -98,6 +96,7 @@ export default function ItemScreen() {
 
   // Shows the change at once and saves it in the background.
   const save = (patch: ItemPatch) => {
+    if (Object.keys(patch).length === 0) return;
     setItem((current) => (current ? { ...current, ...patch } : current));
     saveQueue.current = saveQueue.current
       .then(() => updateItem(db, item.id, patch))
@@ -131,6 +130,30 @@ export default function ItemScreen() {
     }
   };
 
+  const separate = () => {
+    save(separatePatch(item));
+    setGroupSize(0);
+  };
+
+  // Undoes "Separate from group": looks for its seasons again.
+  const joinGroup = async () => {
+    const previous: ItemPatch = { groupId: item.groupId, groupTitle: item.groupTitle };
+    try {
+      await saveQueue.current;
+      const free = await updateItem(db, item.id, { groupId: null, groupTitle: null });
+      if (!free) return;
+      const title = await groupAnime(db, free);
+      const updated = await getItemById(db, item.id);
+      if (!updated) return;
+      setItem(updated);
+      setGroupSize(updated.groupId ? (await listGroup(db, updated.groupId)).length : 0);
+      if (!title) Alert.alert('No other seasons', 'A new season will join this one when you add it.');
+    } catch {
+      await updateItem(db, item.id, previous);
+      Alert.alert('Not grouped', 'AniList did not respond. Try again later.');
+    }
+  };
+
   const confirmDelete = () => {
     Alert.alert('Delete item', `"${item.title}" will be removed from your collection.`, [
       { text: 'Cancel', style: 'cancel' },
@@ -155,7 +178,6 @@ export default function ItemScreen() {
   ].filter(Boolean);
   const unit = PROGRESS_UNIT[item.type];
   const total = progressTotalOf(item);
-  const score = scoreOf(item.rating);
   const isPhysical = item.type === 'book' || item.type === 'game';
 
   return (
@@ -176,42 +198,20 @@ export default function ItemScreen() {
                 ISBN {item.barcode}
               </AppText>
             ) : null}
+            {canScore(item.status) && (
+              <View style={styles.score}>
+                <ScoreButton item={item} onChange={save} />
+              </View>
+            )}
           </View>
         </View>
 
-        <View style={[styles.row, styles.tracking]}>
-          <View style={styles.flex}>
-            <Select
-              label="Status"
-              options={STATUSES}
-              value={item.status}
-              onChange={(status) => {
-                if (status !== item.status) save(changeStatus(item, status, todayDate()));
-              }}
-            />
-          </View>
-          <Select
-            label="My score"
-            hideLabel
-            options={SCORE_OPTIONS}
-            value={score}
-            // Choosing the same score keeps the stored rating, which may be more precise.
-            onChange={(next) => {
-              if (next !== score) save({ rating: ratingFromScore(next) });
-            }}>
-            <View style={styles.row}>
-              <View style={styles.scoreTexts}>
-                <AppText variant="small" tone="muted">
-                  My score
-                </AppText>
-                <AppText style={styles.scoreLevel}>
-                  {score === null ? 'Not rated' : SCORE_LEVEL_LABEL[scoreLevel(score)]}
-                </AppText>
-              </View>
-              <ScoreBadge score={score} size="detail" />
-            </View>
-          </Select>
-        </View>
+        <Select
+          label="Status"
+          options={STATUSES}
+          value={item.status}
+          onChange={(status) => save(changeStatus(item, status, todayDate()))}
+        />
 
         {unit !== null && (
           <View style={styles.section}>
@@ -342,6 +342,25 @@ export default function ItemScreen() {
             onPress={() => save({ owned: !item.owned })}
             showChevron={false}
           />
+          {item.groupId && groupSize > 1 && (
+            <>
+              <ListRow
+                icon="layers-outline"
+                label="See all seasons"
+                detail={String(groupSize)}
+                onPress={() => router.push({ pathname: '/group/[id]', params: { id: item.groupId ?? '' } })}
+              />
+              <ListRow icon="remove-circle-outline" label="Separate from group" onPress={separate} showChevron={false} />
+            </>
+          )}
+          {isSeparated(item) && (
+            <ListRow
+              icon="layers-outline"
+              label="Group with its seasons"
+              onPress={() => void joinGroup()}
+              showChevron={false}
+            />
+          )}
           <ListRow
             icon="camera-outline"
             label={isLocalCover(item.coverUrl) ? 'Change cover photo' : 'Take cover photo'}
@@ -390,15 +409,9 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  tracking: {
-    alignItems: 'flex-end',
-    gap: Spacing.lg,
-  },
-  scoreTexts: {
-    alignItems: 'flex-end',
-  },
-  scoreLevel: {
-    fontWeight: '600',
+  score: {
+    alignItems: 'flex-start',
+    paddingTop: Spacing.sm,
   },
   notes: {
     minHeight: 88,

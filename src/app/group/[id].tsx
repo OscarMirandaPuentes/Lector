@@ -1,0 +1,97 @@
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useCallback, useState } from 'react';
+import { FlatList, StyleSheet, View } from 'react-native';
+
+import { ItemCover } from '@/components/item-cover';
+import { ITEM_ROW_HEIGHT, ItemRow } from '@/components/item-row';
+import { AppText } from '@/components/ui/app-text';
+import { ScoreBadge } from '@/components/ui/score-badge';
+import { Spacing } from '@/constants/theme';
+import { listGroup } from '@/lib/db/items';
+import { summarizeGroup, toGroup, type ItemGroup } from '@/lib/groups';
+import { STATUS_LABEL, TYPE_LABEL } from '@/lib/tracking';
+
+const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
+
+// All the seasons of a group. Each one is tracked in its own detail screen.
+export default function GroupScreen() {
+  const db = useSQLiteContext();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const [group, setGroup] = useState<ItemGroup | null | undefined>(undefined);
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      void listGroup(db, id).then((items) => {
+        if (active) setGroup(items.length > 0 ? toGroup(id, items) : null);
+      });
+      return () => {
+        active = false;
+      };
+    }, [db, id]),
+  );
+
+  if (group === undefined) return null;
+  if (group === null) {
+    return (
+      <View style={styles.missing}>
+        <AppText tone="muted">This group is no longer in your collection.</AppText>
+      </View>
+    );
+  }
+
+  const { coverUrl, count, years, status, progress, score } = summarizeGroup(group);
+  return (
+    <FlatList
+      data={group.items}
+      keyExtractor={(item) => item.id}
+      renderItem={({ item }) => <ItemRow item={item} showType={false} onPress={openItem} />}
+      // The header has a variable height, so only the rows after it are predictable.
+      initialNumToRender={Math.ceil(800 / ITEM_ROW_HEIGHT)}
+      ListHeaderComponent={
+        <View style={styles.top}>
+          <ItemCover uri={coverUrl} width={112} />
+          <View style={styles.texts}>
+            <AppText variant="title">{group.title}</AppText>
+            <AppText variant="small" tone="muted">
+              {[TYPE_LABEL[group.items[0].type], count, years].filter(Boolean).join(' · ')}
+            </AppText>
+            <AppText variant="small" tone="muted">
+              {[status && STATUS_LABEL[status], progress].filter(Boolean).join(' · ')}
+            </AppText>
+            {score !== null && (
+              <View style={styles.score}>
+                <ScoreBadge score={score} size="detail" />
+                <AppText tone="muted">Average</AppText>
+              </View>
+            )}
+          </View>
+        </View>
+      }
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  missing: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  top: {
+    flexDirection: 'row',
+    gap: Spacing.lg,
+    padding: Spacing.lg,
+  },
+  texts: {
+    flex: 1,
+    gap: Spacing.xs,
+  },
+  score: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingTop: Spacing.sm,
+  },
+});

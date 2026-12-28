@@ -77,10 +77,13 @@ export function progressToText(type: ItemType, progress: number | null): string 
 export function describeProgress(item: Item): string | null {
   const unit = PROGRESS_UNIT[item.type];
   if (unit === null || item.progress === null) return null;
-  const done = progressToText(item.type, item.progress);
-  if (item.type === 'game') return `${done} h`;
-  const total = progressTotalOf(item);
-  return `${total === null ? done : `${done}/${total}`} ${unit}`;
+  return formatProgress(item.type, item.progress, progressTotalOf(item));
+}
+
+export function formatProgress(type: ItemType, progress: number, total: number | null): string {
+  const done = progressToText(type, progress);
+  if (type === 'game') return `${done} h`;
+  return `${total === null ? done : `${done}/${total}`} ${PROGRESS_UNIT[type]}`;
 }
 
 // Moves the progress by one unit (one hour for games) without leaving the range from 0 to the total.
@@ -99,8 +102,20 @@ export function scoreOf(rating: number | null): number | null {
   return rating === null ? null : Math.max(1, Math.round(rating / 10));
 }
 
-export function ratingFromScore(score: number | null): number | null {
-  return score === null ? null : score * 10;
+// Only what the user finished or gave up can be scored.
+export function canScore(status: ItemStatus | null): boolean {
+  return status === 'completed' || status === 'dropped';
+}
+
+// The score to show. A rating stays stored if the status changes later, and comes back with it.
+export function scoreOfItem(item: Item): number | null {
+  return canScore(item.status) ? scoreOf(item.rating) : null;
+}
+
+// Choosing the same score changes nothing: the stored rating may be more precise.
+export function changeScore(item: Item, score: number | null): ItemPatch {
+  if (!canScore(item.status) || score === scoreOf(item.rating)) return {};
+  return { rating: score === null ? null : score * 10 };
 }
 
 export type ScoreLevel = 'high' | 'mid' | 'low';

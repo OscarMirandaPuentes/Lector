@@ -1,14 +1,15 @@
 import { makeItem } from '@/lib/__fixtures__/item';
 
 import {
+  changeScore,
   changeStatus,
   describeProgress,
   parseDate,
   parseProgress,
   progressToText,
-  ratingFromScore,
   scoreLevel,
   scoreOf,
+  scoreOfItem,
   stepProgress,
   todayDate,
 } from './tracking';
@@ -44,10 +45,17 @@ describe('score', () => {
     expect(scoreOf(null)).toBeNull();
   });
 
-  it('stores a score so that it reads back the same', () => {
-    expect(ratingFromScore(9)).toBe(90);
-    expect(scoreOf(ratingFromScore(1))).toBe(1);
-    expect(ratingFromScore(null)).toBeNull();
+  it('can only be set on completed or dropped items', () => {
+    expect(changeScore(makeItem({ status: 'completed' }), 9)).toEqual({ rating: 90 });
+    expect(changeScore(makeItem({ status: 'dropped', rating: 20 }), null)).toEqual({ rating: null });
+    for (const status of ['planned', 'in_progress', 'paused', null] as const) {
+      expect(changeScore(makeItem({ status }), 9)).toEqual({});
+      expect(scoreOfItem(makeItem({ status, rating: 90 }))).toBeNull();
+    }
+  });
+
+  it('keeps a more precise rating when the same score is chosen', () => {
+    expect(changeScore(makeItem({ status: 'completed', rating: 94 }), 9)).toEqual({});
   });
 
   it('has three levels', () => {

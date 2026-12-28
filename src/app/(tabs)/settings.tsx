@@ -138,6 +138,7 @@ export default function SettingsScreen() {
         </AppText>
         <ListRow icon="game-controller-outline" label="Import from Steam" onPress={() => router.push('/import-steam')} />
         <ListRow icon="link-outline" label="Match anime with AniList" onPress={() => router.push('/match-anime')} />
+        <ListRow icon="layers-outline" label="Group anime seasons" onPress={() => router.push('/group-seasons')} />
       </View>
 
       <View style={styles.section}>

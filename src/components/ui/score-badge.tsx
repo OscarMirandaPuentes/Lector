@@ -13,8 +13,8 @@ const LEVEL_COLOR: Record<ScoreLevel, keyof ThemeColors> = {
 };
 
 type ScoreBadgeProps = {
-  // 1 to 10; null shows an empty square.
-  score: number | null;
+  // 1 to 10.
+  score: number;
   size: keyof typeof ScoreSize;
 };
 
@@ -24,19 +24,17 @@ export function ScoreBadge({ score, size }: ScoreBadgeProps) {
   return (
     <View
       accessible
-      accessibilityLabel={score === null ? 'No score' : `Score ${score} out of 10`}
+      accessibilityLabel={`Score ${score} out of 10`}
       style={[
         styles.badge,
-        { width: ScoreSize[size], height: ScoreSize[size] },
-        score === null
-          ? { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border }
-          : { backgroundColor: colors[LEVEL_COLOR[scoreLevel(score)]] },
+        {
+          width: ScoreSize[size],
+          height: ScoreSize[size],
+          backgroundColor: colors[LEVEL_COLOR[scoreLevel(score)]],
+        },
       ]}>
-      <AppText
-        variant={size === 'detail' ? 'heading' : 'title'}
-        tone={score === null ? 'muted' : 'onScore'}
-        style={styles.number}>
-        {score ?? '-'}
+      <AppText variant={size === 'detail' ? 'heading' : 'title'} tone="onScore" style={styles.number}>
+        {score}
       </AppText>
     </View>
   );

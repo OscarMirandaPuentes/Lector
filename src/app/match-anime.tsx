@@ -204,7 +204,8 @@ export default function MatchAnimeScreen() {
               .filter(Boolean)
               .join('\n')}
           </AppText>
-          <TextButton variant="primary" label="Open collection" onPress={() => router.navigate('/')} />
+          <TextButton variant="primary" label="Group seasons" onPress={() => router.replace('/group-seasons')} />
+          <TextButton label="Open collection" onPress={() => router.navigate('/')} />
         </>
       )}
     </View>
