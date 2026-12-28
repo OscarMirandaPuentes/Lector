@@ -74,16 +74,57 @@ export function progressToText(type: ItemType, progress: number | null): string 
   return String(type === 'game' ? Math.round((progress / MINUTES_PER_HOUR) * 10) / 10 : progress);
 }
 
-export function describeProgress(item: Item): string | null {
-  const unit = PROGRESS_UNIT[item.type];
-  if (unit === null || item.progress === null) return null;
-  return formatProgress(item.type, item.progress, progressTotalOf(item));
-}
-
 export function formatProgress(type: ItemType, progress: number, total: number | null): string {
   const done = progressToText(type, progress);
   if (type === 'game') return `${done} h`;
-  return `${total === null ? done : `${done}/${total}`} ${PROGRESS_UNIT[type]}`;
+  if (total !== null) return `${done}/${total} ${PROGRESS_UNIT[type]}`;
+  return `${done} ${progress === 1 ? PROGRESS_UNIT[type]?.replace(/s$/, '') : PROGRESS_UNIT[type]}`;
+}
+
+export type Tracking = {
+  type: ItemType;
+  status: ItemStatus | null;
+  progress: number | null;
+  progressTotal: number | null;
+};
+
+export type TrackingSummary = {
+  completed: boolean;
+  // Null when the check or the bar already says it.
+  label: string | null;
+  // Part of the total, from 0 to 1, for the progress bar.
+  ratio: number | null;
+  amount: string | null;
+  // The whole line in words, for the screen reader.
+  spoken: string;
+};
+
+// How the status and the progress are shown in one line. Null if there is nothing to show.
+export function summarizeTracking({ type, status, progress, progressTotal }: Tracking): TrackingSummary | null {
+  const completed = status === 'completed';
+  const total = progressTotal || null;
+  // Something in progress has a bar from the start.
+  const done = progress ?? (completed ? total : status === 'in_progress' && total !== null ? 0 : null);
+  const hasAmount = PROGRESS_UNIT[type] !== null && done !== null;
+  if (status === null && !hasAmount) return null;
+
+  // "12/12 episodes" repeats what the check already says.
+  const inWords = hasAmount ? formatProgress(type, done, completed && done === total ? null : total) : null;
+  const ratio = hasAmount && !completed && total !== null ? Math.min(1, done / total) : null;
+  const statusLabel = status && STATUS_LABEL[status];
+  return {
+    completed,
+    label: (completed && hasAmount) || (status === 'in_progress' && ratio !== null) ? null : statusLabel,
+    ratio,
+    amount: ratio === null ? inWords : `${done}/${total}`,
+    spoken: [statusLabel, inWords].filter(Boolean).join(', '),
+  };
+}
+
+// Null if the game was never found on Steam.
+export function steamAppIdOf(item: Item): string | null {
+  if (item.type !== 'game') return null;
+  return item.source === 'steam' ? item.sourceId : item.steamAppId;
 }
 
 // Moves the progress by one unit (one hour for games) without leaving the range from 0 to the total.

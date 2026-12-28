@@ -4,10 +4,18 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { summarizeGroup, type ItemGroup } from '@/lib/groups';
-import { describeProgress, FORMAT_LABEL, scoreOfItem, STATUS_LABEL, TYPE_LABEL } from '@/lib/tracking';
+import {
+  FORMAT_LABEL,
+  progressTotalOf,
+  scoreOfItem,
+  summarizeTracking,
+  TYPE_LABEL,
+  type Tracking,
+} from '@/lib/tracking';
 import type { Item } from '@/lib/types';
 
 import { ItemCover } from './item-cover';
+import { TrackingLine } from './tracking-line';
 import { AppText } from './ui/app-text';
 import { ScoreBadge } from './ui/score-badge';
 
@@ -38,7 +46,14 @@ export const ItemRow = memo(function ItemRow({ item, showType, onPress }: ItemRo
         item.creators.join(', '),
         item.releaseYear?.toString(),
       ])}
-      tracking={join([item.status && STATUS_LABEL[item.status], describeProgress(item)])}
+      tracking={{
+        type: item.type,
+        status: item.status,
+        progress: item.progress,
+        progressTotal: progressTotalOf(item),
+      }}
+      achievements={item.achievements}
+      achievementsTotal={item.achievementsTotal}
       score={scoreOfItem(item)}
       onPress={() => onPress(item.id)}
     />
@@ -53,14 +68,14 @@ type GroupRowProps = {
 
 // One row for all the seasons of a group.
 export const GroupRow = memo(function GroupRow({ group, showType, onPress }: GroupRowProps) {
-  const { coverUrl, count, years, status, progress, score } = summarizeGroup(group);
+  const { coverUrl, count, years, status, progress, progressTotal, score } = summarizeGroup(group);
   return (
     <Row
       id={group.id}
       title={group.title}
       coverUrl={coverUrl}
       details={join([showType ? TYPE_LABEL[group.items[0].type] : null, count, years])}
-      tracking={join([status && STATUS_LABEL[status], progress])}
+      tracking={{ type: group.items[0].type, status, progress, progressTotal }}
       score={score}
       onPress={() => onPress(group.id)}
     />
@@ -72,13 +87,26 @@ type RowProps = {
   title: string;
   coverUrl: string | null;
   details: string;
-  tracking: string;
+  tracking: Tracking;
+  achievements?: number | null;
+  achievementsTotal?: number | null;
   score: number | null;
   onPress: () => void;
 };
 
-function Row({ id, title, coverUrl, details, tracking, score, onPress }: RowProps) {
+function Row({
+  id,
+  title,
+  coverUrl,
+  details,
+  tracking,
+  achievements,
+  achievementsTotal,
+  score,
+  onPress,
+}: RowProps) {
   const { colors } = useTheme();
+  const hasTracking = summarizeTracking(tracking) !== null || Boolean(achievementsTotal);
   return (
     <Pressable
       accessibilityRole="button"
@@ -86,7 +114,7 @@ function Row({ id, title, coverUrl, details, tracking, score, onPress }: RowProp
       style={({ pressed }) => [styles.row, { borderBottomColor: colors.border }, pressed && styles.pressed]}>
       <ItemCover uri={coverUrl} width={COVER_WIDTH} recyclingKey={id} />
       <View style={styles.texts}>
-        <AppText numberOfLines={details && tracking ? 1 : 2} style={styles.title}>
+        <AppText numberOfLines={details && hasTracking ? 1 : 2} style={styles.title}>
           {title}
         </AppText>
         {details ? (
@@ -94,11 +122,7 @@ function Row({ id, title, coverUrl, details, tracking, score, onPress }: RowProp
             {details}
           </AppText>
         ) : null}
-        {tracking ? (
-          <AppText variant="small" tone="muted" numberOfLines={1}>
-            {tracking}
-          </AppText>
-        ) : null}
+        <TrackingLine tracking={tracking} achievements={achievements} achievementsTotal={achievementsTotal} />
       </View>
       {score !== null && <ScoreBadge score={score} size="row" />}
     </Pressable>

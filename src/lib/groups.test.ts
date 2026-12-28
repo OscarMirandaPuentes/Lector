@@ -33,14 +33,15 @@ describe('summarizeGroup', () => {
       count: '2 seasons',
       years: '2024-2025',
       status: 'in_progress',
-      progress: '12/24 episodes',
+      progress: 12,
+      progressTotal: 24,
       score: 9,
     });
   });
 
   it('does not invent a total, a status or a score', () => {
     const film = season('Film', { format: 'movie', progressTotal: null, status: null, rating: 50 });
-    expect(summary(first, film)).toMatchObject({ count: '2 entries', status: null, progress: '12 episodes', score: 9 });
+    expect(summary(first, film)).toMatchObject({ count: '2 entries', status: null, progress: 12, progressTotal: null, score: 9 });
     expect(summary(second, season('x', { status: 'planned' }))).toMatchObject({ status: 'planned', progress: null, score: null });
   });
 });

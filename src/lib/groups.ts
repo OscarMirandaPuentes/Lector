@@ -2,7 +2,7 @@
 // a group only exists because several active items share a groupId.
 // Pure functions, tested in groups.test.ts.
 
-import { canScore, formatProgress, progressTotalOf, scoreOf } from '@/lib/tracking';
+import { canScore, progressTotalOf, scoreOf } from '@/lib/tracking';
 import type { Item, ItemPatch, ItemStatus } from '@/lib/types';
 
 const SEPARATED = 'own:';
@@ -74,7 +74,8 @@ export type GroupSummary = {
   count: string;
   years: string | null;
   status: ItemStatus | null;
-  progress: string | null;
+  progress: number | null;
+  progressTotal: number | null;
   score: number | null;
 };
 
@@ -89,14 +90,9 @@ export function summarizeGroup({ items }: ItemGroup): GroupSummary {
     count: `${items.length} ${items.every((item) => item.format === 'tv') ? 'seasons' : 'entries'}`,
     years: years.length === 0 ? null : from === to ? String(from) : `${from}-${to}`,
     status: groupStatus(items),
-    progress: tracked
-      ? formatProgress(
-          items[0].type,
-          items.reduce((sum, item) => sum + (item.progress ?? 0), 0),
-          // An unknown total would make the sum wrong.
-          totals.reduce<number | null>((sum, total) => (sum === null || total === null ? null : sum + total), 0),
-        )
-      : null,
+    progress: tracked ? items.reduce((sum, item) => sum + (item.progress ?? 0), 0) : null,
+    // An unknown total would make the sum wrong.
+    progressTotal: totals.reduce<number | null>((sum, total) => (sum === null || total === null ? null : sum + total), 0),
     score: ratings.length === 0 ? null : scoreOf(ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length),
   };
 }

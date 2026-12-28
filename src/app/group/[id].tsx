@@ -5,12 +5,13 @@ import { FlatList, StyleSheet, View } from 'react-native';
 
 import { ItemCover } from '@/components/item-cover';
 import { ITEM_ROW_HEIGHT, ItemRow } from '@/components/item-row';
+import { TrackingLine } from '@/components/tracking-line';
 import { AppText } from '@/components/ui/app-text';
 import { ScoreBadge } from '@/components/ui/score-badge';
 import { Spacing } from '@/constants/theme';
 import { listGroup } from '@/lib/db/items';
 import { summarizeGroup, toGroup, type ItemGroup } from '@/lib/groups';
-import { STATUS_LABEL, TYPE_LABEL } from '@/lib/tracking';
+import { TYPE_LABEL } from '@/lib/tracking';
 
 const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
 
@@ -41,7 +42,7 @@ export default function GroupScreen() {
     );
   }
 
-  const { coverUrl, count, years, status, progress, score } = summarizeGroup(group);
+  const { coverUrl, count, years, status, progress, progressTotal, score } = summarizeGroup(group);
   return (
     <FlatList
       data={group.items}
@@ -57,9 +58,7 @@ export default function GroupScreen() {
             <AppText variant="small" tone="muted">
               {[TYPE_LABEL[group.items[0].type], count, years].filter(Boolean).join(' · ')}
             </AppText>
-            <AppText variant="small" tone="muted">
-              {[status && STATUS_LABEL[status], progress].filter(Boolean).join(' · ')}
-            </AppText>
+            <TrackingLine tracking={{ type: group.items[0].type, status, progress, progressTotal }} />
             {score !== null && (
               <View style={styles.score}>
                 <ScoreBadge score={score} size="detail" />

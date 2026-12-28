@@ -3,7 +3,6 @@ import { makeItem } from '@/lib/__fixtures__/item';
 import {
   changeScore,
   changeStatus,
-  describeProgress,
   parseDate,
   parseProgress,
   progressToText,
@@ -11,6 +10,7 @@ import {
   scoreOf,
   scoreOfItem,
   stepProgress,
+  summarizeTracking,
   todayDate,
 } from './tracking';
 
@@ -23,12 +23,33 @@ describe('progress', () => {
     expect(parseProgress('anime', ' ')).toEqual({ ok: true, value: null });
   });
 
-  it('describes the progress with its total and unit', () => {
-    expect(describeProgress(makeItem({ type: 'anime', progress: 12, progressTotal: 13 }))).toBe('12/13 episodes');
-    expect(describeProgress(makeItem({ type: 'book', progress: 120, pageCount: 494 }))).toBe('120/494 pages');
-    expect(describeProgress(makeItem({ type: 'game', progress: 1590 }))).toBe('26.5 h');
-    expect(describeProgress(makeItem({ type: 'movie', progress: 1 }))).toBeNull();
-    expect(describeProgress(makeItem({ type: 'manga' }))).toBeNull();
+  it('shows a bar with the count while the total is known', () => {
+    const anime = { type: 'anime', status: 'in_progress', progress: 6, progressTotal: 12 } as const;
+    expect(summarizeTracking(anime)).toEqual({
+      completed: false, label: null, ratio: 0.5, amount: '6/12', spoken: 'In progress, 6/12 episodes',
+    });
+    expect(summarizeTracking({ ...anime, progress: null })).toMatchObject({ ratio: 0, amount: '0/12' });
+    expect(summarizeTracking({ ...anime, status: 'paused' })).toMatchObject({ label: 'Paused', ratio: 0.5 });
+    expect(summarizeTracking({ ...anime, progress: 20 })).toMatchObject({ ratio: 1, amount: '20/12' });
+    expect(summarizeTracking({ ...anime, progressTotal: null })).toMatchObject({
+      label: 'In progress', ratio: null, amount: '6 episodes',
+    });
+  });
+
+  it('shows only the amount of a completed item', () => {
+    const anime = { type: 'anime', status: 'completed', progress: 12, progressTotal: 12 } as const;
+    expect(summarizeTracking(anime)).toMatchObject({ completed: true, label: null, ratio: null, amount: '12 episodes' });
+    expect(summarizeTracking({ ...anime, progress: null })).toMatchObject({ amount: '12 episodes' });
+    expect(summarizeTracking({ ...anime, progress: 1, progressTotal: 1 })).toMatchObject({ amount: '1 episode' });
+    expect(summarizeTracking({ ...anime, progress: 10 })).toMatchObject({ amount: '10/12 episodes' });
+    expect(summarizeTracking({ ...anime, type: 'game', progress: 1590, progressTotal: null })).toMatchObject({ amount: '26.5 h' });
+    expect(summarizeTracking({ ...anime, type: 'movie', progress: null, progressTotal: null })).toMatchObject({ label: 'Completed', amount: null });
+  });
+
+  it('shows nothing for an unclassified item without progress', () => {
+    const anime = { type: 'anime', status: null, progress: null, progressTotal: 12 } as const;
+    expect(summarizeTracking(anime)).toBeNull();
+    expect(summarizeTracking({ ...anime, status: 'planned' })).toMatchObject({ label: 'Planned', ratio: null, amount: null });
   });
 
   it('moves one unit without leaving the valid range', () => {
