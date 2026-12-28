@@ -23,17 +23,18 @@ Anime and manga need no key. For the rest, create the free keys and enter them i
 
 ## Testing on the phone
 
-1. Scan 5 real books, including Spanish editions: each one is saved with its cover.
-2. Scan one of them again: "Already in your library" appears and no duplicate is created.
+1. In the Add tab, choose Books and scan 5 real books, including Spanish editions: each one is saved with its cover.
+2. Scan one of them again: "Already in your collection" appears and no duplicate is created.
 3. Scan something that is not a book (for example, a supermarket product): "Not a book" appears.
 4. Type an ISBN that is not in the APIs: "Add manually" opens the form with the ISBN already filled in.
-5. With airplane mode on: the library and covers are still visible, and scanning shows "No connection" with "Retry".
+5. With airplane mode on: the collection and covers are still visible, and scanning shows "No connection" with "Retry".
 6. Switch the phone theme between light and dark: the app changes with no broken colors.
-7. Export from Settings, use "Delete all data", import the file and check that the library is the same.
-8. In the Add tab, choose another type, search a title, add it and find it with the Library filters.
-9. In its details, change status, progress, rating, dates and notes, go back and open it again: everything was saved. Also try going back with the keyboard still open.
-10. Add the same result again: "Already in your library" appears. Search a game imported from Steam and add it: "You may already have this" appears.
+7. Export from Settings, use "Delete all data", import the file and check that the collection is the same.
+8. In the Add tab, choose another category, search a title, add it and find it with the Collection filters. After visiting another tab, Add asks for the category again.
+9. In its details, change status, progress, score, dates and notes, go back and open it again: everything was saved. Also try going back with the keyboard still open.
+10. Add the same result again: "Already in your collection" appears. Search a game imported from Steam and add it: "You may already have this" appears.
 11. In Settings > Match anime with AniList, find the matches, choose one by hand, go back with the phone's back button (the review stays open) and save.
+12. In Collection, open both droplists and use "Group by category": each menu opens next to its field and the category headers stay at the top while scrolling.
 
 ## Commands
 

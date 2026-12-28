@@ -15,15 +15,15 @@ The user is practicing English, so this project works in English.
 ## Interface
 - Never use emojis: not in the interface, text, code, comments, commits or documentation.
 - Icons: only Ionicons in the "-outline" variant from @expo/vector-icons, through the src/components/ui/icon.tsx component (its type only accepts "-outline" names). Size 24 in the tab bar and 20 inside screens (IconSize in the theme). No decorative icons: each icon stands for an action or a state. Icon-only buttons have an accessibilityLabel.
-- Simple, elegant design: system typography, neutral palette with a single accent color, no gradients or illustrations, minimal or no shadows. Only native navigation animations are used.
+- Simple, elegant design: system typography, neutral palette with a single accent color (plus the green, amber and red of the scores), no gradients or illustrations, minimal or no shadows. Only native navigation animations are used.
 - All colors and spacing come from src/constants/theme.ts (light and dark theme following the system, via src/hooks/use-theme.ts). Hardcoding colors in components is forbidden.
-- Main navigation: bottom tab bar (expo-router Tabs) with an icon and a short label. No hamburger menu or floating buttons. Secondary actions go inside the screen as rows or text buttons.
-- Reuse the components in src/components/ui/ (AppText, TextButton, IconButton, ListRow, Banner, TextField, SavedField, ChoiceChips) before creating others.
+- Main navigation: bottom tab bar (expo-router Tabs) with an icon and a short label. The order is Collection, Add, Settings, and the app opens on Collection. No hamburger menu or floating buttons. Secondary actions go inside the screen as rows or text buttons.
+- Reuse the components in src/components/ui/ (AppText, TextButton, IconButton, ListRow, Banner, TextField, SavedField, Select, ScoreBadge) before creating others. Choices from a list always use Select, the droplist.
 - Short, direct interface text. Touch areas of at least 44 px.
 
 ## Performance
 - Few dependencies: prefer Expo modules. Justify any new library before adding it. Install with `npx expo install` (from bash, development ones with `npx expo install package -- --dev`).
-- Lists use FlatList with a fixed row height (getItemLayout). Covers use expo-image with disk cache, as small thumbnails.
+- Lists use FlatList with fixed row heights (getItemLayout). The rows of the Collection, with or without groups, come from src/lib/collection-rows.ts. Covers use expo-image with disk cache, as small thumbnails.
 - The camera is mounted only while the Add tab is visible with Books selected.
 - Check the local database first and the API second. Every network call has an 8 s timeout and is never retried in a loop.
 
@@ -32,7 +32,7 @@ The user is practicing English, so this project works in English.
 - SQLite is only used through src/lib/db/. No screen writes SQL.
 - Every item has a UUID id (expo-crypto), created_at, updated_at (ISO 8601 in UTC) and deleted_at (soft delete). Rows are never physically deleted, and every change updates updated_at. The only exception is Settings > Delete all data (eraseAllItems), so a backup can be imported again.
 - The schema changes through numbered migrations in src/lib/db/migrations.ts (PRAGMA user_version). An applied migration is never edited.
-- Tracking rules (status, progress, rating, dates) are in src/lib/tracking.ts. Progress is stored in pages, chapters, episodes or, for games, minutes. Rating goes from 0 to 100. An empty status means "not classified" and is never guessed.
+- Tracking rules (status, progress, rating, dates) are in src/lib/tracking.ts. Progress is stored in pages, chapters, episodes or, for games, minutes. Rating is stored from 0 to 100 and shown as a whole score from 1 to 10 (scoreOf). An empty status means "not classified" and is never guessed.
 - Anime films are anime items with the "movie" format. Manga is tracked per series; scanned volumes are books.
 - Two active items never share a barcode or, except for books, the same type, source and source id.
 - The export JSON (src/lib/sync/format.ts) is the sync format and carries schemaVersion. If it changes, the version goes up and older versions are still accepted. Collection merging is in src/lib/sync/merge.ts.
@@ -44,11 +44,26 @@ The user is practicing English, so this project works in English.
 - Mobile-specific code (camera, vibration) stays inside the screen components, so a future web version can replace it.
 
 ## Code and quality
+- Text files use LF line endings (.gitattributes).
 - Strict TypeScript. File names in kebab-case (Expo template convention).
 - Expo APIs change in every SDK: read AGENTS.md and check the versioned documentation (https://docs.expo.dev/versions/v58.0.0/) instead of trusting memory.
 - Pure functions (ISBN, API normalizers, tracking, merge, export format) have unit tests with jest-expo (*.test.ts files next to the code). src/lib/db/items.test.ts runs the real migrations and queries on Node's SQLite.
 - Before calling a task done, run `npm run check` (tsc, lint, tests and the no-emoji check).
-- Do not commit unless the user asks.
+- Do not commit or push unless the user asks. Give the commands instead (see Git commands).
+
+## Git commands
+When a task leaves changes in the working tree, end the reply with the commits ready to copy. The user runs them.
+- Look at the real state first, not at the memory of the session: `git status --porcelain -uall` and `git diff --stat`, plus `git diff` of anything the session did not touch.
+- One numbered section per logical change, even if there is only one. Order them so that each commit compiles on its own: shared code before the code that uses it, and migrations before the code that needs them.
+- Format of each section, with every command as inline code:
+  1. Change: scores are shown as colored squares.
+     - `git add "src/components/ui/score-badge.tsx" "src/app/item/[id].tsx"`
+     - `git commit -m "Show scores as colored squares from 1 to 10" -m "Co-Authored-By: ..."`
+- Paths are explicit and in double quotes, because (tabs) and [id] need them in PowerShell and bash. Never `git add .` or `git add -A`. Deleted files are listed too.
+- A file goes in one section only. If it mixes two changes, it goes with the main one, and the reply says so.
+- Messages are in English and say what changes. The Co-Authored-By line of the session goes in a second -m.
+- Changes that were there before the session go in their own section, marked as such.
+- End with "Left out" and the reason if a file should not be committed.
 
 ## Technical notes
 - TMDB requires its logo and notice in Settings (do not remove or recolor them) and refreshing its data before 6 months: refreshStaleItems does it at startup using fetched_at.
@@ -59,7 +74,7 @@ The user is practicing English, so this project works in English.
 - Ivrea Argentina (ISBN 978-84) and Panini Mexico (978-607) are not in any open source checked; see ROADMAP.md. Do not propose scraping manga catalogs (no public API).
 - Covers taken with the camera: captured in src/components/cover-photo.ts (expo-image-picker + expo-image-manipulator, 600 px), with files in Paths.document/covers via src/lib/covers.ts. They do not travel inside the export JSON.
 
-- local/ is ignored by git: personal data and one-off scripts. local/obsidian-import.mjs turns the user's Obsidian journals into a file for Import library.
+- local/ is ignored by git: personal data and one-off scripts. local/obsidian-import.mjs turns the user's Obsidian journals into a file for Import collection.
 
 ## Roadmap
 - ROADMAP.md has the phases. When an iteration is finished, mark it and note what is pending.

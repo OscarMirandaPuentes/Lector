@@ -25,17 +25,18 @@ El anime y el manga no necesitan clave. Para lo demás, crear las claves gratuit
 
 ## Probar en el teléfono
 
-1. Escanear 5 libros reales, incluidas ediciones en español: cada uno se guarda con su portada.
-2. Volver a escanear uno: aparece "Already in your library" y no se crea un duplicado.
+1. En la pestaña Add, elegir Books y escanear 5 libros reales, incluidas ediciones en español: cada uno se guarda con su portada.
+2. Volver a escanear uno: aparece "Already in your collection" y no se crea un duplicado.
 3. Escanear algo que no es un libro (por ejemplo, un producto del supermercado): aparece "Not a book".
 4. Escribir un ISBN que no esté en las APIs: "Add manually" abre el formulario con el ISBN ya escrito.
-5. Con el modo avión activado: la biblioteca y las portadas se siguen viendo, y al escanear aparece "No connection" con "Retry".
+5. Con el modo avión activado: la colección y las portadas se siguen viendo, y al escanear aparece "No connection" con "Retry".
 6. Cambiar el tema del teléfono entre claro y oscuro: la app cambia sin colores rotos.
-7. Exportar desde Settings, usar "Delete all data", importar el archivo y comprobar que la biblioteca queda igual.
-8. En la pestaña Add, elegir otro tipo, buscar un título, agregarlo y encontrarlo con los filtros de Library.
+7. Exportar desde Settings, usar "Delete all data", importar el archivo y comprobar que la colección queda igual.
+8. En la pestaña Add, elegir otra categoría, buscar un título, agregarlo y encontrarlo con los filtros de Collection. Después de visitar otra pestaña, Add vuelve a preguntar la categoría.
 9. En su ficha, cambiar estado, progreso, calificación, fechas y notas, volver y abrirla de nuevo: todo quedó guardado. Probar también a volver con el teclado abierto.
-10. Agregar otra vez el mismo resultado: aparece "Already in your library". Buscar un juego importado de Steam y agregarlo: aparece "You may already have this".
+10. Agregar otra vez el mismo resultado: aparece "Already in your collection". Buscar un juego importado de Steam y agregarlo: aparece "You may already have this".
 11. En Settings > Match anime with AniList, buscar las coincidencias, elegir una a mano, volver con el botón atrás del teléfono (la revisión sigue abierta) y guardar.
+12. En Collection, abrir las dos listas desplegables y usar "Group by category": cada menú se abre junto a su campo y los títulos de categoría quedan arriba al desplazarse.
 
 ## Comandos
 

@@ -33,6 +33,8 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [x] 2C Búsqueda en catálogos: TMDB (películas y series), IGDB (juegos) y AniList (anime y manga), con una pantalla para las claves y un aviso para los títulos que ya están en la biblioteca.
 - [x] 2D Importaciones: Steam (API oficial), y relacionar con AniList el anime importado de Obsidian.
 
+- [x] 2E Diseño: Collection como primera pestaña, con listas desplegables y una vista opcional por categoría; Add pregunta primero la categoría y tiene un solo diseño para todas; calificaciones como cuadros de color de 1 a 10; ficha más simple; saltos de línea LF.
+
 ### Pendiente de 2B
 - [ ] Probar en el teléfono (puntos 8 y 9 de la lista del README).
 - [x] Importar el archivo de Obsidian en el teléfono.
@@ -52,9 +54,16 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 ### Pendiente de 2D
 - [ ] Relacionar el anime en el teléfono (punto 11 de la lista del README).
 
+### Pendiente de 2E
+- [ ] Probar en el teléfono (puntos 8, 9 y 12 de la lista del README).
+
 ### Siguiente
 - [ ] Registrar juegos en distintas plataformas (alcance por definir con el usuario).
-- [ ] Mejoras de diseño visual.
+- [ ] Agrupar las temporadas de un anime en una sola entrada (propuesto, sin aprobar todavía):
+  - AniList tiene una entrada por temporada, enlazadas como precuela y secuela. Ranma 1/2 (2024) tiene tres temporadas enlazadas, y el anime de 1989 es una cadena aparte. Las series de TMDB ya incluyen todas sus temporadas.
+  - Las temporadas siguen siendo registros normales y comparten un grupo: dos campos nuevos (id y título del grupo), con una migración y una versión de exportación nuevas. El id del grupo es el id de AniList de la primera entrada, que se encuentra siguiendo las precuelas, así que no importa el orden en que se agregan.
+  - Una temporada nueva entra a su grupo automáticamente. Collection muestra una fila por grupo, y su ficha lista las temporadas. El usuario puede separar un registro, y esa decisión se conserva.
+  - Solo se agrupan las precuelas y secuelas directas, en cualquier formato. Antes hay que relacionar el anime con AniList.
 
 ## Fase 3: Google Drive
 - Respaldo y sincronización con un archivo visible `Lector/collection.json` (scope drive.file).

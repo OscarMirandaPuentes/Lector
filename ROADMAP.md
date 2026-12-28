@@ -31,6 +31,8 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [x] 2C Catalog search: TMDB (movies and series), IGDB (games) and AniList (anime and manga), with a screen for the keys and a warning for titles that are already in the library.
 - [x] 2D Imports: Steam (official API), and matching the anime imported from Obsidian with AniList.
 
+- [x] 2E Design: Collection as the first tab, with droplists and an optional view by category; Add asks for the category first and has one layout for all; scores as colored squares from 1 to 10; simpler detail screen; LF line endings.
+
 ### Pending from 2B
 - [ ] Test on the phone (items 8 and 9 of the README checklist).
 - [x] Import the Obsidian file on the phone.
@@ -50,9 +52,16 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 ### Pending from 2D
 - [ ] Match the anime on the phone (item 11 of the README checklist).
 
+### Pending from 2E
+- [ ] Test on the phone (items 8, 9 and 12 of the README checklist).
+
 ### Next
 - [ ] Track games on different platforms (scope to be defined with the user).
-- [ ] Visual design improvements.
+- [ ] Group the seasons of an anime in one entry (proposed, not approved yet):
+  - AniList has one entry per season, linked as prequel and sequel. Ranma 1/2 (2024) has three linked seasons, and the 1989 anime is a separate chain. TMDB series already include all their seasons.
+  - Seasons stay as normal items and share a group: two new fields (group id and title), with a new migration and export version. The group id is the AniList id of the first entry, found by following the prequels, so the order of adding does not matter.
+  - A new season joins its group automatically. The Collection shows one row per group, and its detail lists the seasons. The user can separate an item, and that choice is kept.
+  - Only direct prequels and sequels are grouped, in any format. Anime must be matched with AniList first.
 
 ## Phase 3: Google Drive
 - Backup and sync with a visible file `Lector/collection.json` (drive.file scope).

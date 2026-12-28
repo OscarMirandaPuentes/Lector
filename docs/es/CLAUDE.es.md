@@ -17,15 +17,15 @@ El usuario está practicando inglés, así que este proyecto se trabaja en ingl�
 ## Interfaz
 - Nunca usar emojis: ni en la interfaz, ni en textos, código, comentarios, commits o documentación.
 - Iconos: solo Ionicons en variante "-outline" de @expo/vector-icons, a través del componente src/components/ui/icon.tsx (su tipo solo admite nombres "-outline"). Tamaño 24 en la barra de pestañas y 20 dentro de las pantallas (IconSize en el tema). Ningún icono decorativo: cada icono corresponde a una acción o a un estado. Los botones que solo tienen icono llevan accessibilityLabel.
-- Diseño sencillo y elegante: tipografía del sistema, paleta neutra con un único color de acento, sin degradados ni ilustraciones, con sombras mínimas o ninguna. Solo se usan las animaciones nativas de navegación.
+- Diseño sencillo y elegante: tipografía del sistema, paleta neutra con un único color de acento (más el verde, ámbar y rojo de las calificaciones), sin degradados ni ilustraciones, con sombras mínimas o ninguna. Solo se usan las animaciones nativas de navegación.
 - Todos los colores y espaciados salen de src/constants/theme.ts (tema claro y oscuro según el sistema, vía src/hooks/use-theme.ts). Prohibido escribir colores sueltos en los componentes.
-- Navegación principal: barra de pestañas inferior (Tabs de expo-router) con icono y etiqueta corta. Sin menú hamburguesa ni botones flotantes. Las acciones secundarias van dentro de la pantalla como filas o botones de texto.
-- Reutilizar los componentes de src/components/ui/ (AppText, TextButton, IconButton, ListRow, Banner, TextField, SavedField, ChoiceChips) antes de crear otros.
+- Navegación principal: barra de pestañas inferior (Tabs de expo-router) con icono y etiqueta corta. El orden es Collection, Add, Settings, y la app abre en Collection. Sin menú hamburguesa ni botones flotantes. Las acciones secundarias van dentro de la pantalla como filas o botones de texto.
+- Reutilizar los componentes de src/components/ui/ (AppText, TextButton, IconButton, ListRow, Banner, TextField, SavedField, Select, ScoreBadge) antes de crear otros. Para elegir de una lista siempre se usa Select, la lista desplegable.
 - Textos de la interfaz cortos y directos. Áreas táctiles de al menos 44 px.
 
 ## Rendimiento
 - Pocas dependencias: preferir los módulos de Expo. Justificar cualquier librería nueva antes de añadirla. Instalar con `npx expo install` (desde bash, las de desarrollo con `npx expo install paquete -- --dev`).
-- Listas con FlatList y alto de fila fijo (getItemLayout). Portadas con expo-image y caché en disco, como miniaturas pequeñas.
+- Listas con FlatList y altos de fila fijos (getItemLayout). Las filas de Collection, con o sin grupos, salen de src/lib/collection-rows.ts. Portadas con expo-image y caché en disco, como miniaturas pequeñas.
 - La cámara solo está montada mientras la pestaña Add está visible con Books seleccionado.
 - Consultar primero la base local y después la API. Toda llamada de red lleva un timeout de 8 s y nunca se reintenta en bucle.
 
@@ -34,7 +34,7 @@ El usuario está practicando inglés, así que este proyecto se trabaja en ingl�
 - SQLite solo se usa a través de src/lib/db/. Ninguna pantalla escribe SQL.
 - Cada registro tiene id UUID (expo-crypto), created_at, updated_at (ISO 8601 en UTC) y deleted_at (borrado lógico). Nunca se borran filas físicamente, y toda modificación actualiza updated_at. La única excepción es Settings > Delete all data (eraseAllItems), para poder importar de nuevo un respaldo.
 - El esquema cambia mediante migraciones numeradas en src/lib/db/migrations.ts (PRAGMA user_version). Una migración ya aplicada no se edita nunca.
-- Las reglas de seguimiento (estado, progreso, calificación, fechas) están en src/lib/tracking.ts. El progreso se guarda en páginas, capítulos, episodios o, para los juegos, minutos. La calificación va de 0 a 100. Un estado vacío significa "sin clasificar" y nunca se adivina.
+- Las reglas de seguimiento (estado, progreso, calificación, fechas) están en src/lib/tracking.ts. El progreso se guarda en páginas, capítulos, episodios o, para los juegos, minutos. La calificación se guarda de 0 a 100 y se muestra como un número entero de 1 a 10 (scoreOf). Un estado vacío significa "sin clasificar" y nunca se adivina.
 - Las películas de anime son registros de anime con el formato "movie". El manga se registra por serie; los tomos escaneados son libros.
 - Dos registros activos nunca comparten código de barras ni, salvo los libros, el mismo tipo, fuente e id de la fuente.
 - El JSON de exportación (src/lib/sync/format.ts) es el formato de sincronización y lleva schemaVersion. Si cambia, se sube la versión y se siguen aceptando las anteriores. La mezcla de colecciones está en src/lib/sync/merge.ts.
@@ -46,11 +46,26 @@ El usuario está practicando inglés, así que este proyecto se trabaja en ingl�
 - Lo específico del móvil (cámara, vibración) queda dentro de los componentes de pantalla, para que una futura versión web pueda sustituirlo.
 
 ## Código y calidad
+- Los archivos de texto usan saltos de línea LF (.gitattributes).
 - TypeScript estricto. Nombres de archivo en kebab-case (convención del template de Expo).
 - Las APIs de Expo cambian en cada SDK: leer AGENTS.md y consultar la documentación versionada (https://docs.expo.dev/versions/v58.0.0/) en lugar de confiar en la memoria.
 - Las funciones puras (ISBN, normalizadores de las APIs, seguimiento, merge, formato de exportación) tienen pruebas unitarias con jest-expo (archivos *.test.ts junto al código). src/lib/db/items.test.ts ejecuta las migraciones y consultas reales sobre el SQLite de Node.
 - Antes de dar una tarea por terminada, ejecutar `npm run check` (tsc, lint, pruebas y verificación de que no hay emojis).
-- No hacer commits sin que el usuario lo pida.
+- No hacer commits ni push sin que el usuario lo pida. En su lugar, dar los comandos (ver Comandos de git).
+
+## Comandos de git
+Cuando una tarea deja cambios en el árbol de trabajo, terminar la respuesta con los commits listos para copiar. Los ejecuta el usuario.
+- Mirar primero el estado real, sin fiarse de la memoria de la sesión: `git status --porcelain -uall` y `git diff --stat`, más `git diff` de lo que la sesión no tocó.
+- Una sección numerada por cada cambio lógico, aunque solo haya uno. Ordenarlas para que cada commit compile por sí solo: el código compartido antes que el código que lo usa, y las migraciones antes que el código que las necesita.
+- Formato de cada sección, con cada comando como código en línea:
+  1. Change: scores are shown as colored squares.
+     - `git add "src/components/ui/score-badge.tsx" "src/app/item/[id].tsx"`
+     - `git commit -m "Show scores as colored squares from 1 to 10" -m "Co-Authored-By: ..."`
+- Las rutas son explícitas y van entre comillas dobles, porque (tabs) y [id] las necesitan en PowerShell y en bash. Nunca `git add .` ni `git add -A`. Los archivos borrados también se incluyen.
+- Un archivo va en una sola sección. Si mezcla dos cambios, va con el principal, y la respuesta lo dice.
+- Los mensajes van en inglés y dicen qué cambia. La línea Co-Authored-By de la sesión va en un segundo -m.
+- Los cambios que ya estaban antes de la sesión van en su propia sección, marcados como tales.
+- Terminar con "Left out" y el motivo si algún archivo no debe ir en un commit.
 
 ## Notas técnicas
 - TMDB exige su logo y aviso en Settings (no quitarlos ni cambiarles el color) y actualizar sus datos antes de 6 meses: refreshStaleItems lo hace al iniciar usando fetched_at.
@@ -61,7 +76,7 @@ El usuario está practicando inglés, así que este proyecto se trabaja en ingl�
 - Ivrea Argentina (ISBN 978-84) y Panini México (978-607) no están en ninguna fuente abierta revisada; ver ROADMAP.md. No proponer scraping de catálogos de manga (sin API pública).
 - Portadas tomadas con la cámara: captura en src/components/cover-photo.ts (expo-image-picker + expo-image-manipulator, 600 px) y archivos en Paths.document/covers vía src/lib/covers.ts. No viajan dentro del JSON de exportación.
 
-- local/ está ignorada por git: datos personales y scripts de un solo uso. local/obsidian-import.mjs convierte los diarios de Obsidian del usuario en un archivo para Import library.
+- local/ está ignorada por git: datos personales y scripts de un solo uso. local/obsidian-import.mjs convierte los diarios de Obsidian del usuario en un archivo para Import collection.
 
 ## Hoja de ruta
 - ROADMAP.md tiene las fases. Al terminar cada iteración, marcarla y anotar lo pendiente.
