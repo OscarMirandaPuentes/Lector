@@ -6,6 +6,8 @@
 import { randomUUID } from 'expo-crypto';
 import { Directory, File, Paths } from 'expo-file-system';
 
+import type { Item } from '@/lib/types';
+
 const COVERS_DIR = 'covers';
 
 // Copies the photo (which arrives in the cache) to the covers folder and returns its permanent URI.
@@ -20,6 +22,13 @@ export async function storeCoverPhoto(tempUri: string): Promise<string> {
 
 export function isLocalCover(uri: string | null): uri is string {
   return uri !== null && uri.startsWith('file:');
+}
+
+// The export only has the path of a cover photo. If the photo is not on this phone, the item is left without a cover.
+export function withoutMissingCovers(items: Item[]): Item[] {
+  return items.map((item) =>
+    isLocalCover(item.coverUrl) && !new File(item.coverUrl).exists ? { ...item, coverUrl: null } : item,
+  );
 }
 
 // Deletes a local cover that is no longer used. Covers from the internet are ignored.

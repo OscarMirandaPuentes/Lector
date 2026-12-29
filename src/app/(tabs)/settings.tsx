@@ -11,7 +11,7 @@ import { AppText } from '@/components/ui/app-text';
 import { ListRow } from '@/components/ui/list-row';
 import { Spacing } from '@/constants/theme';
 import { GOOGLE_BOOKS_API_KEY } from '@/lib/config';
-import { deleteAllLocalCovers } from '@/lib/covers';
+import { deleteAllLocalCovers, withoutMissingCovers } from '@/lib/covers';
 import { countActiveByType, eraseAllItems, exportAllItems, importItems, type TypeCounts } from '@/lib/db/items';
 import { buildExport, ExportFormatError, parseExport } from '@/lib/sync/format';
 import { ITEM_TYPES, TYPE_PLURAL_LABEL } from '@/lib/tracking';
@@ -79,7 +79,7 @@ export default function SettingsScreen() {
       }
       const items = parseExport(await picked.result.text());
       failure = 'Could not save the items.';
-      const summary = await importItems(db, items);
+      const summary = await importItems(db, withoutMissingCovers(items));
       const parts = [
         plural(summary.inserted, 'new', 'new'),
         plural(summary.updated, 'updated', 'updated'),
