@@ -1,5 +1,5 @@
 import store from './__fixtures__/steam-store.json';
-import { fetchStoreDetails, parseOwnedGames, parseSteamProfile, parseStoreItems, resolveSteamId } from './steam';
+import { fetchStoreDetails, parseOwnedGames, parseSharedAppIds, parseSteamProfile, parseStoreItems, resolveSteamId } from './steam';
 
 // steam-store.json is a real response, shortened. The empty owned games response is real too.
 
@@ -38,6 +38,22 @@ describe('parseOwnedGames', () => {
       { title: 'Portal 2', sourceId: '620', progress: 1590, platforms: ['steam'], source: 'steam' },
       { title: 'Half-Life', progress: null },
     ]);
+  });
+});
+
+describe('games shared by the Steam family', () => {
+  it('have no Steam mark, because the user did not buy them', () => {
+    const data = {
+      response: {
+        game_count: 2,
+        games: [{ appid: 814380, name: 'Sekiro\u2122: Shadows Die Twice', playtime_forever: 1824, family_shared: true }, { appid: 620, name: 'Portal 2' }],
+      },
+    };
+    expect(parseOwnedGames(data)).toMatchObject([
+      { sourceId: '814380', progress: 1824, platforms: [], platform: 'Steam Family', owned: false },
+      { sourceId: '620', platforms: ['steam'], owned: true },
+    ]);
+    expect([...parseSharedAppIds(data)]).toEqual(['814380']);
   });
 });
 

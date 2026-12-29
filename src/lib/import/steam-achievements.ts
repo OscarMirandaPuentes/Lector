@@ -60,6 +60,39 @@ export async function fetchAchievementCounts(
   return { counts, complete: true };
 }
 
+const SHARED_BATCH = 6;
+
+// The service above rejects the games that the account does not own, so the ones shared by the family are asked
+// one by one. The same rule applies: a failure leaves the totals as they were.
+export async function fetchSharedCounts(
+  steamId: string,
+  key: string,
+  appIds: string[],
+  fetcher: Fetcher = fetchJson,
+): Promise<{ counts: Map<string, AchievementCount>; complete: boolean }> {
+  const counts = new Map<string, AchievementCount>();
+  let complete = true;
+  for (let i = 0; i < appIds.length && complete; i += SHARED_BATCH) {
+    await Promise.all(
+      appIds.slice(i, i + SHARED_BATCH).map(async (appId) => {
+        try {
+          const data = await fetcher<PlayerAchievementsResponse>(
+            `${API}/ISteamUserStats/GetPlayerAchievements/v1/?key=${encodeURIComponent(key)}&steamid=${steamId}&appid=${appId}`,
+          );
+          const list = data.playerstats?.achievements ?? [];
+          if (list.length === 0) return;
+          const achievements = list.filter((entry) => entry.achieved === 1).length;
+          counts.set(appId, { achievements, achievementsTotal: list.length });
+        } catch (error) {
+          // Steam answers 400 for a game without achievements.
+          if (!(error instanceof HttpError && error.status === 400)) complete = false;
+        }
+      }),
+    );
+  }
+  return { counts, complete };
+}
+
 export type Achievement = {
   id: string;
   name: string;

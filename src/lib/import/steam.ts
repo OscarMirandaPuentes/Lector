@@ -1,6 +1,7 @@
 // Steam library through the Steam Web API. It needs the user's own key and a profile whose game details are public.
 
 import { fetchJson, type HttpOptions } from '@/lib/http';
+import { STEAM_FAMILY } from '@/lib/platforms';
 import type { NewItemInput } from '@/lib/types';
 
 type Fetcher = <T>(url: string, options?: HttpOptions) => Promise<T>;
@@ -41,6 +42,8 @@ export type OwnedGamesResponse = {
       playtime_forever?: number;
       playtime_2weeks?: number;
       rtime_last_played?: number;
+      // The user played it through Steam Families and does not own it.
+      family_shared?: boolean;
     }[];
   };
 };
@@ -54,9 +57,11 @@ export function parseOwnedGames(data: OwnedGamesResponse): NewItemInput[] | null
       type: 'game',
       barcode: null,
       title: (game.name ?? '').trim(),
-      platforms: ['steam'],
+      // The marks say where a game was bought.
+      ...(game.family_shared
+        ? { platforms: [], platform: STEAM_FAMILY, owned: false }
+        : { platforms: ['steam'], owned: true }),
       progress: game.playtime_forever || null,
-      owned: true,
       source: 'steam',
       sourceId: String(game.appid),
     }));
@@ -70,20 +75,21 @@ export function parseRecentAppIds(data: OwnedGamesResponse): string[] {
     .map((game) => String(game.appid));
 }
 
+export function parseSharedAppIds(data: OwnedGamesResponse): Set<string> {
+  return new Set((data.response?.games ?? []).filter((game) => game.family_shared).map((game) => String(game.appid)));
+}
+
 export async function requestOwnedGames(
   steamId: string,
   key: string,
   fetcher: Fetcher = fetchJson,
 ): Promise<OwnedGamesResponse> {
-  // Includes free games that were played and games whose store page is limited.
+  // Includes free games that were played, games whose store page is limited and games played through Steam Families.
+  // The last option is not in Steam's public documentation. Tested with the real account.
   const url =
     `${API}/IPlayerService/GetOwnedGames/v1/?key=${encodeURIComponent(key)}&steamid=${steamId}` +
-    '&include_appinfo=1&include_played_free_games=1&skip_unvetted_apps=0';
+    '&include_appinfo=1&include_played_free_games=1&skip_unvetted_apps=0&include_family_licenses=1';
   return fetcher<OwnedGamesResponse>(url);
-}
-
-export async function fetchOwnedGames(steamId: string, key: string): Promise<NewItemInput[] | null> {
-  return parseOwnedGames(await requestOwnedGames(steamId, key));
 }
 
 export type SteamStoreResponse = {

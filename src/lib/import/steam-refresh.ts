@@ -10,9 +10,9 @@ import { steamAppIdOf } from '@/lib/tracking';
 import type { Item, NewItemInput } from '@/lib/types';
 
 import { planImport, type ImportPlan } from './plan';
-import { parseOwnedGames, parseRecentAppIds, requestOwnedGames } from './steam';
+import { parseOwnedGames, parseRecentAppIds, parseSharedAppIds, requestOwnedGames } from './steam';
 import { getSteamAccount, steamFailureOf, type SteamFailure } from './steam-account';
-import { fetchAchievementCounts } from './steam-achievements';
+import { fetchAchievementCounts, fetchSharedCounts } from './steam-achievements';
 
 type Fetcher = <T>(url: string, options?: HttpOptions) => Promise<T>;
 
@@ -55,7 +55,12 @@ export async function refreshSteam(
     // Achievements change by playing: only the games with new hours or played recently can have new ones.
     const played = planRefresh(items, games).update.flatMap(({ item }) => steamAppIdOf(item) ?? []);
     const toCount = [...new Set([...played, ...recentAppIds.filter((appId) => linked.has(appId))])];
-    const { counts } = await fetchAchievementCounts(account.steamId, account.key, toCount, fetcher);
+    const shared = parseSharedAppIds(library);
+    const [owned, borrowed] = await Promise.all([
+      fetchAchievementCounts(account.steamId, account.key, toCount.filter((appId) => !shared.has(appId)), fetcher),
+      fetchSharedCounts(account.steamId, account.key, toCount.filter((appId) => shared.has(appId)), fetcher),
+    ]);
+    const counts = new Map([...owned.counts, ...borrowed.counts]);
 
     const plan = planRefresh(items, games.map((game) => ({ ...game, ...counts.get(game.sourceId ?? '') })));
     await applyImport(db, plan);

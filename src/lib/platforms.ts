@@ -12,6 +12,9 @@ export const PLATFORM_LABEL: Record<GamePlatform, string> = {
   nintendo: 'Nintendo',
 };
 
+// Text of "Other platform" for a game that was played through Steam Families without buying it. It has no mark.
+export const STEAM_FAMILY = 'Steam Family';
+
 // Names and abbreviations of IGDB, and what a user may have typed. Migration 5 has its own copy of this list.
 export const PLATFORM_NAMES: Record<GamePlatform, string[]> = {
   steam: ['Steam'],

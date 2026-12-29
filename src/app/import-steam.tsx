@@ -98,8 +98,8 @@ export default function ImportSteamScreen() {
     <View style={styles.message}>
       {state.step === 'start' && (
         <AppText tone="muted" style={styles.centered}>
-          Finds the games you do not have in Lector yet and updates the hours and achievements of the rest. You can review the changes
-          before saving.
+          Finds the games you do not have in Lector yet, also the ones you played through your Steam family, and updates the
+          hours and achievements of the rest. You can review the changes before saving.
         </AppText>
       )}
       {state.step === 'failed' && (

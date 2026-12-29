@@ -1,6 +1,6 @@
 import { HttpError } from '@/lib/http';
 
-import { fetchAchievementCounts, mergeAchievements, parseAchievementCounts } from './steam-achievements';
+import { fetchAchievementCounts, fetchSharedCounts, mergeAchievements, parseAchievementCounts } from './steam-achievements';
 
 // The game list is a real response, shortened. The player list follows Steam's documentation.
 const game = {
@@ -46,6 +46,28 @@ describe('achievement totals', () => {
     expect(complete).toBe(false);
     expect(bodies).toHaveLength(2);
     expect(JSON.parse(bodies[0].replace('input_json=', '')).appids).toHaveLength(100);
+  });
+});
+
+describe('fetchSharedCounts', () => {
+  const answer = (failures: Record<string, number>) => async <T,>(url: string): Promise<T> => {
+    const appId = new URL(url).searchParams.get('appid') ?? '';
+    if (failures[appId]) throw new HttpError('server', 'down', failures[appId]);
+    return { playerstats: { achievements: [{ apiname: 'A', achieved: 1 }, { apiname: 'B', achieved: 0 }] } } as T;
+  };
+
+  it('counts game by game and accepts the ones without achievements', async () => {
+    const { counts, complete } = await fetchSharedCounts('7', 'k', ['1', '2', '3'], answer({ '2': 400 }));
+    expect([...counts.keys()].sort()).toEqual(['1', '3']);
+    expect(counts.get('1')).toEqual({ achievements: 1, achievementsTotal: 2 });
+    expect(complete).toBe(true);
+  });
+
+  it('keeps what it has and stops if Steam fails', async () => {
+    const ids = Array.from({ length: 20 }, (_, index) => String(index + 1));
+    const { counts, complete } = await fetchSharedCounts('7', 'k', ids, answer({ '3': 500 }));
+    expect(counts.size).toBe(5);
+    expect(complete).toBe(false);
   });
 });
 

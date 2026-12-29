@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { STEAM_FAMILY } from '@/lib/platforms';
 import { FORMAT_LABEL, PROGRESS_UNIT, progressToText } from '@/lib/tracking';
 import type { NewItemInput } from '@/lib/types';
 
@@ -23,6 +24,7 @@ type CatalogRowProps = {
 export const CatalogRow = memo(function CatalogRow({ entry, onAdd, action = 'Add' }: CatalogRowProps) {
   const { colors } = useTheme();
   const details = [
+    entry.platform === STEAM_FAMILY ? STEAM_FAMILY : null,
     entry.releaseYear?.toString(),
     entry.format && FORMAT_LABEL[entry.format],
     entry.type === 'game' && entry.progress ? `${progressToText('game', entry.progress)} h` : null,
