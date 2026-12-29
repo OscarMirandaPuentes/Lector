@@ -52,6 +52,8 @@
     "lint": "expo lint",
     "test": "jest",
     "typecheck": "tsc --noEmit",
+    "apk:setup": "node scripts/setup-android.mjs",
+    "apk": "node scripts/build-apk.mjs",
     "check:emoji": "node scripts/check-no-emoji.mjs",
     "check": "npm run typecheck && npm run lint && npm test && npm run check:emoji"
   },

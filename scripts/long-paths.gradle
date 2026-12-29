@@ -1,0 +1,9 @@
+// The ninja of the default CMake (3.22.1) cannot create folders with paths of more than 260 characters on Windows,
+// and the C++ code of react-native-reanimated needs them. The ninja of this version can.
+allprojects { project ->
+  ['com.android.application', 'com.android.library'].each { id ->
+    project.plugins.withId(id) {
+      project.android.externalNativeBuild.cmake.version = '3.31.6'
+    }
+  }
+}
