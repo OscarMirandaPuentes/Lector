@@ -47,3 +47,6 @@ example
 
 # personal data and one-off scripts
 /local/
+
+# local code index (CodeGraph)
+/.codegraph/
