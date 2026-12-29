@@ -4,6 +4,8 @@
 export const Colors = {
   light: {
     background: '#F7F7F5',
+    // The same color without opacity: where the fade of a cover starts.
+    backgroundClear: 'rgba(247, 247, 245, 0)',
     surface: '#FFFFFF',
     surfaceMuted: '#EFEFEC',
     text: '#1C1C1E',
@@ -13,6 +15,7 @@ export const Colors = {
     onAccent: '#FFFFFF',
     danger: '#B42318',
     overlay: 'rgba(0, 0, 0, 0.45)',
+    overlayClear: 'rgba(0, 0, 0, 0)',
     coverOverlay: 'rgba(0, 0, 0, 0.6)',
     onOverlay: '#FFFFFF',
     scoreHigh: '#00CE7A',
@@ -22,6 +25,7 @@ export const Colors = {
   },
   dark: {
     background: '#121212',
+    backgroundClear: 'rgba(18, 18, 18, 0)',
     surface: '#1C1C1E',
     surfaceMuted: '#2A2A2D',
     text: '#F2F2F2',
@@ -31,6 +35,7 @@ export const Colors = {
     onAccent: '#0B1F1C',
     danger: '#F97066',
     overlay: 'rgba(0, 0, 0, 0.55)',
+    overlayClear: 'rgba(0, 0, 0, 0)',
     coverOverlay: 'rgba(0, 0, 0, 0.6)',
     onOverlay: '#FFFFFF',
     scoreHigh: '#1FBF7C',
@@ -68,10 +73,11 @@ export const FontSize = {
 // Minimum touch area (CLAUDE.md: at least 44 px).
 export const TouchSize = 44;
 
-// Side of the score square: over a cover, in the list rows and in the detail screen.
+// Side of the score square: over a cover, in the list rows, beside the status of an item and in a group.
 export const ScoreSize = {
   cover: 28,
   row: 40,
+  status: TouchSize,
   detail: 56,
 } as const;
 

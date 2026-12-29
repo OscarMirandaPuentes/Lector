@@ -12,7 +12,7 @@ const LEVEL_COLOR: Record<ScoreLevel, keyof ThemeColors> = {
   low: 'scoreLow',
 };
 
-const VARIANT = { cover: 'body', row: 'title', detail: 'heading' } as const;
+const VARIANT = { cover: 'body', row: 'title', status: 'heading', detail: 'heading' } as const;
 
 type ScoreBadgeProps = {
   // 1 to 10.
