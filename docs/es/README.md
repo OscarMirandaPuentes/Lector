@@ -6,6 +6,7 @@ App móvil para llevar el registro de hobbies. Registra libros, videojuegos, ani
 
 - Reglas del proyecto: [CLAUDE.es.md](CLAUDE.es.md)
 - Hoja de ruta: [ROADMAP.md](ROADMAP.md)
+- Funciones por categoría: [juegos](features/games.md)
 - Versión en inglés de la documentación: [README.md](../../README.md)
 
 ## Puesta en marcha
@@ -41,6 +42,9 @@ El anime y el manga no necesitan clave. Para lo demás, crear las claves gratuit
 14. Agregar una temporada nueva de un anime agrupado: el aviso dice a qué grupo entró. En su ficha, usar "Separate from group" y después "Group with its seasons".
 15. En la lista de Collection, un registro en progreso muestra una barra fina con su cuenta, y uno completado muestra un visto.
 16. En Settings > Import from Steam, revisar la biblioteca e importar. Los juegos muestran sus logros junto a un trofeo; comparar algunos totales con Steam. Abrir un juego y tocar Achievements para ver la lista completa.
+17. En Collection, tocar el botón de agrupar junto al número de registros (o mantener presionado uno), elegir un juego de una saga y tocar Next. Revisar los títulos parecidos, cambiar el nombre y guardar. Después usar Edit group para sacar uno, y deshacer el grupo.
+18. En la vista Covers, lo completado o abandonado muestra su calificación en la esquina inferior derecha.
+19. Abrir un juego de Steam, como Monster Hunter: World: Steam está marcado. Marcar PlayStation, volver y abrirlo de nuevo: los dos siguen marcados, y no aparece "I own it". Revisar los logos en los temas claro y oscuro. Después usar Settings > Import from Steam: un juego agregado a mano o desde IGDB gana la marca de Steam y no se agrega dos veces.
 
 ## Comandos
 

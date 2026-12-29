@@ -34,6 +34,8 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [x] 2E Design: Collection as the first tab, with droplists and an optional view by category; Add asks for the category first and has one layout for all; scores as colored squares from 1 to 10; simpler detail screen; LF line endings.
 - [x] 2F Views and groups: Collection as a list, as covers or by category, with the three droplists in one line; anime seasons grouped in one entry, following direct prequels and sequels, and new seasons join by themselves; only completed or dropped items can be scored, from the square beside the cover. Export version 3.
 - [x] 2G Progress and achievements: a thin bar for what is in progress and a check for what is completed; Steam achievements, with the total in each game and the full list on demand. Export version 4.
+- [x] 2H Groups by hand: choose items in the Collection, review the ones with a similar title, and name, edit or undo the group. It works for every type, one type per group. Scores over the covers.
+- [x] 2I Game platforms: logos of Steam, PlayStation and Nintendo in the detail screen, to mark where each game was bought. Export version 5. New features are now documented by category, starting with [games](docs/features/games.md).
 
 ### Pending from 2B
 - [ ] Test on the phone (items 8 and 9 of the README checklist).
@@ -64,8 +66,15 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 ### Pending from 2G
 - [ ] Test on the phone with the real Steam key (items 15 and 16 of the README checklist). The computer test used a simulated account. The service that gives the totals (IPlayerService/GetAchievementsProgress) is not officially documented; if it fails, opening the list of a game still gives its total.
 
+### Pending from 2H
+- [ ] Test on the phone (items 17 and 18 of the README checklist).
+- [ ] Choose how to handle OVAs, specials and film sagas (ideas given to the user).
+
+### Pending from 2I
+- [ ] Test on the phone (item 19 of the README checklist).
+
 ### Next
-- [ ] Track games on different platforms (scope to be defined with the user).
+- [ ] Document the new features of the other categories, one file per category in docs/features/ (to be defined with the user).
 
 ## Phase 3: Google Drive
 - Backup and sync with a visible file `Lector/collection.json` (drive.file scope).

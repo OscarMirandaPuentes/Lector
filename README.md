@@ -4,6 +4,7 @@ Mobile app to track hobbies. It tracks books, video games, anime, manga, series 
 
 - Project rules: [CLAUDE.md](CLAUDE.md)
 - Roadmap: [ROADMAP.md](ROADMAP.md)
+- Features by category: [games](docs/features/games.md)
 - Spanish version of the documentation: [docs/es](docs/es/README.md)
 
 ## Getting started
@@ -39,6 +40,9 @@ Anime and manga need no key. For the rest, create the free keys and enter them i
 14. Add a new season of a grouped anime: the notice says which group it joined. In its details, use "Separate from group" and then "Group with its seasons".
 15. In the Collection list, an item in progress shows a thin bar with its count, and a completed one shows a check.
 16. In Settings > Import from Steam, check the library and import. Games show their achievements next to a trophy; compare some totals with Steam. Open a game and tap Achievements to see the full list.
+17. In Collection, tap the group button next to the number of items (or hold an item), choose one game of a saga and tap Next. Check the similar titles, change the name and save. Then use Edit group to take one out, and undo the group.
+18. In the Covers view, completed or dropped items show their score in the lower right corner.
+19. Open a Steam game such as Monster Hunter: World: Steam is marked. Mark PlayStation, go back and open it again: both stay marked, and "I own it" is not shown. Check the logos in the light and dark themes. Then use Settings > Import from Steam: a game that you added by hand or from IGDB gains the Steam mark and is not added twice.
 
 ## Commands
 

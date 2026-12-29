@@ -36,6 +36,8 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [x] 2E Diseño: Collection como primera pestaña, con listas desplegables y una vista opcional por categoría; Add pregunta primero la categoría y tiene un solo diseño para todas; calificaciones como cuadros de color de 1 a 10; ficha más simple; saltos de línea LF.
 - [x] 2F Vistas y grupos: Collection como lista, como portadas o por categoría, con las tres listas desplegables en una línea; temporadas de anime agrupadas en una entrada, siguiendo precuelas y secuelas directas, y las temporadas nuevas entran solas; solo se califica lo completado o abandonado, desde el cuadro junto a la portada. Versión 3 de la exportación.
 - [x] 2G Progreso y logros: una barra fina para lo que está en progreso y un visto para lo completado; logros de Steam, con el total en cada juego y la lista completa al abrirla. Versión 4 de la exportación.
+- [x] 2H Grupos a mano: elegir registros en Collection, revisar los que tienen un título parecido, y nombrar, editar o deshacer el grupo. Sirve para todos los tipos, un tipo por grupo. Calificaciones sobre las portadas.
+- [x] 2I Plataformas de los juegos: logos de Steam, PlayStation y Nintendo en la ficha, para marcar dónde se compró cada juego. Versión 5 de la exportación. Las funciones nuevas ahora se documentan por categoría, empezando por los [juegos](features/games.md).
 
 ### Pendiente de 2B
 - [ ] Probar en el teléfono (puntos 8 y 9 de la lista del README).
@@ -66,8 +68,15 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 ### Pendiente de 2G
 - [ ] Probar en el teléfono con la clave real de Steam (puntos 15 y 16 de la lista del README). La prueba en el computador usó una cuenta simulada. El servicio que da los totales (IPlayerService/GetAchievementsProgress) no tiene documentación oficial; si falla, abrir la lista de un juego igual da su total.
 
+### Pendiente de 2H
+- [ ] Probar en el teléfono (puntos 17 y 18 de la lista del README).
+- [ ] Elegir cómo tratar OVAs, especiales y sagas de películas (ideas entregadas al usuario).
+
+### Pendiente de 2I
+- [ ] Probar en el teléfono (punto 19 de la lista del README).
+
 ### Siguiente
-- [ ] Registrar juegos en distintas plataformas (alcance por definir con el usuario).
+- [ ] Documentar las funciones nuevas de las demás categorías, un archivo por categoría en docs/features/ (por definir con el usuario).
 
 ## Fase 3: Google Drive
 - Respaldo y sincronización con un archivo visible `Lector/collection.json` (scope drive.file).
