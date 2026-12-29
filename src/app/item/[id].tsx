@@ -4,7 +4,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
 import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { AchievementsLink } from '@/components/achievements-link';
 import { CoverBackdrop } from '@/components/cover-backdrop';
 import { CoverButton, type CoverOrigin } from '@/components/cover-button';
 import { pickCoverPhoto, takeCoverPhoto } from '@/components/cover-photo';
@@ -17,7 +16,7 @@ import { DateField } from '@/components/ui/date-field';
 import { IconButton } from '@/components/ui/icon-button';
 import { ListRow } from '@/components/ui/list-row';
 import { SavedField } from '@/components/ui/saved-field';
-import { Select, type Choice } from '@/components/ui/select';
+import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
 import { useItemSaver } from '@/hooks/use-item-saver';
 import { useTheme } from '@/hooks/use-theme';
@@ -43,25 +42,7 @@ import {
   TYPE_LABEL,
   type FieldResult,
 } from '@/lib/tracking';
-import type { Item, ItemCondition, ItemPatch, ItemSource } from '@/lib/types';
-
-const SOURCE_LABEL: Record<ItemSource, string> = {
-  google_books: 'Google Books',
-  open_library: 'Open Library',
-  igdb: 'IGDB',
-  anilist: 'AniList',
-  tmdb: 'TMDB',
-  steam: 'Steam',
-  psn: 'PlayStation',
-  playnite: 'Playnite',
-  manual: 'Manual entry',
-};
-
-const CONDITIONS: Choice<ItemCondition | null>[] = [
-  { value: null, label: 'Not set' },
-  { value: 'new', label: 'New' },
-  { value: 'used', label: 'Used' },
-];
+import type { Item, ItemPatch } from '@/lib/types';
 
 // Height of the cover behind the header: relative to the width of the screen, with a limit for wide screens.
 const BACKDROP_RATIO = 1.1;
@@ -192,7 +173,6 @@ export default function ItemScreen() {
   ].filter(Boolean);
   const unit = PROGRESS_UNIT[item.type];
   const total = progressTotalOf(item);
-  const isPhysical = item.type === 'book' || item.type === 'game';
   const hasCover = item.coverUrl !== null;
   const backdropHeight = Math.round(
     Math.min(window.width * (hasCover ? BACKDROP_RATIO : EMPTY_BACKDROP_RATIO), window.height * BACKDROP_MAX_PART),
@@ -279,27 +259,15 @@ export default function ItemScreen() {
         )}
 
         {steamAppIdOf(item) !== null && (
-          <AchievementsLink
-            achievements={item.achievements}
-            total={item.achievementsTotal}
+          <TextButton
+            icon="trophy-outline"
+            label="Achievements"
             onPress={() => router.push({ pathname: '/achievements/[id]', params: { id: item.id } })}
           />
         )}
 
         {item.type === 'game' && (
-          <>
-            <PlatformPicker value={item.platforms} onToggle={(platform) => save(togglePlatform(item, platform))} />
-            <SavedField
-              key={`platform-${item.platform}`}
-              label="Other platform"
-              initialValue={item.platform ?? ''}
-              placeholder="Xbox, Epic Games..."
-              onSave={(text) => {
-                save({ platform: text.trim() || null });
-                return null;
-              }}
-            />
-          </>
+          <PlatformPicker value={item.platforms} onToggle={(platform) => save(togglePlatform(item, platform))} />
         )}
 
         <View style={styles.row}>
@@ -320,15 +288,6 @@ export default function ItemScreen() {
             />
           </View>
         </View>
-
-        {isPhysical && (
-          <Select
-            label="Condition"
-            options={CONDITIONS}
-            value={item.condition}
-            onChange={(condition) => save({ condition })}
-          />
-        )}
 
         <View style={styles.section}>
           <AppText variant="small" tone="muted">
@@ -356,10 +315,6 @@ export default function ItemScreen() {
             <AppText>{item.description}</AppText>
           </View>
         ) : null}
-
-        <AppText variant="small" tone="muted">
-          Data: {SOURCE_LABEL[item.source]}
-        </AppText>
 
         <View style={[styles.actions, { borderTopColor: colors.border }]}>
           {item.groupId && groupSize > 1 && (
