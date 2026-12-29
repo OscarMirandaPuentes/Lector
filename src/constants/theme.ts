@@ -75,10 +75,11 @@ export const ScoreSize = {
   detail: 56,
 } as const;
 
-// Icon sizes (CLAUDE.md: 24 in the tab bar, 20 inside screens).
+// Icon sizes (CLAUDE.md: 24 in the tab bar, 20 inside screens, 36 in the square options of a dialog).
 export const IconSize = {
   tab: 24,
   inline: 20,
+  option: 36,
 } as const;
 
 // Side of the platform logos in the detail screen of a game.
