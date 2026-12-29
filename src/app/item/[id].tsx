@@ -19,6 +19,7 @@ import { useItemSaver } from '@/hooks/use-item-saver';
 import { useTheme } from '@/hooks/use-theme';
 import { deleteLocalCover, storeCoverPhoto } from '@/lib/covers';
 import { getItemById, listGroup, softDeleteItem, updateItem } from '@/lib/db/items';
+import { pendingSaves } from '@/lib/db/save-queue';
 import { isSeparated, leavePatch } from '@/lib/groups';
 import { groupAnime } from '@/lib/import/anime-groups';
 import { togglePlatform } from '@/lib/platforms';
@@ -72,7 +73,7 @@ export default function ItemScreen() {
   const [item, setItem] = useState<Item | null | undefined>(undefined);
   // Items of its group, including this one.
   const [groupSize, setGroupSize] = useState(0);
-  const saver = useItemSaver();
+  const saveItem = useItemSaver();
 
   useFocusEffect(
     useCallback(() => {
@@ -102,7 +103,7 @@ export default function ItemScreen() {
   const save = (patch: ItemPatch) => {
     if (Object.keys(patch).length === 0) return;
     setItem((current) => (current ? { ...current, ...patch } : current));
-    saver.save(item.id, patch);
+    saveItem(item.id, patch);
   };
 
   // Saves a text field if it is valid; otherwise returns the message to show under it.
@@ -122,7 +123,7 @@ export default function ItemScreen() {
       }
       if (result.status !== 'taken') return;
       const previous = item.coverUrl;
-      await saver.settled();
+      await pendingSaves();
       const updated = await updateItem(db, item.id, { coverUrl: await storeCoverPhoto(result.uri) });
       if (updated) {
         setItem(updated);
@@ -142,7 +143,7 @@ export default function ItemScreen() {
   const joinGroup = async () => {
     const previous: ItemPatch = { groupId: item.groupId, groupTitle: item.groupTitle };
     try {
-      await saver.settled();
+      await pendingSaves();
       const free = await updateItem(db, item.id, { groupId: null, groupTitle: null });
       if (!free) return;
       const title = await groupAnime(db, free);
