@@ -46,6 +46,9 @@ El anime y el manga no necesitan clave. Para lo demás, crear las claves gratuit
 18. En la vista Covers, lo completado o abandonado muestra su calificación en la esquina inferior derecha.
 19. Abrir un juego de Steam, como Monster Hunter: World: Steam está marcado. Marcar PlayStation, volver y abrirlo de nuevo: los dos siguen marcados. Revisar los logos en los temas claro y oscuro. Después usar Settings > Import from Steam: un juego agregado a mano o desde IGDB gana la marca de Steam y no se agrega dos veces.
 20. Abrir un registro y tocar su portada: un panel en el centro de la pantalla ofrece Take photo y Gallery. Probar las dos, y cerrar el panel tocando fuera y con el botón atrás del teléfono. Probarlo también en uno sin portada, que muestra un cuadro punteado. Tocar Started y Finished: se abre el calendario, no permite fechas futuras, y su botón Clear borra la fecha. Volver y abrir el registro de nuevo: todo quedó guardado.
+21. Cerrar y abrir la app: abre en Home, con todo lo que está en progreso. Tocar +1 varias veces seguidas en un anime o una serie y abrir su ficha: se contaron todos los toques. En un libro, tocar el lápiz y escribir una página; el teclado no tapa el panel. Al tocar la cuenta de cualquier registro también se puede escribir.
+22. Tocar el visto de una película, o de una serie que llegó a su último episodio: sale de Home. Probar Undo, que la devuelve, y después Rate it.
+23. En Home, tocar Update junto a Steam después de jugar algo: las horas coinciden con Steam, y el estado, la calificación y las notas no cambiaron. Un juego de las últimas dos semanas que no está en progreso aparece en Played recently; tocar Start.
 
 ## Comandos
 

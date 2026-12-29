@@ -29,6 +29,26 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - [ ] Test on the phone (item 19 of the README checklist).
 - If a game is already saved twice, once per platform, nothing joins the two items: mark both platforms in one and delete the other.
 
+## 2. Quick update from Steam
+
+**Goal.** Bring the last game sessions up to date from Home, without opening the full Steam import.
+
+**Status.** Implemented (iteration 2K), not yet tested on the phone.
+
+**Rules**
+- The Update button of Home asks Steam for the whole library, so it also finds sessions older than two weeks.
+- It is saved without a review, because it only changes the hours and achievements of games already linked to Steam. Hours only go up. It never adds games or changes status, marks, rating or notes.
+- "Played recently" lists the games of the last two weeks that are not in progress. Start sets them in progress. Completed and dropped games are not listed.
+- A game played recently that is not linked to any item is only mentioned, with a button to Import from Steam. A game that the user deleted is not mentioned.
+- In Home, a game linked to Steam has no button to add hours. They can still be typed in its details.
+
+**Data**
+- The time of the last update and the ids of the games played recently are kept on the phone (`src/lib/db/preferences.ts`) and are not exported.
+- The update is in `src/lib/import/steam-refresh.ts` and the rules of Home in `src/lib/home.ts`.
+
+**Pending**
+- [ ] Test on the phone with the real Steam key (item 23 of the README checklist).
+
 ## Ideas, not approved
 - Filter the Collection by platform.
 - Small platform logos in the rows of the Collection list.
