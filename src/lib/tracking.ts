@@ -1,7 +1,7 @@
 // Rules and labels for tracking items: types, status, progress, rating and dates.
 // Pure functions, tested in tracking.test.ts.
 
-import type { Item, ItemFormat, ItemPatch, ItemStatus, ItemType } from '@/lib/types';
+import type { Item, ItemFormat, ItemPatch, ItemStatus, ItemType, NewItemInput } from '@/lib/types';
 
 export const ITEM_TYPES: ItemType[] = ['book', 'game', 'anime', 'manga', 'series', 'movie'];
 export const ITEM_STATUSES: ItemStatus[] = ['planned', 'in_progress', 'completed', 'paused', 'dropped'];
@@ -33,6 +33,14 @@ export const STATUS_LABEL: Record<ItemStatus, string> = {
   dropped: 'Dropped',
 };
 
+// What is added without a status goes to the backlog.
+export function statusLabel(status: ItemStatus | null): string {
+  return status === null ? 'Backlog' : STATUS_LABEL[status];
+}
+
+// Every status to choose from, in the order of the menus.
+export const STATUS_CHOICES = [null, ...ITEM_STATUSES].map((status) => ({ value: status, label: statusLabel(status) }));
+
 export const FORMAT_LABEL: Record<ItemFormat, string> = {
   tv: 'TV',
   movie: 'Movie',
@@ -63,9 +71,18 @@ export function hasProgressTotal(type: ItemType): boolean {
   return PROGRESS_UNIT[type] !== null && type !== 'game';
 }
 
-export function progressTotalOf(item: Item): number | null {
+export function progressTotalOf(
+  item: Pick<Item, 'type'> & Partial<Pick<Item, 'progressTotal' | 'pageCount'>>,
+): number | null {
   if (!hasProgressTotal(item.type)) return null;
-  return item.progressTotal ?? (item.type === 'book' ? item.pageCount : null);
+  return item.progressTotal ?? (item.type === 'book' ? item.pageCount : null) ?? null;
+}
+
+// "28 episodes". Null if the total is not known.
+export function formatTotal(item: Parameters<typeof progressTotalOf>[0]): string | null {
+  const total = progressTotalOf(item);
+  const unit = PROGRESS_UNIT[item.type];
+  return total && unit ? `${total} ${total === 1 ? unit.replace(/s$/, '') : unit}` : null;
 }
 
 // Progress as the user reads and types it: hours with one decimal for games, a whole number for the rest.
@@ -83,7 +100,8 @@ export function formatProgress(type: ItemType, progress: number, total: number |
 
 export type Tracking = {
   type: ItemType;
-  status: ItemStatus | null;
+  // mixed: a group whose items have different statuses, so there is none to show.
+  status: ItemStatus | 'mixed' | null;
   progress: number | null;
   progressTotal: number | null;
 };
@@ -106,18 +124,18 @@ export function summarizeTracking({ type, status, progress, progressTotal }: Tra
   // Something in progress has a bar from the start.
   const done = progress ?? (completed ? total : status === 'in_progress' && total !== null ? 0 : null);
   const hasAmount = PROGRESS_UNIT[type] !== null && done !== null;
-  if (status === null && !hasAmount) return null;
+  if (status === 'mixed' && !hasAmount) return null;
 
   // "12/12 episodes" repeats what the check already says.
   const inWords = hasAmount ? formatProgress(type, done, completed && done === total ? null : total) : null;
   const ratio = hasAmount && !completed && total !== null ? Math.min(1, done / total) : null;
-  const statusLabel = status && STATUS_LABEL[status];
+  const name = status === 'mixed' ? null : statusLabel(status);
   return {
     completed,
-    label: (completed && hasAmount) || (status === 'in_progress' && ratio !== null) ? null : statusLabel,
+    label: (completed && hasAmount) || (status === 'in_progress' && ratio !== null) ? null : name,
     ratio,
     amount: ratio === null ? inWords : `${done}/${total}`,
-    spoken: [statusLabel, inWords].filter(Boolean).join(', '),
+    spoken: [name, inWords].filter(Boolean).join(', '),
   };
 }
 
@@ -222,17 +240,27 @@ export function formatDate(value: string): string {
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 
-// Changes that come with a new status; null clears it. Choosing the current status changes nothing.
-// Dates are only filled in when the user moves forward from a tracked status: marking an old,
-// unclassified item as completed says nothing about when it happened.
-export function changeStatus(item: Item, status: ItemStatus | null, today: string): ItemPatch {
+type StatusFields = Pick<Item, 'type' | 'status' | 'startedAt' | 'finishedAt' | 'progressTotal' | 'pageCount'>;
+
+// Changes that come with a new status; null is the backlog. Choosing the current status changes nothing.
+// Starting something fills in its start date, and completing what was in progress its finish date: marking
+// something old from the backlog as completed says nothing about when it happened.
+export function changeStatus(item: StatusFields, status: ItemStatus | null, today: string): ItemPatch {
   if (item.status === status) return {};
   const patch: ItemPatch = { status };
-  if (status === 'in_progress' && item.status === 'planned' && !item.startedAt) patch.startedAt = today;
+  const isWaiting = item.status === null || item.status === 'planned';
+  if (status === 'in_progress' && isWaiting && !item.startedAt) patch.startedAt = today;
   if (status === 'completed') {
     if (item.status === 'in_progress' && !item.finishedAt) patch.finishedAt = today;
     const total = progressTotalOf(item);
     if (total !== null) patch.progress = total;
   }
   return patch;
+}
+
+// Something new with the status that the user chose, as if it moved there from the backlog.
+export function withStatus(entry: NewItemInput, status: ItemStatus | null, today: string): NewItemInput {
+  const { type, progressTotal = null, pageCount = null } = entry;
+  const added = { type, progressTotal, pageCount, status: null, startedAt: null, finishedAt: null };
+  return { ...entry, ...changeStatus(added, status, today) };
 }

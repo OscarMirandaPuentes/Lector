@@ -2,19 +2,12 @@ import { StyleSheet, View } from 'react-native';
 
 import { Spacing, TouchSize } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { ITEM_STATUSES, STATUS_LABEL } from '@/lib/tracking';
+import { STATUS_CHOICES, statusLabel } from '@/lib/tracking';
 import type { ItemStatus } from '@/lib/types';
 
 import { AppText } from './ui/app-text';
 import { Icon, type IconName } from './ui/icon';
-import { Select, type Choice } from './ui/select';
-
-const NO_STATUS = 'No status';
-
-const STATUSES: Choice<ItemStatus | null>[] = [
-  { value: null, label: NO_STATUS },
-  ...ITEM_STATUSES.map((status) => ({ value: status, label: STATUS_LABEL[status] })),
-];
+import { Select } from './ui/select';
 
 const STATUS_ICON: Record<ItemStatus, IconName> = {
   planned: 'bookmark-outline',
@@ -33,10 +26,10 @@ type StatusPillProps = {
 export function StatusPill({ status, onChange }: StatusPillProps) {
   const { colors } = useTheme();
   return (
-    <Select label="Status" hideLabel placeholder={NO_STATUS} options={STATUSES} value={status} onChange={onChange}>
+    <Select label="Status" hideLabel options={STATUS_CHOICES} value={status} onChange={onChange}>
       <View style={[styles.pill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Icon name={status ? STATUS_ICON[status] : 'help-outline'} color={status ? colors.accent : colors.textMuted} />
-        <AppText style={styles.label}>{status ? STATUS_LABEL[status] : NO_STATUS}</AppText>
+        <Icon name={status ? STATUS_ICON[status] : 'file-tray-full-outline'} color={colors.accent} />
+        <AppText style={styles.label}>{statusLabel(status)}</AppText>
         <Icon name="chevron-down-outline" color={colors.textMuted} />
       </View>
     </Select>

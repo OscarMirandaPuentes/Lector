@@ -2,8 +2,8 @@
 // a group only exists because several active items share a groupId.
 // Pure functions, tested in groups.test.ts.
 
-import { canScore, progressTotalOf, scoreOf, TYPE_PLURAL_LABEL } from '@/lib/tracking';
-import type { Item, ItemPatch, ItemStatus } from '@/lib/types';
+import { canScore, progressTotalOf, scoreOf, TYPE_PLURAL_LABEL, type Tracking } from '@/lib/tracking';
+import type { Item, ItemPatch } from '@/lib/types';
 
 const SEPARATED = 'own:';
 
@@ -66,11 +66,11 @@ export function buildEntries(items: Item[]): CollectionEntry[] {
 }
 
 // The status they share. Some finished and some not means in progress. Otherwise there is no single answer.
-function groupStatus(items: Item[]): ItemStatus | null {
+function groupStatus(items: Item[]): Tracking['status'] {
   const statuses = new Set(items.map((item) => item.status));
   if (statuses.size === 1) return items[0].status;
   if (statuses.has('in_progress')) return 'in_progress';
-  return statuses.size === 2 && statuses.has('completed') && statuses.has('planned') ? 'in_progress' : null;
+  return statuses.size === 2 && statuses.has('completed') && statuses.has('planned') ? 'in_progress' : 'mixed';
 }
 
 // Seasons only if all of them are; anime and series can also have films and specials.
@@ -90,7 +90,7 @@ export type GroupSummary = {
   // "3 seasons", "3 entries", "3 movies"...
   count: string;
   years: string | null;
-  status: ItemStatus | null;
+  status: Tracking['status'];
   progress: number | null;
   progressTotal: number | null;
   score: number | null;

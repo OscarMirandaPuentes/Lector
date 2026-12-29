@@ -5,6 +5,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { storeCoverPhoto } from '@/lib/covers';
 import { findActiveByBarcode, insertItem } from '@/lib/db/items';
 import { validateManualInput, type ManualErrors, type ManualItemInput } from '@/lib/manual-input';
+import { todayDate, withStatus } from '@/lib/tracking';
 import type { Item, ItemType } from '@/lib/types';
 
 export type ManualItemResult =
@@ -29,5 +30,6 @@ export async function createManualItem(
   }
 
   const coverUrl = coverPhotoUri ? await storeCoverPhoto(coverPhotoUri) : null;
-  return { kind: 'saved', item: await insertItem(db, { ...validation.item, coverUrl }) };
+  const entry = withStatus(validation.item, validation.item.status ?? null, todayDate());
+  return { kind: 'saved', item: await insertItem(db, { ...entry, coverUrl }) };
 }

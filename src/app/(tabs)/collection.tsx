@@ -17,7 +17,7 @@ import { buildCategories } from '@/lib/categories';
 import { countActiveByType, listItems, type TypeCounts } from '@/lib/db/items';
 import { getItemsView, saveItemsView, type ItemsView } from '@/lib/db/preferences';
 import { buildEntries, summarizeGroup, type CollectionEntry } from '@/lib/groups';
-import { ITEM_STATUSES, ITEM_TYPES, scoreOfItem, STATUS_LABEL, TYPE_PLURAL_LABEL } from '@/lib/tracking';
+import { ITEM_TYPES, scoreOfItem, STATUS_CHOICES, TYPE_PLURAL_LABEL } from '@/lib/tracking';
 import type { Item, ItemStatus, ItemType } from '@/lib/types';
 
 const SEARCH_DELAY_MS = 200;
@@ -31,8 +31,7 @@ type CollectionView = ItemsView | 'categories';
 
 const STATUS_OPTIONS: Choice<StatusFilter>[] = [
   { value: 'any', label: 'Any status', shortLabel: 'Status' },
-  ...ITEM_STATUSES.map((status) => ({ value: status, label: STATUS_LABEL[status] })),
-  { value: 'none', label: 'No status' },
+  ...STATUS_CHOICES.map(({ value, label }) => ({ value: value ?? ('none' as const), label })),
 ];
 
 const VIEW_OPTIONS: Choice<CollectionView>[] = [

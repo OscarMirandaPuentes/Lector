@@ -40,7 +40,7 @@ export type Item = {
   sourceId: string | null;
   condition: ItemCondition | null;
   notes: string | null;
-  // Null means the user has not classified the item yet.
+  // Null is the backlog: the user has not chosen a status yet.
   status: ItemStatus | null;
   format: ItemFormat | null;
   // Unit by type: pages, chapters, episodes, or minutes for games (see lib/tracking.ts).

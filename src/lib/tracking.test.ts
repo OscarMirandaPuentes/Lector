@@ -15,6 +15,7 @@ import {
   stepProgress,
   summarizeTracking,
   todayDate,
+  withStatus,
 } from './tracking';
 
 describe('progress', () => {
@@ -49,9 +50,11 @@ describe('progress', () => {
     expect(summarizeTracking({ ...anime, type: 'movie', progress: null, progressTotal: null })).toMatchObject({ label: 'Completed', amount: null });
   });
 
-  it('shows nothing for an unclassified item without progress', () => {
+  it('shows the backlog for an item without a status, and nothing for a group with several', () => {
     const anime = { type: 'anime', status: null, progress: null, progressTotal: 12 } as const;
-    expect(summarizeTracking(anime)).toBeNull();
+    expect(summarizeTracking(anime)).toMatchObject({ label: 'Backlog', ratio: null, amount: null, spoken: 'Backlog' });
+    expect(summarizeTracking({ ...anime, status: 'mixed' })).toBeNull();
+    expect(summarizeTracking({ ...anime, status: 'mixed', progress: 6 })).toMatchObject({ label: null, amount: '6/12' });
     expect(summarizeTracking({ ...anime, status: 'planned' })).toMatchObject({ label: 'Planned', ratio: null, amount: null });
   });
 
@@ -119,22 +122,29 @@ describe('changeStatus', () => {
     expect(changeStatus(makeItem({ status: 'paused' }), 'paused', today)).toEqual({});
   });
 
-  it('fills in dates when moving forward from a tracked status', () => {
-    expect(changeStatus(makeItem({ status: 'planned' }), 'in_progress', today)).toEqual({
-      status: 'in_progress',
-      startedAt: today,
-    });
+  it('fills in the start date when something starts, and the finish date when it ends', () => {
+    for (const status of ['planned', null] as const) {
+      expect(changeStatus(makeItem({ status }), 'in_progress', today)).toEqual({ status: 'in_progress', startedAt: today });
+    }
+    expect(changeStatus(makeItem({ status: 'paused' }), 'in_progress', today)).toEqual({ status: 'in_progress' });
     expect(changeStatus(makeItem({ type: 'game', status: 'in_progress' }), 'completed', today)).toEqual({
       status: 'completed',
       finishedAt: today,
     });
   });
 
-  it('does not invent a date for an unclassified item, and completes its progress', () => {
+  it('does not invent when something in the backlog was completed, and completes its progress', () => {
     expect(changeStatus(makeItem({ type: 'anime', progressTotal: 12 }), 'completed', today)).toEqual({
       status: 'completed',
       progress: 12,
     });
+  });
+
+  it('gives the same to something new', () => {
+    const anime = { type: 'anime', barcode: null, title: 'Frieren', source: 'anilist', progressTotal: 28 } as const;
+    expect(withStatus(anime, 'in_progress', today)).toEqual({ ...anime, status: 'in_progress', startedAt: today });
+    expect(withStatus(anime, 'completed', today)).toEqual({ ...anime, status: 'completed', progress: 28 });
+    expect(withStatus(anime, null, today)).toEqual(anime);
   });
 
   it('keeps dates that are already set', () => {

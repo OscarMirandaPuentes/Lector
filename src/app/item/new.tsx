@@ -17,13 +17,9 @@ import { createManualItem } from '@/lib/manual';
 import { EMPTY_MANUAL_INPUT, MANUAL_FIELDS, type ManualErrors, type ManualItemInput } from '@/lib/manual-input';
 import { toggled } from '@/lib/platforms';
 import { draftFromPrevious } from '@/lib/series';
-import { FORMAT_LABEL, ITEM_FORMATS, ITEM_STATUSES, ITEM_TYPES, STATUS_LABEL, TYPE_LABEL } from '@/lib/tracking';
-import type { Item, ItemFormat, ItemStatus } from '@/lib/types';
+import { FORMAT_LABEL, ITEM_FORMATS, ITEM_TYPES, STATUS_CHOICES, TYPE_LABEL } from '@/lib/tracking';
+import type { Item, ItemFormat } from '@/lib/types';
 
-const STATUSES: Choice<ItemStatus | null>[] = [
-  { value: null, label: 'No status' },
-  ...ITEM_STATUSES.map((status) => ({ value: status, label: STATUS_LABEL[status] })),
-];
 const FORMATS: Choice<ItemFormat | null>[] = [
   { value: null, label: 'No format' },
   ...ITEM_FORMATS.map((format) => ({ value: format, label: FORMAT_LABEL[format] })),
@@ -184,7 +180,7 @@ export default function NewItemScreen() {
         )}
         <Select
           label="Status"
-          options={STATUSES}
+          options={STATUS_CHOICES}
           value={form.status}
           onChange={(status) => setForm((current) => ({ ...current, status }))}
         />
