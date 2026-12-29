@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { prepareAndroidProject } from './android-project.mjs';
 import { BUILD_TOOLS, fail, missingPackages, packageDir, requireJava, sdkRoot } from './android-tools.mjs';
 
 const started = Date.now();
@@ -50,29 +51,33 @@ function createKey() {
 
 createKey();
 
-// The android folder is generated again from app.json every time, so it is never edited by hand.
-// Expo also changes two scripts of package.json, which are put back: this project is tested with Expo Go.
-const packageFile = join(root, 'package.json');
-const packageText = readFileSync(packageFile);
-const prebuild = spawnSync('npx expo prebuild --platform android --no-install', {
-  cwd: root, stdio: 'inherit', env, shell: true,
-});
-writeFileSync(packageFile, packageText);
-if (prebuild.status !== 0) fail('The Android project could not be generated.');
-// Only 64-bit phones. Without the daemon, Gradle does not keep files of the android folder open.
-run('.\\gradlew.bat assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a -I ..\\scripts\\long-paths.gradle', [], {
-  shell: true,
-  cwd: join(root, 'android'),
-});
+prepareAndroidProject(root, env);
+const gradle = [
+  '.\\gradlew.bat',
+  // Gradle only looks at the .js and .ts files to decide if the code changed, and would miss an image or .env.
+  ':app:createBundleReleaseJsAndAssets --rerun',
+  ':app:assembleRelease',
+  // Without the daemon, Gradle does not keep files of the android folder open.
+  '--no-daemon',
+  // The template of Expo gives it 2 GB.
+  '"-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g"',
+  // Only 64-bit phones.
+  '-PreactNativeArchitectures=arm64-v8a',
+  '-I ..\\scripts\\long-paths.gradle',
+];
+run(gradle.join(' '), [], { shell: true, cwd: join(root, 'android') });
 
 const { version } = JSON.parse(readFileSync(join(root, 'app.json'), 'utf8')).expo;
+const release = join(root, 'android', 'app', 'build', 'outputs', 'apk', 'release');
+const built = JSON.parse(readFileSync(join(release, 'output-metadata.json'), 'utf8')).elements[0].versionName;
+if (built !== version) fail(`The APK has version ${built} and app.json has ${version}. Delete the android folder and try again.`);
 const output = join(root, 'dist', `lector-${version}.apk`);
 mkdirSync(join(root, 'dist'), { recursive: true });
 // Gradle signs with the public debug key of the template. This replaces that signature.
 const signer = ['-jar', join(packageDir(BUILD_TOOLS), 'lib', 'apksigner.jar')];
 run(join(java, 'bin', 'java.exe'), [
   ...signer, 'sign', '--ks', keyStore, '--ks-pass', `file:${passwordFile}`, '--v4-signing-enabled', 'false', '--out', output,
-  join(root, 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk'),
+  join(release, 'app-release.apk'),
 ]);
 run(join(java, 'bin', 'java.exe'), [...signer, 'verify', '--print-certs', output]);
 const minutes = ((Date.now() - started) / 60_000).toFixed(1);
