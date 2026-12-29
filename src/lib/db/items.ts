@@ -333,6 +333,19 @@ export async function listGroup(db: SQLiteDatabase, groupId: string): Promise<It
   return rows.map(fromRow);
 }
 
+// Active games linked to any of these Steam apps.
+export async function listSteamGames(db: SQLiteDatabase, appIds: string[]): Promise<Item[]> {
+  if (appIds.length === 0) return [];
+  const marks = appIds.map(() => '?').join(', ');
+  const rows = await db.getAllAsync<ItemRow>(
+    `SELECT ${COLUMNS} FROM items
+     WHERE type = 'game' AND deleted_at IS NULL
+       AND ((source = 'steam' AND source_id IN (${marks})) OR steam_app_id IN (${marks}))`,
+    [...appIds, ...appIds],
+  );
+  return rows.map(fromRow);
+}
+
 // Last active item added manually; the starting point for the next volume of a series.
 export async function getLastManualItem(db: SQLiteDatabase, type: ItemType): Promise<Item | null> {
   const row = await db.getFirstAsync<ItemRow>(

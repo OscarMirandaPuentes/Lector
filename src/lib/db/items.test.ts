@@ -13,6 +13,7 @@ import {
   importItems,
   insertItem,
   listItems,
+  listSteamGames,
   softDeleteItem,
   updateItem,
 } from './items';
@@ -117,6 +118,21 @@ describe('items', () => {
 
     await softDeleteItem(db, movie.id);
     expect(await countActiveByType(db)).toEqual({ book: 0, game: 2, anime: 0, manga: 0, series: 0, movie: 0 });
+  });
+
+  it('finds the active games of some Steam apps, whatever their source is', async () => {
+    const db = await openMigrated();
+    const add = (title: string, extra: object) =>
+      insertItem(db, { type: 'game', barcode: null, title, source: 'steam', ...extra } as const);
+    await add('Hades', { sourceId: '1' });
+    await add('Portal 2', { source: 'igdb', sourceId: '3', steamAppId: '2' });
+    // The IGDB id of another game is not a Steam app.
+    await add('Celeste', { source: 'igdb', sourceId: '1' });
+    const deleted = await add('Balatro', { sourceId: '4' });
+    await softDeleteItem(db, deleted.id);
+    const found = await listSteamGames(db, ['1', '2', '4']);
+    expect(found.map((item) => item.title).sort()).toEqual(['Hades', 'Portal 2']);
+    expect(await listSteamGames(db, [])).toEqual([]);
   });
 
   it('rejects a second active item with the same source entry, except after deleting the first', async () => {

@@ -32,7 +32,17 @@ export async function resolveSteamId(
 
 export type OwnedGamesResponse = {
   // playtime_forever is in minutes, the same unit as the progress of a game.
-  response?: { game_count?: number; games?: { appid: number; name?: string; playtime_forever?: number }[] };
+  // playtime_2weeks only comes with the games played in the last two weeks. rtime_last_played is in seconds.
+  response?: {
+    game_count?: number;
+    games?: {
+      appid: number;
+      name?: string;
+      playtime_forever?: number;
+      playtime_2weeks?: number;
+      rtime_last_played?: number;
+    }[];
+  };
 };
 
 // Null if the profile hides its games: Steam answers with an empty object instead of an error.
@@ -52,16 +62,28 @@ export function parseOwnedGames(data: OwnedGamesResponse): NewItemInput[] | null
     }));
 }
 
-export async function fetchOwnedGames(
+// Games played in the last two weeks, latest first.
+export function parseRecentAppIds(data: OwnedGamesResponse): string[] {
+  return (data.response?.games ?? [])
+    .filter((game) => game.playtime_2weeks)
+    .sort((a, b) => (b.rtime_last_played ?? 0) - (a.rtime_last_played ?? 0))
+    .map((game) => String(game.appid));
+}
+
+export async function requestOwnedGames(
   steamId: string,
   key: string,
   fetcher: Fetcher = fetchJson,
-): Promise<NewItemInput[] | null> {
+): Promise<OwnedGamesResponse> {
   // Includes free games that were played and games whose store page is limited.
   const url =
     `${API}/IPlayerService/GetOwnedGames/v1/?key=${encodeURIComponent(key)}&steamid=${steamId}` +
     '&include_appinfo=1&include_played_free_games=1&skip_unvetted_apps=0';
-  return parseOwnedGames(await fetcher<OwnedGamesResponse>(url));
+  return fetcher<OwnedGamesResponse>(url);
+}
+
+export async function fetchOwnedGames(steamId: string, key: string): Promise<NewItemInput[] | null> {
+  return parseOwnedGames(await requestOwnedGames(steamId, key));
 }
 
 export type SteamStoreResponse = {
