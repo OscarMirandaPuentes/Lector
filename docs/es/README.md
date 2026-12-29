@@ -45,7 +45,7 @@ El anime y el manga no necesitan clave. Para lo demás, crear las claves gratuit
 17. En Collection, tocar el botón de agrupar junto al número de registros (o mantener presionado uno), elegir un juego de una saga y tocar Next. Revisar los títulos parecidos, cambiar el nombre y guardar. Después usar Edit group para sacar uno, y deshacer el grupo.
 18. En la vista Covers, lo completado o abandonado muestra su calificación en la esquina inferior derecha.
 19. Abrir un juego de Steam, como Monster Hunter: World: Steam está marcado. Marcar PlayStation, volver y abrirlo de nuevo: los dos siguen marcados. Revisar los logos en los temas claro y oscuro. Después usar Settings > Import from Steam: un juego agregado a mano o desde IGDB gana la marca de Steam y no se agrega dos veces.
-20. Abrir un registro y tocar su portada: tomar una foto, y después elegir otra de la galería. Probarlo también en uno sin portada, que muestra un cuadro punteado. Tocar Started y Finished: se abre el calendario, no permite fechas futuras, y su botón Clear borra la fecha. Volver y abrir el registro de nuevo: todo quedó guardado.
+20. Abrir un registro y tocar su portada: un panel en el centro de la pantalla ofrece Take photo y Gallery. Probar las dos, y cerrar el panel tocando fuera y con el botón atrás del teléfono. Probarlo también en uno sin portada, que muestra un cuadro punteado. Tocar Started y Finished: se abre el calendario, no permite fechas futuras, y su botón Clear borra la fecha. Volver y abrir el registro de nuevo: todo quedó guardado.
 
 ## Comandos
 

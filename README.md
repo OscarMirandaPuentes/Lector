@@ -43,7 +43,7 @@ Anime and manga need no key. For the rest, create the free keys and enter them i
 17. In Collection, tap the group button next to the number of items (or hold an item), choose one game of a saga and tap Next. Check the similar titles, change the name and save. Then use Edit group to take one out, and undo the group.
 18. In the Covers view, completed or dropped items show their score in the lower right corner.
 19. Open a Steam game such as Monster Hunter: World: Steam is marked. Mark PlayStation, go back and open it again: both stay marked. Check the logos in the light and dark themes. Then use Settings > Import from Steam: a game that you added by hand or from IGDB gains the Steam mark and is not added twice.
-20. Open an item and tap its cover: take a photo, and then choose another one from the gallery. Try it also on an item without a cover, which shows a dotted box. Tap Started and Finished: the calendar opens, does not allow future dates, and its Clear button empties the date. Go back and open the item again: everything was saved.
+20. Open an item and tap its cover: a panel in the middle of the screen offers Take photo and Gallery. Try both, and close the panel by tapping outside and with the back button of the phone. Try it also on an item without a cover, which shows a dotted box. Tap Started and Finished: the calendar opens, does not allow future dates, and its Clear button empties the date. Go back and open the item again: everything was saved.
 
 ## Commands
 
