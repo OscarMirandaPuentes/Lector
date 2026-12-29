@@ -1,9 +1,10 @@
-import { Tabs } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect } from 'react';
 
 import { Icon } from '@/components/ui/icon';
-import { IconSize } from '@/constants/theme';
+import { IconButton } from '@/components/ui/icon-button';
+import { IconSize, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { refreshStaleItems } from '@/lib/catalog';
 
@@ -32,7 +33,10 @@ export default function TabsLayout() {
         name="index"
         options={{
           title: 'Home',
-          headerTitle: 'In progress',
+          headerRight: () => (
+            <IconButton icon="stats-chart-outline" accessibilityLabel="Stats" onPress={() => router.push('/stats')} />
+          ),
+          headerRightContainerStyle: { paddingRight: Spacing.xs },
           tabBarIcon: ({ color }) => <Icon name="home-outline" color={color} size={IconSize.tab} />,
         }}
       />

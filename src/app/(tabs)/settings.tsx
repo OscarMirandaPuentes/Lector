@@ -1,10 +1,10 @@
 import Constants from 'expo-constants';
 import { File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
@@ -12,9 +12,8 @@ import { ListRow } from '@/components/ui/list-row';
 import { Spacing } from '@/constants/theme';
 import { GOOGLE_BOOKS_API_KEY } from '@/lib/config';
 import { deleteAllLocalCovers, withoutMissingCovers } from '@/lib/covers';
-import { countActiveByType, eraseAllItems, exportAllItems, importItems, type TypeCounts } from '@/lib/db/items';
+import { eraseAllItems, exportAllItems, importItems } from '@/lib/db/items';
 import { buildExport, ExportFormatError, parseExport } from '@/lib/sync/format';
-import { ITEM_TYPES, TYPE_PLURAL_LABEL } from '@/lib/tracking';
 
 type Status = { tone: 'muted' | 'danger'; text: string } | null;
 
@@ -29,15 +28,8 @@ function describeError(message: string, error: unknown): string {
 
 export default function SettingsScreen() {
   const db = useSQLiteContext();
-  const [counts, setCounts] = useState<TypeCounts | null>(null);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status>(null);
-
-  const refreshCount = useCallback(() => {
-    void countActiveByType(db).then(setCounts);
-  }, [db]);
-
-  useFocusEffect(refreshCount);
 
   const exportCollection = async () => {
     setBusy(true);
@@ -86,7 +78,6 @@ export default function SettingsScreen() {
       ];
       if (summary.skipped > 0) parts.push(plural(summary.skipped, 'duplicate skipped', 'duplicates skipped'));
       setStatus({ tone: 'muted', text: `Import finished: ${parts.join(', ')}.` });
-      refreshCount();
     } catch (error) {
       const text = error instanceof ExportFormatError ? error.message : describeError(failure, error);
       setStatus({ tone: 'danger', text });
@@ -100,7 +91,6 @@ export default function SettingsScreen() {
     setStatus(null);
     try {
       await eraseAllItems(db);
-      refreshCount();
       deleteAllLocalCovers();
       setStatus({ tone: 'muted', text: 'All data was deleted.' });
     } catch (error) {
@@ -123,15 +113,6 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <View style={styles.section}>
-        <AppText variant="label" tone="muted" style={styles.sectionTitle}>
-          Collection
-        </AppText>
-        {ITEM_TYPES.map((type) => (
-          <ListRow key={type} label={TYPE_PLURAL_LABEL[type]} detail={counts ? String(counts[type]) : ''} />
-        ))}
-      </View>
-
       <View style={styles.section}>
         <AppText variant="label" tone="muted" style={styles.sectionTitle}>
           Imports
