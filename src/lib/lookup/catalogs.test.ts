@@ -132,7 +132,7 @@ describe('TMDB', () => {
 });
 
 describe('IGDB', () => {
-  it('reads a game and leaves the platform empty if there are several', () => {
+  it('reads a game and marks no platform if there are several brands', () => {
     const game = {
       id: 119133,
       name: 'Elden Ring',
@@ -147,12 +147,19 @@ describe('IGDB', () => {
     expect(parseIgdbGame(game)).toMatchObject({
       title: 'Elden Ring',
       creators: ['FromSoftware'],
+      platforms: [],
       platform: null,
       releaseYear: 2022,
       coverUrl: 'https://images.igdb.com/igdb/image/upload/t_cover_big/co4jni.jpg',
       sourceId: '119133',
     });
-    expect(parseIgdbGame({ ...game, platforms: [{ name: 'Nintendo Switch' }] })?.platform).toBe('Nintendo Switch');
+  });
+
+  it('marks the brand of an exclusive game and keeps the text of a platform without a mark', () => {
+    const read = (platforms: { abbreviation?: string; name?: string }[]) => parseIgdbGame({ id: 1, name: 'Game', platforms });
+    expect(read([{ name: 'Nintendo Switch' }])).toMatchObject({ platforms: ['nintendo'], platform: null });
+    expect(read([{ abbreviation: 'PS4' }, { abbreviation: 'PS5' }])).toMatchObject({ platforms: ['playstation'], platform: null });
+    expect(read([{ abbreviation: 'PC' }])).toMatchObject({ platforms: [], platform: 'PC' });
   });
 
   it('does not let quotes break the query', () => {

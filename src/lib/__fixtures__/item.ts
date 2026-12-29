@@ -11,6 +11,7 @@ export function makeItem(overrides: Partial<Item> = {}): Item {
     subtitle: null,
     creators: [],
     publisher: null,
+    platforms: [],
     platform: null,
     releaseYear: null,
     pageCount: null,

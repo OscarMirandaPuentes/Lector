@@ -44,7 +44,7 @@ export function parseOwnedGames(data: OwnedGamesResponse): NewItemInput[] | null
       type: 'game',
       barcode: null,
       title: (game.name ?? '').trim(),
-      platform: 'PC',
+      platforms: ['steam'],
       progress: game.playtime_forever || null,
       owned: true,
       source: 'steam',

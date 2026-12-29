@@ -15,6 +15,8 @@ export type ItemCondition = 'new' | 'used';
 export type ItemStatus = 'planned' | 'in_progress' | 'completed' | 'paused' | 'dropped';
 // Only used by anime. Anime films are anime items with the "movie" format.
 export type ItemFormat = 'tv' | 'movie' | 'ova' | 'ona' | 'special';
+// Only used by games (see lib/platforms.ts).
+export type GamePlatform = 'steam' | 'playstation' | 'nintendo';
 
 // Item as it is stored, exported and synced.
 // Timestamps are ISO 8601 in UTC. A non-null deletedAt means the item is soft-deleted.
@@ -26,6 +28,8 @@ export type Item = {
   subtitle: string | null;
   creators: string[];
   publisher: string | null;
+  // Games only. Where the user bought it, and a text for the platforms that are not in the list.
+  platforms: GamePlatform[];
   platform: string | null;
   releaseYear: number | null;
   pageCount: number | null;
@@ -82,6 +86,7 @@ export type ItemPatch = Partial<
     | 'releaseYear'
     | 'coverUrl'
     | 'description'
+    | 'platforms'
     | 'platform'
     | 'condition'
     | 'notes'

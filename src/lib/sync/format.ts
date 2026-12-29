@@ -1,14 +1,15 @@
 // Export file format. It is also the future sync format
 // for Google Drive: if it changes, raise EXPORT_SCHEMA_VERSION (CLAUDE.md).
 
+import { cleanPlatforms, convertOldPlatform } from '@/lib/platforms';
 import { isCalendarDate, ITEM_FORMATS, ITEM_STATUSES, ITEM_TYPES } from '@/lib/tracking';
 import type { Item, ItemCondition, ItemSource } from '@/lib/types';
 
 // 1: books only. 2: adds status, format, progress, rating, dates and ownership for every type.
-// 3: adds groups. 4: adds Steam achievements.
-export const EXPORT_SCHEMA_VERSION = 4;
+// 3: adds groups. 4: adds Steam achievements. 5: adds the platforms of a game.
+export const EXPORT_SCHEMA_VERSION = 5;
 // Older files are still accepted: the fields they lack get their default value.
-const SUPPORTED_VERSIONS: unknown[] = [1, 2, 3, EXPORT_SCHEMA_VERSION];
+const SUPPORTED_VERSIONS: unknown[] = [1, 2, 3, 4, EXPORT_SCHEMA_VERSION];
 
 export type ExportFile = {
   app: 'lector';
@@ -67,6 +68,9 @@ function parseItem(value: unknown): Item | null {
   const type = ITEM_TYPES.find((t) => t === v.type);
   const source = ITEM_SOURCES.find((s) => s === v.source) ?? 'manual';
   if (!id || !title || !type || !isDate(v.createdAt) || !isDate(v.updatedAt)) return null;
+  const platform = str(v.platform);
+  const owned = typeof v.owned === 'boolean' ? v.owned : true;
+  const steamAppId = str(v.steamAppId);
 
   return {
     id,
@@ -76,7 +80,9 @@ function parseItem(value: unknown): Item | null {
     subtitle: str(v.subtitle),
     creators: Array.isArray(v.creators) ? v.creators.filter((c): c is string => typeof c === 'string') : [],
     publisher: str(v.publisher),
-    platform: str(v.platform),
+    ...(Array.isArray(v.platforms)
+      ? { platforms: cleanPlatforms(v.platforms), platform }
+      : convertOldPlatform({ type, owned, source, steamAppId, platform })),
     releaseYear: num(v.releaseYear),
     pageCount: num(v.pageCount),
     language: str(v.language),
@@ -93,10 +99,10 @@ function parseItem(value: unknown): Item | null {
     rating: count(v.rating, 100),
     startedAt: isCalendarDate(v.startedAt) ? v.startedAt : null,
     finishedAt: isCalendarDate(v.finishedAt) ? v.finishedAt : null,
-    owned: typeof v.owned === 'boolean' ? v.owned : true,
+    owned,
     groupId: str(v.groupId),
     groupTitle: str(v.groupTitle),
-    steamAppId: str(v.steamAppId),
+    steamAppId,
     achievements: count(v.achievements),
     achievementsTotal: count(v.achievementsTotal),
     createdAt: v.createdAt,

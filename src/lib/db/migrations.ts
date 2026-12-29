@@ -62,6 +62,32 @@ const MIGRATIONS: string[] = [
   ALTER TABLE items ADD COLUMN achievements INTEGER;
   ALTER TABLE items ADD COLUMN achievements_total INTEGER;
   `,
+  // 5: platforms where a game was bought, as a JSON list. The text of the owned games becomes a mark when it is
+  // one of these names, like convertOldPlatform in lib/platforms.ts. updated_at stays: the user changed nothing.
+  `
+  ALTER TABLE items ADD COLUMN platforms TEXT NOT NULL DEFAULT '[]';
+  UPDATE items SET platforms = '["playstation"]', platform = NULL
+    WHERE type = 'game' AND owned = 1 AND upper(trim(platform)) IN (
+    'PLAYSTATION', 'PLAYSTATION 1', 'PLAYSTATION 2', 'PLAYSTATION 3', 'PLAYSTATION 4', 'PLAYSTATION 5',
+    'PLAYSTATION PORTABLE', 'PLAYSTATION VITA', 'PLAYSTATION VR', 'PLAYSTATION VR2', 'PS', 'PS1', 'PS2', 'PS3',
+    'PS4', 'PS5', 'PSP', 'VITA', 'PS VITA', 'PSVR', 'PSVR2'
+    );
+  UPDATE items SET platforms = '["nintendo"]', platform = NULL
+    WHERE type = 'game' AND owned = 1 AND upper(trim(platform)) IN (
+    'NINTENDO', 'NINTENDO SWITCH', 'NINTENDO SWITCH 2', 'NINTENDO 3DS', 'NEW NINTENDO 3DS', 'NINTENDO DS',
+    'NINTENDO DSI', 'NINTENDO GAMECUBE', 'NINTENDO 64', 'NINTENDO ENTERTAINMENT SYSTEM',
+    'SUPER NINTENDO ENTERTAINMENT SYSTEM', 'WII', 'WII U', 'WIIU', 'GAME BOY', 'GAME BOY COLOR',
+    'GAME BOY ADVANCE', 'SWITCH', 'SWITCH 2', '3DS', 'NEW 3DS', 'NDS', 'DS', 'NGC', 'GAMECUBE', 'N64', 'NES',
+    'SNES', 'GB', 'GBC', 'GBA'
+    );
+  UPDATE items SET platforms = '["steam"]', platform = NULL
+    WHERE type = 'game' AND owned = 1 AND upper(trim(platform)) = 'STEAM';
+  UPDATE items SET
+      platforms = CASE platforms WHEN '[]' THEN '["steam"]' ELSE '["steam",' || substr(platforms, 2) END,
+      platform = CASE upper(trim(platform)) WHEN 'PC' THEN NULL ELSE platform END
+    WHERE type = 'game' AND owned = 1 AND (source = 'steam' OR steam_app_id IS NOT NULL)
+      AND platforms <> '["steam"]';
+  `,
 ];
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {

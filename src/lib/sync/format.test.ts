@@ -34,11 +34,12 @@ const item = makeItem({
   achievements: 12,
   achievementsTotal: 50,
 });
+const game = makeItem({ type: 'game', title: 'Monster Hunter: World', source: 'igdb', sourceId: '36926' });
 
 describe('buildExport / parseExport', () => {
   it('round trip without data loss', () => {
     const file = buildExport([item], new Date('2026-12-09T16:00:00.000Z'));
-    expect(file).toMatchObject({ app: 'lector', schemaVersion: 4, exportedAt: '2026-12-09T16:00:00.000Z' });
+    expect(file).toMatchObject({ app: 'lector', schemaVersion: 5, exportedAt: '2026-12-09T16:00:00.000Z' });
     expect(parseExport(JSON.stringify(file))).toEqual([item]);
   });
 
@@ -55,6 +56,18 @@ describe('buildExport / parseExport', () => {
   it('rejects items without required fields', () => {
     const file = buildExport([{ ...item, title: '' }]);
     expect(() => parseExport(JSON.stringify(file))).toThrow('incomplete or damaged items');
+  });
+
+  it('keeps the platforms of a game and drops the unknown ones', () => {
+    const owned = { ...game, platforms: ['steam', 'playstation'], platform: 'PC' };
+    const file = { ...buildExport([]), items: [{ ...owned, platforms: ['playstation', 'other', 'steam'] }] };
+    expect(parseExport(JSON.stringify(file))).toEqual([owned]);
+  });
+
+  it('accepts version 4 files, which have the platform as a text', () => {
+    const { platforms, ...v4Game } = { ...game, platform: 'PS4', steamAppId: '582010' };
+    const file = { ...buildExport([]), schemaVersion: 4, items: [v4Game] };
+    expect(parseExport(JSON.stringify(file))).toEqual([{ ...v4Game, platform: null, platforms: ['steam', 'playstation'] }]);
   });
 
   it('accepts version 1 files and fills in the new fields', () => {

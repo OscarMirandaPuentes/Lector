@@ -26,7 +26,7 @@ function games(count: number): string {
 function summaryOf(plan: ImportPlan): string {
   return [
     `${games(plan.add.length)} to add.`,
-    `${games(plan.update.length)} to update with hours, achievements or a missing cover.`,
+    `${games(plan.update.length)} to update with hours, achievements, the Steam mark or a missing cover.`,
     `${games(plan.unchanged)} already up to date.`,
     plan.deleted > 0 ? `${games(plan.deleted)} that you deleted will not be added again.` : null,
   ]

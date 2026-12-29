@@ -7,13 +7,13 @@ const entry = (overrides: Partial<NewItemInput> = {}): NewItemInput => ({
   type: 'game',
   barcode: null,
   title: 'Dark Souls III',
-  platform: 'PC',
+  platforms: ['steam'],
   source: 'steam',
   sourceId: '374320',
   progress: 100,
   ...overrides,
 });
-const steamItem = makeItem({ type: 'game', title: 'DARK SOULS III', source: 'steam', sourceId: '374320', platform: 'PC' });
+const steamItem = makeItem({ type: 'game', title: 'DARK SOULS III', source: 'steam', sourceId: '374320', platforms: ['steam'] });
 
 describe('planImport', () => {
   it('adds new entries and updates only the playtime of known ones', () => {
@@ -33,14 +33,18 @@ describe('planImport', () => {
     expect(planImport([known], [entry({ coverUrl: 'y' })]).update).toEqual([{ item: known, patch: { coverUrl: 'y' } }]);
   });
 
-  it('matches the same title from another source, unless the platform is different', () => {
-    const manual = makeItem({ type: 'game', title: 'Dark Souls\u2122 III' });
-    expect(planImport([manual], [entry()]).update).toHaveLength(1);
-    expect(planImport([{ ...manual, platform: 'PS4' }], [entry()]).add).toHaveLength(1);
+  it('adds the Steam mark to the same title from another source, instead of a second item', () => {
+    const manual = makeItem({ type: 'game', title: 'Dark Souls\u2122 III', progress: 200, platforms: ['playstation'] });
+    const plan = planImport([manual], [entry()]);
+    expect(plan.add).toEqual([]);
+    expect(plan.update).toEqual([{ item: manual, patch: { steamAppId: '374320', platforms: ['steam', 'playstation'] } }]);
+
+    const notOwned = { ...manual, platforms: [], owned: false };
+    expect(planImport([notOwned], [entry()]).update[0].patch).toMatchObject({ platforms: ['steam'], owned: true });
   });
 
   it('keeps two games of the same store with the same title apart', () => {
-    const old = makeItem({ type: 'game', title: 'FINAL FANTASY VII', source: 'steam', sourceId: '39140', platform: 'PC' });
+    const old = makeItem({ type: 'game', title: 'FINAL FANTASY VII', source: 'steam', sourceId: '39140', platforms: ['steam'] });
     expect(planImport([old], [entry({ title: 'FINAL FANTASY VII', sourceId: '3837340' })]).add).toHaveLength(1);
   });
 
@@ -53,7 +57,7 @@ describe('planImport', () => {
   });
 
   it('remembers the Steam app of a game from another source, even if its title changes later', () => {
-    const manual = makeItem({ type: 'game', title: 'Dark Souls III', progress: 100 });
+    const manual = makeItem({ type: 'game', title: 'Dark Souls III', progress: 100, platforms: ['steam'] });
     expect(planImport([manual], [entry()]).update).toEqual([{ item: manual, patch: { steamAppId: '374320' } }]);
     const renamed = { ...manual, title: 'DS3', steamAppId: '374320' };
     expect(planImport([renamed], [entry()])).toMatchObject({ add: [], update: [], unchanged: 1 });

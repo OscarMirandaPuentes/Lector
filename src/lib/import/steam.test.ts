@@ -35,7 +35,7 @@ describe('parseOwnedGames', () => {
       response: { game_count: 2, games: [{ appid: 620, name: 'Portal 2', playtime_forever: 1590 }, { appid: 70, name: 'Half-Life', playtime_forever: 0 }] },
     });
     expect(games).toMatchObject([
-      { title: 'Portal 2', sourceId: '620', progress: 1590, platform: 'PC', source: 'steam' },
+      { title: 'Portal 2', sourceId: '620', progress: 1590, platforms: ['steam'], source: 'steam' },
       { title: 'Half-Life', progress: null },
     ]);
   });

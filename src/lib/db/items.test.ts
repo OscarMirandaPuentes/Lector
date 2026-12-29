@@ -2,6 +2,7 @@
 
 import { openMigrated } from '@/lib/__fixtures__/database';
 import { makeItem } from '@/lib/__fixtures__/item';
+import { convertOldPlatform, PLATFORM_NAMES } from '@/lib/platforms';
 
 import {
   countActiveByType,
@@ -29,7 +30,7 @@ describe('migrations', () => {
     await db.execAsync('DROP INDEX ux_items_active_source');
     for (const column of [
       'status', 'format', 'progress', 'progress_total', 'rating', 'started_at', 'finished_at', 'owned', 'fetched_at',
-      'group_id', 'group_title', 'steam_app_id', 'achievements', 'achievements_total',
+      'group_id', 'group_title', 'steam_app_id', 'achievements', 'achievements_total', 'platforms',
     ]) {
       await db.execAsync(`ALTER TABLE items DROP COLUMN ${column}`);
     }
@@ -39,6 +40,34 @@ describe('migrations', () => {
 
     await migrateDbIfNeeded(db);
     expect(await getItemById(db, 'old')).toEqual(makeItem({ id: 'old', barcode: '9780307474728', title: 'Dune' }));
+  });
+
+  it('turns the platform text of a version 4 database into marks, like the import of an old file', async () => {
+    const texts = [null, 'PC', ' ps4 ', 'Xbox', 'PS5, PC', ...Object.values(PLATFORM_NAMES).flat()];
+    const origins = [
+      { source: 'steam', steamAppId: null },
+      { source: 'igdb', steamAppId: '620' },
+      { source: 'manual', steamAppId: null },
+    ] as const;
+    const games = texts.flatMap((platform) =>
+      origins.flatMap((origin) => [true, false].map((owned) => ({ ...origin, owned, platform, type: 'game' as const }))),
+    );
+    const old = [...games, { ...origins[2], owned: true, platform: 'PS4', type: 'book' as const }].map((fields, index) =>
+      makeItem({ ...fields, id: String(index) }),
+    );
+
+    const db = await openMigrated();
+    await db.execAsync('ALTER TABLE items DROP COLUMN platforms; PRAGMA user_version = 4;');
+    for (const item of old) {
+      await db.runAsync(
+        `INSERT INTO items (id, type, title, source, platform, steam_app_id, owned, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [item.id, item.type, item.title, item.source, item.platform, item.steamAppId, item.owned ? 1 : 0, item.createdAt, item.updatedAt],
+      );
+    }
+
+    await migrateDbIfNeeded(db);
+    for (const item of old) expect(await getItemById(db, item.id)).toEqual({ ...item, ...convertOldPlatform(item) });
   });
 });
 
@@ -64,11 +93,13 @@ describe('items', () => {
       steamAppId: '620',
       achievements: 12,
       achievementsTotal: 50,
+      platforms: ['steam', 'playstation'],
+      platform: 'Xbox',
     });
     expect(await getItemById(db, saved.id)).toEqual(saved);
 
-    await updateItem(db, saved.id, { status: 'completed', progress: 13, owned: true, achievements: 13 });
-    expect(await getItemById(db, saved.id)).toMatchObject({ status: 'completed', progress: 13, owned: true, rating: 100, achievements: 13, achievementsTotal: 50 });
+    await updateItem(db, saved.id, { status: 'completed', progress: 13, owned: true, achievements: 13, platforms: ['nintendo'] });
+    expect(await getItemById(db, saved.id)).toMatchObject({ status: 'completed', progress: 13, owned: true, rating: 100, achievements: 13, achievementsTotal: 50, platforms: ['nintendo'], platform: 'Xbox' });
   });
 
   it('filters by type, status and text', async () => {

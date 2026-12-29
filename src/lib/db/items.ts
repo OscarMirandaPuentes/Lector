@@ -4,6 +4,7 @@ import { randomUUID } from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import type { ImportPlan } from '@/lib/import/plan';
+import { cleanPlatforms } from '@/lib/platforms';
 import { planMerge } from '@/lib/sync/merge';
 import { buildSearchText, foldText, titleKey } from '@/lib/text';
 import { ITEM_TYPES } from '@/lib/tracking';
@@ -26,6 +27,7 @@ type ItemRow = {
   subtitle: string | null;
   creators: string;
   publisher: string | null;
+  platforms: string;
   platform: string | null;
   release_year: number | null;
   page_count: number | null;
@@ -55,15 +57,15 @@ type ItemRow = {
 };
 
 const COLUMNS =
-  'id, type, barcode, title, subtitle, creators, publisher, platform, release_year, page_count, language, ' +
-  'description, cover_url, source, source_id, condition, notes, status, format, progress, progress_total, rating, ' +
+  'id, type, barcode, title, subtitle, creators, publisher, platforms, platform, release_year, page_count, ' +
+  'language, description, cover_url, source, source_id, condition, notes, status, format, progress, progress_total, rating, ' +
   'started_at, finished_at, owned, group_id, group_title, steam_app_id, achievements, achievements_total, ' +
   'created_at, updated_at, deleted_at';
 
-function parseCreators(value: string): string[] {
+function parseTextList(value: string): string[] {
   try {
     const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed.filter((c): c is string => typeof c === 'string') : [];
+    return Array.isArray(parsed) ? parsed.filter((entry): entry is string => typeof entry === 'string') : [];
   } catch {
     return [];
   }
@@ -76,8 +78,9 @@ function fromRow(row: ItemRow): Item {
     barcode: row.barcode,
     title: row.title,
     subtitle: row.subtitle,
-    creators: parseCreators(row.creators),
+    creators: parseTextList(row.creators),
     publisher: row.publisher,
+    platforms: cleanPlatforms(parseTextList(row.platforms)),
     platform: row.platform,
     releaseYear: row.release_year,
     pageCount: row.page_count,
@@ -121,6 +124,7 @@ function insertParams(item: Item, rawJson: string | null, fetchedAt: string | nu
     item.subtitle,
     JSON.stringify(item.creators),
     item.publisher,
+    JSON.stringify(item.platforms),
     item.platform,
     item.releaseYear,
     item.pageCount,
@@ -171,8 +175,8 @@ async function insertRow(
 // Replaces every syncable field; keeps raw_json.
 async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
   await db.runAsync(
-    `UPDATE items SET type = ?, barcode = ?, title = ?, subtitle = ?, creators = ?, publisher = ?, platform = ?,
-       release_year = ?, page_count = ?, language = ?, description = ?, cover_url = ?, source = ?, source_id = ?,
+    `UPDATE items SET type = ?, barcode = ?, title = ?, subtitle = ?, creators = ?, publisher = ?, platforms = ?,
+       platform = ?, release_year = ?, page_count = ?, language = ?, description = ?, cover_url = ?, source = ?, source_id = ?,
        condition = ?, notes = ?, status = ?, format = ?, progress = ?, progress_total = ?, rating = ?,
        started_at = ?, finished_at = ?, owned = ?, group_id = ?, group_title = ?, steam_app_id = ?, achievements = ?,
        achievements_total = ?, created_at = ?, updated_at = ?, deleted_at = ?, search_text = ?
@@ -184,6 +188,7 @@ async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
       item.subtitle,
       JSON.stringify(item.creators),
       item.publisher,
+      JSON.stringify(item.platforms),
       item.platform,
       item.releaseYear,
       item.pageCount,
@@ -360,6 +365,7 @@ export async function insertItem(db: SQLiteDatabase, input: NewItemInput): Promi
     subtitle: input.subtitle ?? null,
     creators: input.creators ?? [],
     publisher: input.publisher ?? null,
+    platforms: input.platforms ?? [],
     platform: input.platform ?? null,
     releaseYear: input.releaseYear ?? null,
     pageCount: input.pageCount ?? null,
