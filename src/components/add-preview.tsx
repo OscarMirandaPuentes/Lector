@@ -1,0 +1,146 @@
+import { useSQLiteContext } from 'expo-sqlite';
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+
+import { Spacing } from '@/constants/theme';
+import { completeEntry, findKnown, type AddChoices, type KnownItem } from '@/lib/catalog';
+import { toggled } from '@/lib/platforms';
+import { FORMAT_LABEL, formatTotal, STATUS_CHOICES, TYPE_LABEL } from '@/lib/tracking';
+import type { ItemStatus, NewItemInput } from '@/lib/types';
+
+import { ItemCover } from './item-cover';
+import { PlatformPicker } from './platform-picker';
+import { AppText } from './ui/app-text';
+import { Banner } from './ui/banner';
+import { Dialog } from './ui/dialog';
+import { Select } from './ui/select';
+import { TextButton } from './ui/text-button';
+
+const COVER_WIDTH = 96;
+// Part of the screen for what scrolls, so the choices and the button are always visible.
+const SCROLL_PART = 0.4;
+
+type AddPreviewProps = {
+  entry: NewItemInput;
+  onClose: () => void;
+  onOpen: (id: string) => void;
+  onAdd: (entry: NewItemInput, choices: AddChoices) => Promise<void>;
+};
+
+// What a search result is, before it is saved: the user checks it, chooses the status and adds it.
+export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
+  const db = useSQLiteContext();
+  const window = useWindowDimensions();
+  // Asked only once: the data of the search is shown meanwhile, and adding waits for the answer.
+  const [request] = useState(() => completeEntry(entry));
+  const [details, setDetails] = useState(entry);
+  // Undefined until the collection has been checked.
+  const [known, setKnown] = useState<KnownItem | null | undefined>(undefined);
+  const [status, setStatus] = useState<ItemStatus | null>(null);
+  const [platforms, setPlatforms] = useState(entry.platforms ?? []);
+  const [adding, setAdding] = useState(false);
+  const isOpen = useRef(true);
+
+  useEffect(() => {
+    isOpen.current = true;
+    void request.then((complete) => {
+      if (isOpen.current) setDetails(complete);
+    });
+    findKnown(db, entry)
+      .catch(() => null)
+      .then((found) => {
+        if (isOpen.current) setKnown(found);
+      });
+    return () => {
+      isOpen.current = false;
+    };
+  }, [db, entry, request]);
+
+  const add = async () => {
+    setAdding(true);
+    const complete = await request;
+    // Closing the panel while it waits cancels it.
+    if (isOpen.current) await onAdd(complete, { status, platforms });
+  };
+
+  const facts = [TYPE_LABEL[details.type], details.format && FORMAT_LABEL[details.format], details.releaseYear]
+    .filter(Boolean)
+    .join(' · ');
+  const total = formatTotal(details);
+
+  return (
+    <Dialog title={details.title} onClose={onClose}>
+      <ScrollView style={{ maxHeight: window.height * SCROLL_PART }} contentContainerStyle={styles.content}>
+        <View style={styles.summary}>
+          <ItemCover uri={details.coverUrl ?? null} width={COVER_WIDTH} />
+          <View style={styles.facts}>
+            {details.subtitle && <AppText>{details.subtitle}</AppText>}
+            <AppText variant="small" tone="muted">
+              {facts}
+            </AppText>
+            {details.creators && details.creators.length > 0 && (
+              <AppText variant="small" tone="muted">
+                {details.creators.join(', ')}
+              </AppText>
+            )}
+            {total && (
+              <AppText variant="small" tone="muted">
+                {total}
+              </AppText>
+            )}
+          </View>
+        </View>
+        {known && (
+          <Banner
+            title={known.kind === 'same' ? 'Already in your collection' : 'You may already have this'}
+            message={known.item.title}
+            icon={known.kind === 'same' ? 'checkmark-circle-outline' : 'help-circle-outline'}
+            iconTone={known.kind === 'same' ? 'accent' : 'muted'}
+            actions={[{ label: 'View', onPress: () => onOpen(known.item.id) }]}
+          />
+        )}
+        {details.description && (
+          <AppText variant="small" tone="muted">
+            {details.description}
+          </AppText>
+        )}
+      </ScrollView>
+      {known?.kind !== 'same' && (
+        <View style={styles.choices}>
+          <Select label="Status" options={STATUS_CHOICES} value={status} onChange={setStatus} />
+          {entry.type === 'game' && (
+            <PlatformPicker
+              value={platforms}
+              onToggle={(platform) => setPlatforms((current) => toggled(current, platform))}
+            />
+          )}
+          <TextButton
+            variant="primary"
+            label={known ? 'Add anyway' : 'Add'}
+            disabled={known === undefined}
+            loading={adding}
+            onPress={() => void add()}
+          />
+        </View>
+      )}
+    </Dialog>
+  );
+}
+
+const styles = StyleSheet.create({
+  content: {
+    gap: Spacing.md,
+  },
+  summary: {
+    flexDirection: 'row',
+    gap: Spacing.md,
+  },
+  facts: {
+    flex: 1,
+    gap: Spacing.xs,
+  },
+  choices: {
+    gap: Spacing.md,
+    paddingTop: Spacing.sm,
+  },
+});

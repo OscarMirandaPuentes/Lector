@@ -2,10 +2,10 @@ import type { HttpOptions } from '@/lib/http';
 
 import anime from './__fixtures__/anilist-anime.json';
 import manga from './__fixtures__/anilist-manga.json';
-import { fetchAnimeLinks, searchAniList } from './anilist';
+import { fetchAnimeLinks, searchAniList, searchAniListAll } from './anilist';
 import { htmlToText } from './common';
 import { igdbQuery, isTokenFresh, parseIgdbGame, requestIgdbToken } from './igdb';
-import { fetchTmdbDetails, searchTmdb } from './tmdb';
+import { fetchTmdbDetails, searchTmdb, searchTmdbAll } from './tmdb';
 
 // The anilist-* files are real responses. TMDB and IGDB need a key, so their samples follow
 // the documented format.
@@ -73,7 +73,15 @@ describe('AniList', () => {
     });
   });
 
+  it('reads anime and manga from one request', async () => {
+    const { fetcher, calls } = fakeFetcher({ data: { anime: anime.data.Page, manga: manga.data.Page } });
+    const entries = await searchAniListAll('x', fetcher);
+    expect(calls).toHaveLength(1);
+    expect(entries.map((entry) => entry.type)).toEqual([...Array(3).fill('anime'), ...Array(3).fill('manga')]);
+  });
+
   it('returns an empty list if there is no data', async () => {
+    expect(await searchAniListAll('x', fakeFetcher({ data: null }).fetcher)).toEqual([]);
     expect(await searchAniList('anime', 'x', fakeFetcher({ data: null }).fetcher)).toEqual([]);
   });
 });
@@ -114,6 +122,21 @@ describe('TMDB', () => {
     await searchTmdb('series', 'dark', key, fetcher);
     expect(calls[0].url).toBe(`https://api.themoviedb.org/3/search/tv?query=dark&api_key=${key}`);
     expect(calls[0].options?.headers).toBeUndefined();
+  });
+
+  it('reads movies and series from one request, without people, and marks the Japanese animation', async () => {
+    const { fetcher, calls } = fakeFetcher({
+      results: [
+        { id: 1, media_type: 'movie', title: 'Your Name.', original_language: 'ja', genre_ids: [16, 18] },
+        { id: 1, media_type: 'tv', name: 'Alice in Borderland', original_language: 'ja', genre_ids: [18] },
+        { id: 3, media_type: 'person', name: 'Makoto Shinkai' },
+      ],
+    });
+    expect(await searchTmdbAll('x', token, fetcher)).toMatchObject([
+      { entry: { type: 'movie', title: 'Your Name.' }, isAnime: true },
+      { entry: { type: 'series', title: 'Alice in Borderland' }, isAnime: false },
+    ]);
+    expect(calls[0].url).toBe('https://api.themoviedb.org/3/search/multi?query=x');
   });
 
   it('completes a series with its creators and episodes, and a movie with its director', async () => {

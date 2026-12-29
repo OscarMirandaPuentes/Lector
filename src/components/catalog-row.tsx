@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { STEAM_FAMILY } from '@/lib/platforms';
-import { FORMAT_LABEL, PROGRESS_UNIT, progressToText } from '@/lib/tracking';
+import { FORMAT_LABEL, formatTotal, progressToText } from '@/lib/tracking';
 import type { NewItemInput } from '@/lib/types';
 
 import { ItemCover } from './item-cover';
@@ -12,23 +12,27 @@ import { ITEM_ROW_HEIGHT } from './item-row';
 import { AppText } from './ui/app-text';
 import { Icon } from './ui/icon';
 
+const ACTION_ICON = { Add: 'add-outline', Choose: 'chevron-forward-outline' } as const;
+
 type CatalogRowProps = {
   entry: NewItemInput;
   // Without it, the row only shows the entry (review of an import).
   onAdd?: (entry: NewItemInput) => void;
   // "Choose" is used when the entry is linked to an item that already exists.
   action?: 'Add' | 'Choose';
+  // Already in the collection: tapping it opens its details.
+  isSaved?: boolean;
 };
 
-// Search result. Same height as the collection rows; tapping it adds the entry.
-export const CatalogRow = memo(function CatalogRow({ entry, onAdd, action = 'Add' }: CatalogRowProps) {
+// Search result. Same height as the collection rows.
+export const CatalogRow = memo(function CatalogRow({ entry, onAdd, action = 'Add', isSaved = false }: CatalogRowProps) {
   const { colors } = useTheme();
   const details = [
     entry.platform === STEAM_FAMILY ? STEAM_FAMILY : null,
     entry.releaseYear?.toString(),
     entry.format && FORMAT_LABEL[entry.format],
     entry.type === 'game' && entry.progress ? `${progressToText('game', entry.progress)} h` : null,
-    entry.progressTotal ? `${entry.progressTotal} ${PROGRESS_UNIT[entry.type]}` : null,
+    formatTotal(entry),
     entry.creators?.join(', '),
   ]
     .filter(Boolean)
@@ -37,11 +41,11 @@ export const CatalogRow = memo(function CatalogRow({ entry, onAdd, action = 'Add
   return (
     <Pressable
       accessibilityRole={onAdd ? 'button' : undefined}
-      accessibilityLabel={onAdd ? `${action} ${entry.title}` : undefined}
+      accessibilityLabel={onAdd ? (isSaved ? `${entry.title}, in your collection` : `${action} ${entry.title}`) : undefined}
       disabled={!onAdd}
       onPress={() => onAdd?.(entry)}
       style={({ pressed }) => [styles.row, { borderBottomColor: colors.border }, pressed && styles.pressed]}>
-      <ItemCover uri={entry.coverUrl ?? null} width={48} recyclingKey={`${entry.source}-${entry.sourceId}`} />
+      <ItemCover uri={entry.coverUrl ?? null} width={48} recyclingKey={`${entry.type}-${entry.source}-${entry.sourceId}`} />
       <View style={styles.texts}>
         <AppText numberOfLines={entry.subtitle ? 1 : 2} style={styles.title}>
           {entry.title}
@@ -57,7 +61,7 @@ export const CatalogRow = memo(function CatalogRow({ entry, onAdd, action = 'Add
           </AppText>
         ) : null}
       </View>
-      {onAdd && <Icon name={action === 'Add' ? 'add-outline' : 'chevron-forward-outline'} color={colors.accent} />}
+      {onAdd && <Icon name={isSaved ? 'checkmark-circle-outline' : ACTION_ICON[action]} color={colors.accent} />}
     </Pressable>
   );
 });

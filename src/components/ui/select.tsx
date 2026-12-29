@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { use, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Keyboard, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -6,6 +6,7 @@ import { Radius, Spacing, TouchSize } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { AppText } from './app-text';
+import { InDialog } from './dialog';
 import { Icon } from './icon';
 
 export type Choice<T> = {
@@ -117,6 +118,7 @@ function SelectMenu<T extends string | number | null>({ anchor, options, value, 
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const window = useWindowDimensions();
+  const inDialog = use(InDialog);
 
   const fieldBottom = anchor.y + anchor.height;
   const roomBelow = window.height - insets.bottom - fieldBottom - Spacing.xs - Spacing.sm;
@@ -128,8 +130,14 @@ function SelectMenu<T extends string | number | null>({ anchor, options, value, 
   const left = Math.max(Spacing.sm, Math.min(anchor.x, window.width - width - Spacing.sm));
 
   return (
-    // The translucent props are left out on purpose: without them the modal uses the same origin as measureInWindow.
-    <Modal transparent visible animationType="none" onRequestClose={onClose}>
+    // Translucent only over a dialog, which is too: the menu needs the same origin as the measure of its field.
+    <Modal
+      transparent
+      visible
+      animationType="none"
+      statusBarTranslucent={inDialog}
+      navigationBarTranslucent={inDialog}
+      onRequestClose={onClose}>
       <Pressable accessibilityLabel="Close menu" onPress={onClose} style={StyleSheet.absoluteFill} />
       <View
         accessibilityRole="menu"

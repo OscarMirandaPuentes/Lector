@@ -7,11 +7,12 @@ import { ListRow } from '@/components/ui/list-row';
 import { SavedField } from '@/components/ui/saved-field';
 import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
-import { CATALOG_NAME, searchCatalog, type CatalogFailure, type CatalogType } from '@/lib/catalog';
+import { CATALOG_NAME, searchCatalog, type CatalogFailure } from '@/lib/catalog';
 import { getCredentials, saveCredential, type CredentialName, type Credentials } from '@/lib/credentials';
 import { parseKeysFile } from '@/lib/keys-file';
+import type { ItemType } from '@/lib/types';
 
-const TESTED_TYPES: CatalogType[] = ['movie', 'game', 'anime'];
+const TESTED_TYPES: ItemType[] = ['movie', 'game', 'anime'];
 
 const FAILURE_LABEL: Record<CatalogFailure, string> = {
   missing_key: 'No key',
@@ -28,7 +29,7 @@ export default function KeysScreen() {
   const [version, setVersion] = useState(0);
   const [fileStatus, setFileStatus] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
-  const [results, setResults] = useState<Partial<Record<CatalogType, string>>>({});
+  const [results, setResults] = useState<Partial<Record<ItemType, string>>>({});
 
   useEffect(() => {
     getCredentials()

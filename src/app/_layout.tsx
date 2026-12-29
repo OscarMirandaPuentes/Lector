@@ -37,6 +37,8 @@ export default function RootLayout() {
           <Stack.Screen name="item/[id]" options={{ title: 'Details', headerShown: false }} />
           <Stack.Screen name="group/[id]" options={{ title: 'Group' }} />
           <Stack.Screen name="achievements/[id]" options={{ title: 'Achievements' }} />
+          <Stack.Screen name="stats" options={{ title: 'Stats' }} />
+          <Stack.Screen name="scan" options={{ title: 'Scan books' }} />
           <Stack.Screen name="item/new" options={{ title: 'Add' }} />
           <Stack.Screen name="keys" options={{ title: 'Service keys' }} />
           <Stack.Screen name="import-steam" options={{ title: 'Import from Steam' }} />

@@ -21,7 +21,9 @@ type AniListMedia = {
   studios?: { nodes?: { name?: string }[] };
   staff?: { edges?: { role?: string; node?: { name?: { full?: string } } }[] };
 };
-export type AniListResponse = { data?: { Page?: { media?: AniListMedia[] } } | null };
+type AniListPage = { media?: AniListMedia[] };
+export type AniListResponse = { data?: { Page?: AniListPage } | null };
+export type AniListAllResponse = { data?: { anime?: AniListPage; manga?: AniListPage } | null };
 
 const FORMATS: Record<string, ItemFormat> = {
   TV: 'tv',
@@ -32,22 +34,29 @@ const FORMATS: Record<string, ItemFormat> = {
   SPECIAL: 'special',
 };
 
-const QUERY = `query ($search: String, $type: MediaType) {
-  Page(perPage: 20) {
-    media(search: $search, type: $type, sort: SEARCH_MATCH, isAdult: false) {
-      id
-      title { romaji english }
-      format
-      episodes
-      chapters
-      startDate { year }
-      description(asHtml: false)
-      coverImage { large }
-      studios(isMain: true) { nodes { name } }
-      staff(perPage: 6) { edges { role node { name { full } } } }
-    }
-  }
+const ENTRY = `fragment entry on Media {
+  id
+  title { romaji english }
+  format
+  episodes
+  chapters
+  startDate { year }
+  description(asHtml: false)
+  coverImage { large }
+  studios(isMain: true) { nodes { name } }
+  staff(perPage: 6) { edges { role node { name { full } } } }
 }`;
+
+const QUERY = `query ($search: String, $type: MediaType) {
+  Page(perPage: 20) { media(search: $search, type: $type, sort: SEARCH_MATCH, isAdult: false) { ...entry } }
+}
+${ENTRY}`;
+
+const ALL_QUERY = `query ($search: String) {
+  anime: Page(perPage: 20) { media(search: $search, type: ANIME, sort: SEARCH_MATCH, isAdult: false) { ...entry } }
+  manga: Page(perPage: 20) { media(search: $search, type: MANGA, sort: SEARCH_MATCH, isAdult: false) { ...entry } }
+}
+${ENTRY}`;
 
 // Uses the romanized title, the same one as MyAnimeList, and keeps the English one as the subtitle.
 export function parseAniListMedia(type: AniListType, media: AniListMedia): NewItemInput | null {
@@ -75,6 +84,12 @@ export function parseAniListMedia(type: AniListType, media: AniListMedia): NewIt
   };
 }
 
+function parsePage(type: AniListType, page?: AniListPage): NewItemInput[] {
+  return (page?.media ?? [])
+    .map((media) => parseAniListMedia(type, media))
+    .filter((item): item is NewItemInput => item !== null);
+}
+
 export async function searchAniList(
   type: AniListType,
   search: string,
@@ -85,9 +100,17 @@ export async function searchAniList(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ query: QUERY, variables: { search, type: type.toUpperCase() } }),
   });
-  return (response.data?.Page?.media ?? [])
-    .map((media) => parseAniListMedia(type, media))
-    .filter((item): item is NewItemInput => item !== null);
+  return parsePage(type, response.data?.Page);
+}
+
+// Anime and manga in one request. AniList counts it as two.
+export async function searchAniListAll(search: string, fetcher: Fetcher = fetchJson): Promise<NewItemInput[]> {
+  const response = await fetcher<AniListAllResponse>('https://graphql.anilist.co', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: ALL_QUERY, variables: { search } }),
+  });
+  return [...parsePage('anime', response.data?.anime), ...parsePage('manga', response.data?.manga)];
 }
 
 export type AnimeLinks = { id: string; title: string; prequelId: string | null };

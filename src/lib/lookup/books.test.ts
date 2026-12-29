@@ -11,6 +11,7 @@ import {
   parseGoogleBooks,
   parseOpenLibrary,
   type OpenLibraryResponse,
+  searchBooks,
 } from './books';
 import { parseYear } from './common';
 
@@ -152,5 +153,65 @@ describe('bookToNewItem', () => {
       source: 'google_books',
     });
     expect(JSON.parse(item.rawJson ?? 'null')).toMatchObject({ id: 'sampleVolume02' });
+  });
+});
+
+describe('searchBooks', () => {
+  // Fields of a real response of openlibrary.org/search.json.
+  const works = {
+    docs: [
+      { key: '/works/OL893414W', title: 'Dune', author_name: ['Frank Herbert'], first_publish_year: 1965, cover_i: 11481354, number_of_pages_median: 605 },
+      { key: '/works/OL1W' },
+    ],
+  };
+  const volumes = {
+    items: [
+      { id: 'a', volumeInfo: { title: 'Dune', industryIdentifiers: [{ type: 'ISBN_10', identifier: '0441013597' }, { type: 'ISBN_13', identifier: '9780441013593' }] } },
+      { id: 'b', volumeInfo: { title: 'Dune (old edition)' } },
+    ],
+  };
+  const answerWith = (google: unknown) => {
+    const urls: string[] = [];
+    const fetcher = async <T,>(url: string): Promise<T> => {
+      urls.push(url);
+      const response = url.includes('googleapis') ? google : works;
+      if (response instanceof Error) throw response;
+      return response as T;
+    };
+    return { urls, fetcher };
+  };
+
+  it('without a key, asks Open Library', async () => {
+    const { urls, fetcher } = answerWith(volumes);
+    expect(await searchBooks('dune & co', { fetcher })).toEqual([
+      expect.objectContaining({
+        type: 'book',
+        barcode: null,
+        title: 'Dune',
+        creators: ['Frank Herbert'],
+        releaseYear: 1965,
+        pageCount: 605,
+        coverUrl: 'https://covers.openlibrary.org/b/id/11481354-L.jpg',
+        source: 'open_library',
+        sourceId: 'OL893414W',
+      }),
+    ]);
+    expect(urls).toEqual([expect.stringContaining('openlibrary.org/search.json?q=dune%20%26%20co&')]);
+  });
+
+  it('with a key, asks Google Books and keeps the ISBN', async () => {
+    const { urls, fetcher } = answerWith(volumes);
+    const [first, second] = await searchBooks('dune', { apiKey: 'k', fetcher });
+    expect(first).toMatchObject({ barcode: '9780441013593', source: 'google_books', coverUrl: expect.stringContaining('9780441013593') });
+    expect(second).toMatchObject({ barcode: null, coverUrl: null });
+    expect(urls).toHaveLength(1);
+  });
+
+  it('asks Open Library if Google rejects the key, but not without a connection', async () => {
+    const rejected = answerWith(new HttpError('server', 'quota', 429));
+    expect(await searchBooks('dune', { apiKey: 'k', fetcher: rejected.fetcher })).toHaveLength(1);
+    const offline = answerWith(new HttpError('network', 'offline'));
+    await expect(searchBooks('dune', { apiKey: 'k', fetcher: offline.fetcher })).rejects.toThrow('offline');
+    expect(offline.urls).toHaveLength(1);
   });
 });

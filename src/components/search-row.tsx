@@ -11,8 +11,8 @@ type SearchRowProps = Omit<ComponentProps<typeof TextField>, 'label' | 'error' |
   onSubmit: () => void;
 };
 
-// Search field with its button. Every category of the Add tab uses it in the same place.
-export function SearchRow({ placeholder, onSubmit, ...rest }: SearchRowProps) {
+// Search field with its button. The children are more buttons for the end of the row.
+export function SearchRow({ placeholder, onSubmit, children, ...rest }: SearchRowProps) {
   return (
     <View style={styles.row}>
       <View style={styles.field}>
@@ -25,6 +25,7 @@ export function SearchRow({ placeholder, onSubmit, ...rest }: SearchRowProps) {
         />
       </View>
       <IconButton icon="search-outline" accessibilityLabel={placeholder} onPress={onSubmit} />
+      {children}
     </View>
   );
 }

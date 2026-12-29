@@ -1,9 +1,12 @@
-// Catalog search for every type except books, which are found by ISBN (lib/books.ts).
+// Search in the catalog of one type, and how a result is added. The search of every catalog is in lib/search-all.ts,
+// and a scanned book goes through lib/books.ts.
 
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { GOOGLE_BOOKS_API_KEY } from '@/lib/config';
 import { clearIgdbToken, getCredentials, getIgdbToken, saveIgdbToken } from '@/lib/credentials';
 import {
+  findActiveByBarcode,
   findActiveBySource,
   findSimilarTitle,
   insertItem,
@@ -12,20 +15,22 @@ import {
   updateItem,
 } from '@/lib/db/items';
 import { HttpError } from '@/lib/http';
+import { toIsbn13 } from '@/lib/isbn';
 import { searchAniList } from '@/lib/lookup/anilist';
+import { bookToNewItem, lookupBook, searchBooks } from '@/lib/lookup/books';
 import { isTokenFresh, requestIgdbToken, searchIgdb } from '@/lib/lookup/igdb';
 import { fetchTmdbDetails, searchTmdb } from '@/lib/lookup/tmdb';
-import { ownedByDefault } from '@/lib/tracking';
-import type { Item, ItemPatch, ItemType, NewItemInput } from '@/lib/types';
-
-export type CatalogType = Exclude<ItemType, 'book'>;
+import { ownedByDefault, todayDate, withStatus } from '@/lib/tracking';
+import type { GamePlatform, Item, ItemPatch, ItemStatus, ItemType, NewItemInput } from '@/lib/types';
 
 // missing_key: the user has not saved the key. credentials: the service rejected it.
 // busy: too many requests (429).
 export type CatalogFailure = 'missing_key' | 'credentials' | 'busy' | 'network' | 'server';
 export type CatalogResult = { ok: true; entries: NewItemInput[] } | { ok: false; reason: CatalogFailure };
 
-export const CATALOG_NAME: Record<CatalogType, string> = {
+export const CATALOG_NAME: Record<ItemType, string> = {
+  // Also the last one to be asked when there is a key of Google Books.
+  book: 'Open Library',
   game: 'IGDB',
   anime: 'AniList',
   manga: 'AniList',
@@ -74,43 +79,72 @@ async function searchGames(query: string): Promise<NewItemInput[]> {
   return searchIgdb(query, clientId, await newIgdbToken(clientId, clientSecret));
 }
 
-export async function searchCatalog(type: CatalogType, query: string): Promise<CatalogResult> {
+export async function requireTmdbKey(): Promise<string> {
+  const { tmdb_key: key } = await getCredentials();
+  if (!key) throw new MissingKeyError();
+  return key;
+}
+
+// By title, or by ISBN if the text is one.
+async function searchBookCatalog(query: string): Promise<NewItemInput[]> {
+  const isbn = toIsbn13(query);
+  if (!isbn) return searchBooks(query, { apiKey: GOOGLE_BOOKS_API_KEY });
+  const result = await lookupBook(isbn, { apiKey: GOOGLE_BOOKS_API_KEY });
+  if (result.status === 'error') throw new HttpError(result.reason, 'The book could not be looked up');
+  return result.status === 'found' ? [bookToNewItem(result.book)] : [];
+}
+
+export async function searchCatalog(type: ItemType, query: string): Promise<CatalogResult> {
   try {
+    if (type === 'book') return { ok: true, entries: await searchBookCatalog(query) };
     if (type === 'game') return { ok: true, entries: await searchGames(query) };
     if (type === 'anime' || type === 'manga') return { ok: true, entries: await searchAniList(type, query) };
-    const { tmdb_key: key } = await getCredentials();
-    if (!key) throw new MissingKeyError();
-    return { ok: true, entries: await searchTmdb(type, query, key) };
+    return { ok: true, entries: await searchTmdb(type, query, await requireTmdbKey()) };
   } catch (error) {
     return { ok: false, reason: catalogFailureOf(error) };
   }
 }
 
-export type AddOutcome =
-  | { kind: 'saved'; item: Item }
-  | { kind: 'duplicate'; item: Item }
-  // Same title from another source, such as a game imported from Steam. The user decides.
-  | { kind: 'similar'; item: Item; entry: NewItemInput };
+async function findSame(db: SQLiteDatabase, entry: NewItemInput): Promise<Item | null> {
+  const same = entry.barcode ? await findActiveByBarcode(db, entry.barcode) : null;
+  if (same || !entry.sourceId) return same;
+  return findActiveBySource(db, entry.type, entry.source, entry.sourceId);
+}
 
+// same: the entry is already in the collection. similar: something with the same title that came from another
+// source, such as a game imported from Steam. The user decides.
+export type KnownItem = { kind: 'same' | 'similar'; item: Item };
+
+export async function findKnown(db: SQLiteDatabase, entry: NewItemInput): Promise<KnownItem | null> {
+  const same = await findSame(db, entry);
+  if (same) return { kind: 'same', item: same };
+  // The subtitle of a book is not another name for it: many of them are "A novel".
+  const titles = entry.type === 'book' ? [entry.title] : [entry.title, entry.subtitle];
+  const similar = await findSimilarTitle(db, entry.type, titles);
+  return similar && { kind: 'similar', item: similar };
+}
+
+// The entry with what the search leaves out. If it fails, the data of the search is enough.
+export async function completeEntry(entry: NewItemInput): Promise<NewItemInput> {
+  return (await fetchDetails(entry).catch(() => null)) ?? entry;
+}
+
+export type AddChoices = { status: ItemStatus | null; platforms: GamePlatform[] };
+export type AddOutcome = { kind: 'saved' | 'duplicate'; item: Item };
+
+// Saves what the user saw in the preview, with their choices.
 export async function addFromCatalog(
   db: SQLiteDatabase,
   entry: NewItemInput,
-  allowSimilar = false,
+  { status, platforms }: AddChoices,
 ): Promise<AddOutcome> {
-  if (entry.sourceId) {
-    const existing = await findActiveBySource(db, entry.type, entry.source, entry.sourceId);
-    if (existing) return { kind: 'duplicate', item: existing };
-  }
-  if (!allowSimilar) {
-    const similar = await findSimilarTitle(db, entry.type, [entry.title, entry.subtitle]);
-    if (similar) return { kind: 'similar', item: similar, entry };
-  }
-
-  const complete = (await fetchDetails(entry).catch(() => null)) ?? entry;
-  return { kind: 'saved', item: await insertItem(db, { ...complete, owned: ownedByDefault(entry.type) }) };
+  const same = await findSame(db, entry);
+  if (same) return { kind: 'duplicate', item: same };
+  const chosen = withStatus({ ...entry, platforms, owned: ownedByDefault(entry.type) }, status, todayDate());
+  return { kind: 'saved', item: await insertItem(db, chosen) };
 }
 
-// Only TMDB needs a second request. If it fails, the search data is enough to save the item.
+// Only TMDB needs a second request.
 async function fetchDetails(entry: Pick<NewItemInput, 'type' | 'source' | 'sourceId'>): Promise<NewItemInput | null> {
   if (entry.source !== 'tmdb' || !entry.sourceId || (entry.type !== 'movie' && entry.type !== 'series')) return null;
   const { tmdb_key: key } = await getCredentials();

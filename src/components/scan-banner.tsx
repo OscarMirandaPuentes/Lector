@@ -6,12 +6,10 @@ import type { RegisterOutcome } from '@/lib/books';
 import { ItemCover } from './item-cover';
 import { Banner } from './ui/banner';
 
-export type ScanOrigin = 'camera' | 'manual';
-
 export type ScanState =
   | { status: 'idle' }
   | { status: 'busy'; code: string }
-  | { status: 'done'; outcome: RegisterOutcome; origin: ScanOrigin };
+  | { status: 'done'; outcome: RegisterOutcome };
 
 type ScanBannerProps = {
   state: ScanState;
@@ -34,7 +32,7 @@ export function ScanBanner({ state, onDismiss, onUndo, onOpen, onAddManually, on
     );
   }
 
-  const { outcome, origin } = state;
+  const { outcome } = state;
   switch (outcome.kind) {
     case 'saved':
       return (
@@ -91,12 +89,8 @@ export function ScanBanner({ state, onDismiss, onUndo, onOpen, onAddManually, on
     case 'invalid':
       return (
         <Banner
-          title={origin === 'camera' ? 'Not a book' : 'Invalid ISBN'}
-          message={
-            origin === 'camera'
-              ? `Code ${outcome.code} is not an ISBN.`
-              : 'Check the digits: it must have 10 or 13.'
-          }
+          title="Not a book"
+          message={`Code ${outcome.code} is not an ISBN.`}
           icon="close-circle-outline"
           iconTone="muted"
           onDismiss={onDismiss}

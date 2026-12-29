@@ -1,7 +1,8 @@
 import { openMigrated } from '@/lib/__fixtures__/database';
 
-import { addFromCatalog, refreshStaleItems, searchCatalog } from './catalog';
+import { addFromCatalog, completeEntry, findKnown, refreshStaleItems, searchCatalog } from './catalog';
 import { getItemById, insertItem, softDeleteItem } from './db/items';
+import { todayDate } from './tracking';
 import type { NewItemInput } from './types';
 
 jest.mock('expo-crypto', () => {
@@ -31,6 +32,7 @@ function answer(status: number, body: unknown = {}) {
   fetchMock.mockResolvedValueOnce({ status, ok: status < 400, json: async () => body });
 }
 
+const NO_CHOICES = { status: null, platforms: [] };
 const alien: NewItemInput = { type: 'movie', barcode: null, title: 'Alien', source: 'tmdb', sourceId: '348' };
 
 describe('searchCatalog', () => {
@@ -77,34 +79,52 @@ describe('searchCatalog', () => {
   });
 });
 
-describe('addFromCatalog', () => {
-  it('saves with the details, and detects the same entry later', async () => {
-    const db = await openMigrated();
+describe('adding a result', () => {
+  it('completes the entry once, or keeps the data of the search if that fails', async () => {
     mockStore.set('tmdb_key', 'key');
     answer(200, { id: 348, title: 'Alien', credits: { crew: [{ job: 'Director', name: 'Ridley Scott' }] } });
-    const saved = await addFromCatalog(db, alien);
-    expect(saved).toMatchObject({ kind: 'saved', item: { creators: ['Ridley Scott'], owned: false, status: null } });
-    expect(await addFromCatalog(db, alien)).toMatchObject({ kind: 'duplicate', item: { id: saved.item.id } });
-  });
-
-  it('saves the search data if the details fail', async () => {
-    const db = await openMigrated();
-    mockStore.set('tmdb_key', 'key');
+    expect(await completeEntry(alien)).toMatchObject({ title: 'Alien', creators: ['Ridley Scott'] });
     answer(500);
-    expect(await addFromCatalog(db, alien)).toMatchObject({ kind: 'saved', item: { title: 'Alien' } });
+    expect(await completeEntry(alien)).toEqual(alien);
+    const game: NewItemInput = { type: 'game', barcode: null, title: 'Portal', source: 'igdb', sourceId: '71' };
+    expect(await completeEntry(game)).toEqual(game);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
-  it('asks before adding a title that came from another source', async () => {
+  it('saves the choices of the user, and does not save the same entry twice', async () => {
+    const db = await openMigrated();
+    const series: NewItemInput = { type: 'series', barcode: null, title: 'Dark', source: 'tmdb', sourceId: '70523', progressTotal: 26 };
+    const saved = await addFromCatalog(db, series, { ...NO_CHOICES, status: 'in_progress' });
+    expect(saved).toMatchObject({ kind: 'saved', item: { status: 'in_progress', startedAt: todayDate(), owned: false } });
+    expect(await addFromCatalog(db, series, NO_CHOICES)).toEqual({ kind: 'duplicate', item: saved.item });
+
+    const game: NewItemInput = { type: 'game', barcode: null, title: 'Hades', source: 'igdb', sourceId: '1', platforms: ['steam'] };
+    expect(await addFromCatalog(db, game, { status: null, platforms: ['nintendo'] })).toMatchObject({
+      item: { status: null, startedAt: null, platforms: ['nintendo'], owned: true },
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('warns about a title that came from another source', async () => {
     const db = await openMigrated();
     const steam = await insertItem(db, { type: 'game', barcode: null, title: 'DARK SOULS\u2122 III', source: 'steam', sourceId: '374320' });
     const entry: NewItemInput = { type: 'game', barcode: null, title: 'Dark Souls III', source: 'igdb', sourceId: '11133' };
-    expect(await addFromCatalog(db, entry)).toEqual({ kind: 'similar', item: steam, entry });
-    expect(await addFromCatalog(db, entry, true)).toMatchObject({ kind: 'saved', item: { owned: true } });
+    expect(await findKnown(db, entry)).toEqual({ kind: 'similar', item: steam });
+    const { item } = await addFromCatalog(db, entry, NO_CHOICES);
+    expect(await findKnown(db, entry)).toEqual({ kind: 'same', item });
 
-    const other = await openMigrated();
-    const deleted = await insertItem(other, { type: 'game', barcode: null, title: 'Dark Souls III', source: 'manual' });
-    await softDeleteItem(other, deleted.id);
-    expect(await addFromCatalog(other, entry)).toMatchObject({ kind: 'saved' });
+    await softDeleteItem(db, item.id);
+    await softDeleteItem(db, steam.id);
+    expect(await findKnown(db, entry)).toBeNull();
+  });
+
+  it('knows a book by its ISBN, and not by its subtitle', async () => {
+    const db = await openMigrated();
+    const book: NewItemInput = { type: 'book', barcode: '9780441013593', title: 'Dune', subtitle: 'A novel', source: 'google_books', sourceId: 'a' };
+    const item = await insertItem(db, book);
+    expect(await findKnown(db, { ...book, source: 'open_library', sourceId: 'b' })).toEqual({ kind: 'same', item });
+    expect(await findKnown(db, { ...book, barcode: null, title: 'Emma', sourceId: 'c' })).toBeNull();
+    expect(await findKnown(db, { ...book, barcode: null, subtitle: null, sourceId: 'd' })).toEqual({ kind: 'similar', item });
   });
 });
 

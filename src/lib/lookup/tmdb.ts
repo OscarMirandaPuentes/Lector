@@ -21,6 +21,10 @@ type TmdbSummary = {
   first_air_date?: string;
   overview?: string;
   poster_path?: string | null;
+  original_language?: string;
+  genre_ids?: number[];
+  // Only in the search of everything, which also returns people.
+  media_type?: string;
 };
 export type TmdbSearchResponse = { results?: TmdbSummary[] };
 export type TmdbDetails = TmdbSummary & {
@@ -31,6 +35,8 @@ export type TmdbDetails = TmdbSummary & {
 
 const API = 'https://api.themoviedb.org/3';
 const PATH: Record<TmdbType, string> = { movie: 'movie', series: 'tv' };
+// The same number for movies and series.
+const ANIMATION_GENRE = 16;
 
 // Accepts the two credentials that TMDB offers: the short API key and the long read access token.
 export function tmdbRequest(path: string, params: Record<string, string>, key: string): [string, HttpOptions] {
@@ -71,6 +77,21 @@ export async function searchTmdb(
   return (response.results ?? [])
     .map((result) => parseTmdbItem(type, result))
     .filter((item): item is NewItemInput => item !== null);
+}
+
+// Movies and series in one request. isAnime marks the Japanese animation, which is also in AniList.
+export async function searchTmdbAll(
+  query: string,
+  key: string,
+  fetcher: Fetcher = fetchJson,
+): Promise<{ entry: NewItemInput; isAnime: boolean }[]> {
+  const response = await fetcher<TmdbSearchResponse>(...tmdbRequest('search/multi', { query }, key));
+  return (response.results ?? []).flatMap((result) => {
+    const type = (['movie', 'series'] as const).find((current) => PATH[current] === result.media_type);
+    const entry = type ? parseTmdbItem(type, result) : null;
+    const isAnime = result.original_language === 'ja' && (result.genre_ids ?? []).includes(ANIMATION_GENRE);
+    return entry ? [{ entry, isAnime }] : [];
+  });
 }
 
 // The search does not include directors, creators or the number of episodes; the details do.

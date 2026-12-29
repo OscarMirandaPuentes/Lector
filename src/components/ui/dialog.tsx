@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createContext, type ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { Radius, Spacing } from '@/constants/theme';
@@ -8,6 +8,10 @@ import { AppText } from './app-text';
 import { IconButton } from './icon-button';
 
 const MAX_WIDTH = 340;
+
+// True inside a dialog. Its window starts at the top of the screen, behind the status bar, so a menu that opens
+// from one of its fields has to start there too.
+export const InDialog = createContext(false);
 
 type DialogProps = {
   title: string;
@@ -33,7 +37,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
             </AppText>
             <IconButton icon="close-outline" accessibilityLabel="Close" onPress={onClose} />
           </View>
-          {children}
+          <InDialog value={true}>{children}</InDialog>
         </View>
       </KeyboardAvoidingView>
     </Modal>

@@ -1,6 +1,7 @@
-// Looks up a book by ISBN-13 in Google Books and Open Library.
+// Looks up a book by ISBN-13, or books by title, in Google Books and Open Library.
 
 import { fetchJson, HttpError } from '@/lib/http';
+import { toIsbn13 } from '@/lib/isbn';
 import type { NewItemInput } from '@/lib/types';
 
 import { clean, cleanList, parseYear } from './common';
@@ -8,7 +9,8 @@ import { clean, cleanList, parseYear } from './common';
 export type BookSource = 'google_books' | 'open_library';
 
 export type BookData = {
-  isbn13: string;
+  // Null in a search by title when the source does not say which edition it is.
+  isbn13: string | null;
   title: string;
   subtitle: string | null;
   authors: string[];
@@ -83,9 +85,13 @@ export function parseGoogleBooks(isbn13: string, json: GoogleVolumesResponse): B
   const volume =
     items.find((item) => item.volumeInfo?.industryIdentifiers?.some((id) => id.identifier === isbn13)) ??
     items[0];
-  const info = volume?.volumeInfo;
+  return volume ? parseGoogleVolume(isbn13, volume) : null;
+}
+
+function parseGoogleVolume(isbn13: string | null, volume: GoogleVolume): BookData | null {
+  const info = volume.volumeInfo;
   const title = clean(info?.title);
-  if (!volume || !info || !title) return null;
+  if (!info || !title) return null;
 
   return {
     isbn13,
@@ -168,6 +174,80 @@ export async function lookupBook(isbn13: string, options: LookupOptions = {}): P
 
   if (answered) return { status: 'not_found' };
   return { status: 'error', reason: networkFailure ? 'network' : 'server' };
+}
+
+const SEARCH_LIMIT = 20;
+
+export function googleSearchUrl(query: string, apiKey: string): string {
+  return (
+    `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}` +
+    `&printType=books&maxResults=${SEARCH_LIMIT}&key=${encodeURIComponent(apiKey)}`
+  );
+}
+
+export function openLibrarySearchUrl(query: string): string {
+  const fields = 'key,title,subtitle,author_name,first_publish_year,cover_i,number_of_pages_median';
+  return `https://openlibrary.org/search.json?q=${encodeURIComponent(query)}&limit=${SEARCH_LIMIT}&fields=${fields}`;
+}
+
+export function parseGoogleSearch(json: GoogleVolumesResponse): BookData[] {
+  return (json.items ?? []).flatMap((volume) => {
+    const code = volume.volumeInfo?.industryIdentifiers?.find((id) => id.type === 'ISBN_13')?.identifier;
+    const isbn13 = code ? toIsbn13(code) : null;
+    const book = parseGoogleVolume(isbn13, volume);
+    return book ? [{ ...book, coverUrl: book.coverUrl ?? (isbn13 ? openLibraryCoverUrl(isbn13) : null) }] : [];
+  });
+}
+
+type OpenLibraryWork = {
+  key: string;
+  title?: string;
+  subtitle?: string;
+  author_name?: string[];
+  first_publish_year?: number;
+  cover_i?: number;
+  number_of_pages_median?: number;
+};
+export type OpenLibrarySearchResponse = { docs?: OpenLibraryWork[] };
+
+// Open Library answers with works, not editions: there is no ISBN, and the pages are the usual ones.
+export function parseOpenLibrarySearch(json: OpenLibrarySearchResponse): BookData[] {
+  return (json.docs ?? []).flatMap((work) => {
+    const title = clean(work.title);
+    if (!title) return [];
+    return [
+      {
+        isbn13: null,
+        title,
+        subtitle: clean(work.subtitle),
+        authors: cleanList(work.author_name ?? []),
+        publisher: null,
+        year: work.first_publish_year ?? null,
+        pageCount: work.number_of_pages_median || null,
+        language: null,
+        description: null,
+        coverUrl: work.cover_i ? `https://covers.openlibrary.org/b/id/${work.cover_i}-L.jpg` : null,
+        source: 'open_library',
+        sourceId: work.key.replace('/works/', ''),
+        raw: work,
+      },
+    ];
+  });
+}
+
+// Books by title. Without a key, or if Google rejects it, asks Open Library. Without a connection it does not insist.
+export async function searchBooks(query: string, options: LookupOptions = {}): Promise<NewItemInput[]> {
+  const fetcher: Fetcher = options.fetcher ?? ((url) => fetchJson(url));
+  if (options.apiKey) {
+    try {
+      const response = await fetcher<GoogleVolumesResponse>(googleSearchUrl(query, options.apiKey));
+      return parseGoogleSearch(response).map(bookToNewItem);
+    } catch (error) {
+      if (error instanceof HttpError && error.kind === 'network') throw error;
+    }
+  }
+  const response = await fetcher<OpenLibrarySearchResponse>(openLibrarySearchUrl(query));
+  return parseOpenLibrarySearch(response).map(bookToNewItem);
 }
 
 // Converts the lookup result into the data needed to save the item.
