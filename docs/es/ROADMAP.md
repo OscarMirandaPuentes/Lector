@@ -42,6 +42,12 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [x] 2K Home: nueva primera pestaña con todo lo que está en progreso como tarjetas grandes con portada, con un botón para sumar un episodio, escribir una página o completar; actualización rápida de horas y logros desde Steam, y sugerencias de juegos jugados hace poco.
 - [x] 2L APK creado en esta computadora, sin subir el código: `npm run apk:setup` instala las herramientas y `npm run apk` compila y firma.
 - [x] 2M Juegos compartidos por la familia de Steam: la importación de Steam y la actualización de Home incluyen los juegos jugados sin comprarlos, con horas y logros. Versión 1.1.0.
+- [x] 2N Encabezado de la ficha: la portada es el fondo difuminado, con el estado como botón redondeado y la calificación al lado.
+- [ ] 2O Home con una tarjeta grande y filas, un botón flotante para Steam y una pantalla de estadísticas.
+- [ ] 2P Una sola búsqueda para todas las categorías, con vista previa antes de agregar.
+- [ ] 2Q Resumen del año.
+- [ ] 2R Historial de actividad.
+- [ ] 2S Repeticiones: cada vez que algo se vuelve a jugar, leer o ver.
 
 ### Pendiente de 2B
 - [ ] Probar en el teléfono (puntos 8 y 9 de la lista del README).
@@ -95,6 +101,10 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 
 ### Pendiente de 2M
 - [ ] Probar en el teléfono (punto 25 de la lista del README).
+
+### Pendiente de 2N
+- [ ] Probar en el teléfono (punto 26 de la lista del README).
+- [ ] Decidir con el usuario qué campos de la ficha ocultar o mover.
 
 ### Siguiente
 - [ ] Documentar las funciones nuevas de las demás categorías, un archivo por categoría en docs/features/ (por definir con el usuario).

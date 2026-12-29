@@ -40,6 +40,12 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [x] 2K Home: new first tab with everything in progress as large cover cards, with one button to add an episode, type a page or complete; quick update of hours and achievements from Steam, and suggestions of games played recently.
 - [x] 2L APK built on this computer, without uploading the code: `npm run apk:setup` installs the tools and `npm run apk` builds and signs.
 - [x] 2M Games shared by the Steam family: the Steam import and the update of Home include the games played without buying them, with hours and achievements. Version 1.1.0.
+- [x] 2N Detail header: the cover is the faded background, with the status as a round button and the score beside it.
+- [ ] 2O Home with a large card and rows, a floating button for Steam, and a Stats screen.
+- [ ] 2P One search for every category, with a preview before adding.
+- [ ] 2Q Year recap.
+- [ ] 2R Activity history.
+- [ ] 2S Repeats: each time something is replayed, reread or rewatched.
 
 ### Pending from 2B
 - [ ] Test on the phone (items 8 and 9 of the README checklist).
@@ -93,6 +99,10 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 
 ### Pending from 2M
 - [ ] Test on the phone (item 25 of the README checklist).
+
+### Pending from 2N
+- [ ] Test on the phone (item 26 of the README checklist).
+- [ ] Decide with the user which fields of the detail screen to hide or move.
 
 ### Next
 - [ ] Document the new features of the other categories, one file per category in docs/features/ (to be defined with the user).

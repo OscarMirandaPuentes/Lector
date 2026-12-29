@@ -4,7 +4,7 @@ Mobile app to track hobbies. It tracks books, video games, anime, manga, series 
 
 - Project rules: [CLAUDE.md](CLAUDE.md)
 - Roadmap: [ROADMAP.md](ROADMAP.md)
-- Features by category: [games](docs/features/games.md)
+- Features by category: [every category](docs/features/general.md), [games](docs/features/games.md)
 - Spanish version of the documentation: [docs/es](docs/es/README.md)
 
 ## Getting started
@@ -53,7 +53,7 @@ To move the collection from Expo Go, use Settings > Export collection there and 
 6. Switch the phone theme between light and dark: the app changes with no broken colors.
 7. Export from Settings, use "Delete all data", import the file and check that the collection is the same.
 8. In the Add tab, choose another category, search a title, add it and find it with the Collection filters. After visiting another tab, Add asks for the category again.
-9. In its details, change status, progress, dates and notes. Mark it as completed or dropped: the dotted square to rate it appears beside the cover. Choose a score, go back and open it again: everything was saved. Also try going back with the keyboard still open.
+9. In its details, change status, progress, dates and notes. Mark it as completed or dropped: the dotted square to rate it appears beside the status. Choose a score, go back and open it again: everything was saved. Also try going back with the keyboard still open.
 10. Add the same result again: "Already in your collection" appears. Search a game imported from Steam and add it: "You may already have this" appears.
 11. In Settings > Match anime with AniList, find the matches, choose one by hand, go back with the phone's back button (the review stays open) and save.
 12. In Collection, open the three droplists: each menu opens next to its field. Try the List, Covers and By category views; tap a category to see only its items, and use the phone's back button to return to the categories. Close and open the app: it keeps List or Covers.
@@ -64,12 +64,13 @@ To move the collection from Expo Go, use Settings > Export collection there and 
 17. In Collection, tap the group button next to the number of items (or hold an item), choose one game of a saga and tap Next. Check the similar titles, change the name and save. Then use Edit group to take one out, and undo the group.
 18. In the Covers view, completed or dropped items show their score in the lower right corner.
 19. Open a Steam game such as Monster Hunter: World: Steam is marked. Mark PlayStation, go back and open it again: both stay marked. Check the logos in the light and dark themes. Then use Settings > Import from Steam: a game that you added by hand or from IGDB gains the Steam mark and is not added twice.
-20. Open an item and tap its cover: a panel in the middle of the screen offers Take photo and Gallery. Try both, and close the panel by tapping outside and with the back button of the phone. Try it also on an item without a cover, which shows a dotted box. Tap Started and Finished: the calendar opens, does not allow future dates, and its Clear button empties the date. Go back and open the item again: everything was saved.
+20. Open an item and tap the camera button at the top right: a panel in the middle of the screen offers Take photo and Gallery. Try both, and close the panel by tapping outside and with the back button of the phone. Try it also on an item without a cover. Tap Started and Finished: the calendar opens, does not allow future dates, and its Clear button empties the date. Go back and open the item again: everything was saved.
 21. Close and open the app: it opens on Home, with everything that is in progress. Tap +1 several times quickly on an anime or a series and open its details: every tap was counted. On a book, tap the pencil and type a page; the keyboard does not cover the panel. Tapping the count of any item also lets you type it.
 22. Tap the check of a movie, or of a series that reached its last episode: it leaves Home. Try Undo, which brings it back, and then Rate it.
 23. In Home, tap Update next to Steam after playing something: the hours match Steam, and your status, rating and notes did not change. A game played in the last two weeks that is not in progress appears under Played recently; tap Start.
 24. Install the APK, with the computer off or the development server stopped. Import the collection exported from Expo Go and compare the counts of Settings. Scan a book, search in each catalog, take a cover photo and set a date. Then install a second build over it: the data is still there.
 25. In Settings > Import from Steam, check the library: the games played through the Steam family appear with the text "Steam Family". A shared game that you had added by hand, such as Sekiro, is not in the list to add. Import, open it, and check its hours and achievements; its status, score and notes did not change.
+26. Open a game, an anime, a book, an item without a cover and one with a photo, in the light and dark themes: the cover fades into the background, and the title and the buttons are easy to read. Change the status from its round button and rate a completed item. Scroll down: the bar becomes solid and shows the title. Go back with the arrow and with the back button of the phone.
 
 ## Commands
 
