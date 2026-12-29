@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 import { BUILD_TOOLS, fail, missingPackages, packageDir, requireJava, sdkRoot } from './android-tools.mjs';
 
+const started = Date.now();
 const root = resolve(fileURLToPath(import.meta.url), '../..');
 const keyDir = join(root, 'local', 'android');
 const keyStore = join(keyDir, 'lector.jks');
@@ -74,4 +75,5 @@ run(join(java, 'bin', 'java.exe'), [
   join(root, 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk'),
 ]);
 run(join(java, 'bin', 'java.exe'), [...signer, 'verify', '--print-certs', output]);
-console.log(`\nReady: ${output} (${Math.round(statSync(output).size / 1e6)} MB)`);
+const minutes = ((Date.now() - started) / 60_000).toFixed(1);
+console.log(`\nReady: ${output} (${Math.round(statSync(output).size / 1e6)} MB, ${minutes} minutes)`);
