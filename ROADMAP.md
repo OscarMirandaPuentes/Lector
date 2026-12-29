@@ -39,6 +39,7 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [x] 2J Detail screen: the cover is the button to change it, with the camera or the gallery; the dates open the calendar of the phone; "I own it" is no longer shown, and the condition is available for every book and game.
 - [x] 2K Home: new first tab with everything in progress as large cover cards, with one button to add an episode, type a page or complete; quick update of hours and achievements from Steam, and suggestions of games played recently.
 - [x] 2L APK built on this computer, without uploading the code: `npm run apk:setup` installs the tools and `npm run apk` builds and signs.
+- [x] 2M Games shared by the Steam family: the Steam import and the update of Home include the games played without buying them, with hours and achievements. Version 1.1.0.
 
 ### Pending from 2B
 - [ ] Test on the phone (items 8 and 9 of the README checklist).
@@ -86,7 +87,11 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 ### Pending from 2L
 - [x] Install Java and the Android tools, and build the first APK (40 MB).
 - [ ] Back up the signing key (`local/android/`).
-- [ ] Test on the phone (item 24 of the README checklist).
+- [x] Install the APK and use it on the phone.
+- [ ] Install a new version over the old one and check that the data stays (item 24 of the README checklist).
+
+### Pending from 2M
+- [ ] Test on the phone (item 25 of the README checklist).
 
 ### Next
 - [ ] Document the new features of the other categories, one file per category in docs/features/ (to be defined with the user).

@@ -33,7 +33,7 @@ Only the first time, in your own terminal:
 
 Every time:
 
-1. Build: `npm run apk`. The result is `dist/lector-1.0.0.apk`, for 64-bit phones. The first build took 27 minutes. Do not edit the code meanwhile, and keep the `android` folder closed in other programs and terminals.
+1. Raise `version` and `android.versionCode` in `app.json`, and build: `npm run apk`. The result is in `dist/`, with the version in its name, for 64-bit phones. Each build takes almost 30 minutes. Do not edit the code meanwhile, and keep the `android` folder closed in other programs and terminals.
 2. Copy the file to the phone, open it and allow the installation from that app.
 
 Take care of two things:
@@ -69,6 +69,7 @@ To move the collection from Expo Go, use Settings > Export collection there and 
 22. Tap the check of a movie, or of a series that reached its last episode: it leaves Home. Try Undo, which brings it back, and then Rate it.
 23. In Home, tap Update next to Steam after playing something: the hours match Steam, and your status, rating and notes did not change. A game played in the last two weeks that is not in progress appears under Played recently; tap Start.
 24. Install the APK, with the computer off or the development server stopped. Import the collection exported from Expo Go and compare the counts of Settings. Scan a book, search in each catalog, take a cover photo and set a date. Then install a second build over it: the data is still there.
+25. In Settings > Import from Steam, check the library: the games played through the Steam family appear with the text "Steam Family". A shared game that you had added by hand, such as Sekiro, is not in the list to add. Import, open it, and check its hours and achievements; its status, score and notes did not change.
 
 ## Commands
 

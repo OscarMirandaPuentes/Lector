@@ -46,6 +46,26 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - The time of the last update and the ids of the games played recently are kept on the phone (`src/lib/db/preferences.ts`) and are not exported.
 - The update is in `src/lib/import/steam-refresh.ts` and the rules of Home in `src/lib/home.ts`.
 
+## 3. Games shared by the Steam family
+
+**Goal.** Include the games played through Steam Families that the user did not buy, such as Sekiro.
+
+**Status.** Implemented (iteration 2M). The request was tested with the real account: 18 shared games, with their hours. The app is not yet tested on the phone.
+
+**Rules**
+- They are included by default in Import from Steam, which shows them for review with the text "Steam Family", and in the Update button of Home once they are linked.
+- They get no Steam mark, because the user did not buy them. "Other platform" says "Steam Family". If the user buys the game later, the next import replaces that text with the Steam mark.
+- A game added by hand or from IGDB is linked if its title is the same without symbols and capitals. It gains hours, achievements and a missing cover, and keeps its status, score and notes. The text is only added if the game had no platform.
+- A similar title is not enough: "Hades" is not "Hades II".
+- Only games that the user played come from Steam, not the whole library of the family.
+
+**Data**
+- `include_family_licenses` and `family_shared` are in the messages of Steam, but not in its public documentation. If Steam removes them, the import still brings the games that the user owns.
+- The quick service of achievement totals rejects these games, so they are asked one by one (`fetchSharedCounts`).
+
+**Pending**
+- [ ] Test on the phone (item 25 of the README checklist).
+
 ## Ideas, not approved
 - Filter the Collection by platform.
 - Small platform logos in the rows of the Collection list.

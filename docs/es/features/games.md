@@ -48,6 +48,26 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - La hora de la última actualización y los ids de los juegos jugados hace poco se guardan en el teléfono (`src/lib/db/preferences.ts`) y no se exportan.
 - La actualización está en `src/lib/import/steam-refresh.ts` y las reglas de Home en `src/lib/home.ts`.
 
+## 3. Juegos compartidos por la familia de Steam
+
+**Objetivo.** Incluir los juegos jugados con Steam Families que el usuario no compró, como Sekiro.
+
+**Estado.** Implementada (iteración 2M). La consulta se probó con la cuenta real: 18 juegos compartidos, con sus horas. Falta probar la app en el teléfono.
+
+**Reglas**
+- Se incluyen por defecto en Import from Steam, que los muestra en la revisión con el texto "Steam Family", y en el botón Update de Home una vez relacionados.
+- No llevan la marca de Steam, porque el usuario no los compró. "Other platform" dice "Steam Family". Si el usuario compra el juego después, la siguiente importación cambia ese texto por la marca de Steam.
+- Un juego agregado a mano o desde IGDB se relaciona si su título es igual sin símbolos ni mayúsculas. Gana horas, logros y la portada si le faltaba, y conserva su estado, calificación y notas. El texto solo se agrega si el juego no tenía plataforma.
+- Un título parecido no basta: "Hades" no es "Hades II".
+- De Steam solo vienen los juegos que el usuario jugó, no toda la biblioteca de la familia.
+
+**Datos**
+- `include_family_licenses` y `family_shared` están en los mensajes de Steam, pero no en su documentación pública. Si Steam los quita, la importación sigue trayendo los juegos propios.
+- El servicio rápido de totales de logros rechaza estos juegos, así que se piden uno por uno (`fetchSharedCounts`).
+
+**Pendiente**
+- [ ] Probar en el teléfono (punto 25 de la lista del README).
+
 ## Ideas, sin aprobar
 - Filtrar Collection por plataforma.
 - Logos pequeños de las plataformas en las filas de la lista de Collection.

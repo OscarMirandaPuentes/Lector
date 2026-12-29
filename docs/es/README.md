@@ -35,7 +35,7 @@ Solo la primera vez, en una terminal propia:
 
 Cada vez:
 
-1. Compilar: `npm run apk`. El resultado es `dist/lector-1.0.0.apk`, para teléfonos de 64 bits. La primera compilación tardó 27 minutos. Mientras tanto, no editar el código y mantener la carpeta `android` cerrada en otros programas y terminales.
+1. Subir `version` y `android.versionCode` en `app.json`, y compilar: `npm run apk`. El resultado queda en `dist/`, con la versión en su nombre, para teléfonos de 64 bits. Cada compilación tarda casi 30 minutos. Mientras tanto, no editar el código y mantener la carpeta `android` cerrada en otros programas y terminales.
 2. Copiar el archivo al teléfono, abrirlo y permitir la instalación desde esa app.
 
 Hay que cuidar dos cosas:
@@ -71,6 +71,7 @@ Para pasar la colección desde Expo Go, usar allí Settings > Export collection 
 22. Tocar el visto de una película, o de una serie que llegó a su último episodio: sale de Home. Probar Undo, que la devuelve, y después Rate it.
 23. En Home, tocar Update junto a Steam después de jugar algo: las horas coinciden con Steam, y el estado, la calificación y las notas no cambiaron. Un juego de las últimas dos semanas que no está en progreso aparece en Played recently; tocar Start.
 24. Instalar el APK, con la computadora apagada o el servidor de desarrollo detenido. Importar la colección exportada desde Expo Go y comparar los totales de Settings. Escanear un libro, buscar en cada catálogo, tomar una foto de portada y elegir una fecha. Después instalar una segunda compilación encima: los datos siguen ahí.
+25. En Settings > Import from Steam, revisar la biblioteca: los juegos jugados con la familia de Steam aparecen con el texto "Steam Family". Un juego compartido que se había agregado a mano, como Sekiro, no está en la lista por agregar. Importar, abrirlo y comprobar sus horas y logros; su estado, calificación y notas no cambiaron.
 
 ## Comandos
 
