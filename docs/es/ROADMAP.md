@@ -91,6 +91,7 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [ ] Hacer un respaldo de la clave de firma (`local/android/`).
 - [x] Instalar el APK y usarlo en el teléfono.
 - [ ] Instalar una versión nueva encima de la anterior y comprobar que los datos se conservan (punto 24 de la lista del README).
+- [ ] Medir la próxima compilación. Las dos primeras tardaron 27.5 y 28.9 minutos; desde entonces se conserva la carpeta `android` y Gradle tiene 4 GB en vez de 2.
 
 ### Pendiente de 2M
 - [ ] Probar en el teléfono (punto 25 de la lista del README).

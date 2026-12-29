@@ -89,6 +89,7 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [ ] Back up the signing key (`local/android/`).
 - [x] Install the APK and use it on the phone.
 - [ ] Install a new version over the old one and check that the data stays (item 24 of the README checklist).
+- [ ] Measure the next build. The first two took 27.5 and 28.9 minutes; since then the `android` folder is kept and Gradle has 4 GB instead of 2.
 
 ### Pending from 2M
 - [ ] Test on the phone (item 25 of the README checklist).

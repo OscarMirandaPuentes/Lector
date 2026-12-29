@@ -33,7 +33,7 @@ Only the first time, in your own terminal:
 
 Every time:
 
-1. Raise `version` and `android.versionCode` in `app.json`, and build: `npm run apk`. The result is in `dist/`, with the version in its name, for 64-bit phones. Each build takes almost 30 minutes. Do not edit the code meanwhile, and keep the `android` folder closed in other programs and terminals.
+1. Raise `version` and `android.versionCode` in `app.json`, and build: `npm run apk`. The result is in `dist/`, with the version in its name, for 64-bit phones. A build from zero takes almost 30 minutes. The next ones reuse the `android` folder, unless the configuration of the app, its icons or the libraries change. If a build fails without a clear reason, delete that folder and build again. Do not edit the code meanwhile, and keep the `android` folder closed in other programs and terminals.
 2. Copy the file to the phone, open it and allow the installation from that app.
 
 Take care of two things:

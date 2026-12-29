@@ -35,7 +35,7 @@ Solo la primera vez, en una terminal propia:
 
 Cada vez:
 
-1. Subir `version` y `android.versionCode` en `app.json`, y compilar: `npm run apk`. El resultado queda en `dist/`, con la versión en su nombre, para teléfonos de 64 bits. Cada compilación tarda casi 30 minutos. Mientras tanto, no editar el código y mantener la carpeta `android` cerrada en otros programas y terminales.
+1. Subir `version` y `android.versionCode` en `app.json`, y compilar: `npm run apk`. El resultado queda en `dist/`, con la versión en su nombre, para teléfonos de 64 bits. Una compilación desde cero tarda casi 30 minutos. Las siguientes reutilizan la carpeta `android`, salvo que cambien la configuración de la app, sus iconos o las librerías. Si una compilación falla sin una razón clara, borrar esa carpeta y compilar de nuevo. Mientras tanto, no editar el código y mantener la carpeta `android` cerrada en otros programas y terminales.
 2. Copiar el archivo al teléfono, abrirlo y permitir la instalación desde esa app.
 
 Hay que cuidar dos cosas:
