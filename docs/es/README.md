@@ -24,6 +24,27 @@ El anime y el manga no necesitan clave. Para lo demás, crear las claves gratuit
 - Juegos: en la [consola de desarrolladores de Twitch](https://dev.twitch.tv/console/apps), registrar una aplicación con `http://localhost` como URL de redirección y "Confidential" como tipo de cliente. Copiar el client ID y crear un client secret. Twitch pide autenticación en dos pasos en la cuenta.
 - Biblioteca de Steam: crear una [clave de Steam Web API](https://steamcommunity.com/dev/apikey) y poner Game details en Public en la privacidad del perfil. Después usar Settings > Import from Steam.
 
+## Crear el APK
+
+El APK es la app por sí sola, sin Expo Go ni la computadora. Se crea en esta computadora y el código no se envía a ningún servicio; la compilación solo descarga herramientas y librerías.
+
+Solo la primera vez, en una terminal propia:
+
+1. Instalar Java: `winget install Microsoft.OpenJDK.17`. Windows pide permiso.
+2. Instalar las herramientas de Android: `npm run apk:setup`. Pide aceptar los términos de Google y descarga cerca de 1.1 GB.
+
+Cada vez:
+
+1. Compilar: `npm run apk`. El resultado es `dist/lector-1.0.0.apk`, para teléfonos de 64 bits. La primera compilación tardó 27 minutos. Mientras tanto, no editar el código y mantener la carpeta `android` cerrada en otros programas y terminales.
+2. Copiar el archivo al teléfono, abrirlo y permitir la instalación desde esa app.
+
+Hay que cuidar dos cosas:
+
+- La primera compilación crea una clave de firma en `local/android/`. Hacer un respaldo de esa carpeta. Sin la clave, una versión nueva no puede reemplazar a la instalada: hay que desinstalar la app, y eso borra sus datos.
+- No compartir el APK: la clave de Google Books de `.env` se puede leer dentro de él.
+
+Para pasar la colección desde Expo Go, usar allí Settings > Export collection y en la app instalada Settings > Import collection. Son apps separadas, así que Expo Go conserva sus datos. Las claves de los servicios no viajan en ese archivo: hay que escribirlas de nuevo o usar "Load from file". Las portadas tomadas con la cámara tampoco viajan.
+
 ## Probar en el teléfono
 
 1. En la pestaña Add, elegir Books y escanear 5 libros reales, incluidas ediciones en español: cada uno se guarda con su portada.
@@ -49,6 +70,7 @@ El anime y el manga no necesitan clave. Para lo demás, crear las claves gratuit
 21. Cerrar y abrir la app: abre en Home, con todo lo que está en progreso. Tocar +1 varias veces seguidas en un anime o una serie y abrir su ficha: se contaron todos los toques. En un libro, tocar el lápiz y escribir una página; el teclado no tapa el panel. Al tocar la cuenta de cualquier registro también se puede escribir.
 22. Tocar el visto de una película, o de una serie que llegó a su último episodio: sale de Home. Probar Undo, que la devuelve, y después Rate it.
 23. En Home, tocar Update junto a Steam después de jugar algo: las horas coinciden con Steam, y el estado, la calificación y las notas no cambiaron. Un juego de las últimas dos semanas que no está en progreso aparece en Played recently; tocar Start.
+24. Instalar el APK, con la computadora apagada o el servidor de desarrollo detenido. Importar la colección exportada desde Expo Go y comparar los totales de Settings. Escanear un libro, buscar en cada catálogo, tomar una foto de portada y elegir una fecha. Después instalar una segunda compilación encima: los datos siguen ahí.
 
 ## Comandos
 
@@ -56,4 +78,6 @@ El anime y el manga no necesitan clave. Para lo demás, crear las claves gratuit
 |---|---|
 | `npm start` | Servidor de desarrollo |
 | `npm test` | Pruebas unitarias |
+| `npm run apk:setup` | Instala las herramientas de Android, solo una vez |
+| `npm run apk` | Crea el APK en `dist/` |
 | `npm run check` | Tipos, lint, pruebas y verificación de que no hay emojis |

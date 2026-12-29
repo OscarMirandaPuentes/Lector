@@ -38,6 +38,7 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [x] 2I Game platforms: logos of Steam, PlayStation and Nintendo in the detail screen, to mark where each game was bought. Export version 5. New features are now documented by category, starting with [games](docs/features/games.md).
 - [x] 2J Detail screen: the cover is the button to change it, with the camera or the gallery; the dates open the calendar of the phone; "I own it" is no longer shown, and the condition is available for every book and game.
 - [x] 2K Home: new first tab with everything in progress as large cover cards, with one button to add an episode, type a page or complete; quick update of hours and achievements from Steam, and suggestions of games played recently.
+- [x] 2L APK built on this computer, without uploading the code: `npm run apk:setup` installs the tools and `npm run apk` builds and signs.
 
 ### Pending from 2B
 - [ ] Test on the phone (items 8 and 9 of the README checklist).
@@ -79,7 +80,13 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [ ] Test on the phone (item 20 of the README checklist).
 
 ### Pending from 2K
-- [ ] Test on the phone (items 21, 22 and 23 of the README checklist). The Steam update was tested with simulated answers, not with the real account.
+- [x] Test the Steam update and its suggestions with the real account.
+- [ ] Test the rest on the phone (items 21 and 22 of the README checklist).
+
+### Pending from 2L
+- [x] Install Java and the Android tools, and build the first APK (40 MB).
+- [ ] Back up the signing key (`local/android/`).
+- [ ] Test on the phone (item 24 of the README checklist).
 
 ### Next
 - [ ] Document the new features of the other categories, one file per category in docs/features/ (to be defined with the user).

@@ -3,7 +3,7 @@
 Espejo en español de [CLAUDE.md](../../CLAUDE.md). Si hay diferencias, vale la versión en inglés.
 
 App para llevar el registro de hobbies: libros, videojuegos, anime, manga, series y películas. Los libros se agregan escaneando su código de barras y lo demás buscando en su catálogo o a mano; ROADMAP.md indica qué está implementado.
-Stack: Expo SDK 58 (React Native) + TypeScript + expo-router + expo-sqlite. Plataforma de prueba: Android con Expo Go.
+Stack: Expo SDK 58 (React Native) + TypeScript + expo-router + expo-sqlite. Plataforma de prueba: Android con Expo Go, y un APK creado en esta computadora.
 
 ## Idioma
 El usuario está practicando inglés, así que este proyecto se trabaja en inglés.
@@ -86,7 +86,9 @@ Cuando una tarea deja cambios en el árbol de trabajo, terminar la respuesta con
 - Ivrea Argentina (ISBN 978-84) y Panini México (978-607) no están en ninguna fuente abierta revisada; ver ROADMAP.md. No proponer scraping de catálogos de manga (sin API pública).
 - Fotos de portada: se toman con la cámara o se eligen de la galería en src/components/cover-photo.ts (expo-image-picker + expo-image-manipulator, 600 px) y archivos en Paths.document/covers vía src/lib/covers.ts. En la ficha, la portada misma es el botón para cambiarla (src/components/cover-button.tsx). No viajan dentro del JSON de exportación.
 
-- local/ está ignorada por git: datos personales y scripts de un solo uso. local/obsidian-import.mjs convierte los diarios de Obsidian del usuario en un archivo para Import collection.
+- APK: `npm run apk` (scripts/build-apk.mjs) genera de nuevo android/ a partir de app.json, así que esa carpeta nunca se edita a mano, y firma con la clave de local/android/. Nunca borrar ni reemplazar esa clave, ni cambiar android.package: la app instalada no se podría actualizar y perdería sus datos. La compilación corre solo en esta computadora; el código no se sube a servicios de compilación. scripts/long-paths.gradle hace que todas las librerías usen CMake 3.31.6, porque el predeterminado falla con las rutas largas de Windows.
+- Al importar una colección, las fotos de portada que no están en el teléfono quedan vacías (withoutMissingCovers en src/lib/covers.ts).
+- local/ está ignorada por git: datos personales, la clave de firma y scripts de un solo uso. local/obsidian-import.mjs convierte los diarios de Obsidian del usuario en un archivo para Import collection.
 
 ## Hoja de ruta
 - ROADMAP.md tiene las fases. Al terminar cada iteración, marcarla y anotar lo pendiente.

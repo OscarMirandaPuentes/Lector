@@ -1,7 +1,7 @@
 # Lector: project rules
 
 App to track hobbies: books, video games, anime, manga, series and movies. Books are added by scanning their barcode and everything else by searching its catalog or by hand; ROADMAP.md says what is implemented.
-Stack: Expo SDK 58 (React Native) + TypeScript + expo-router + expo-sqlite. Test platform: Android with Expo Go.
+Stack: Expo SDK 58 (React Native) + TypeScript + expo-router + expo-sqlite. Test platform: Android with Expo Go, and an APK built on this computer.
 
 ## Language
 The user is practicing English, so this project works in English.
@@ -84,7 +84,9 @@ When a task leaves changes in the working tree, end the reply with the commits r
 - Ivrea Argentina (ISBN 978-84) and Panini Mexico (978-607) are not in any open source checked; see ROADMAP.md. Do not propose scraping manga catalogs (no public API).
 - Cover photos: taken with the camera or chosen from the gallery in src/components/cover-photo.ts (expo-image-picker + expo-image-manipulator, 600 px), with files in Paths.document/covers via src/lib/covers.ts. In the detail screen, the cover itself is the button to change it (src/components/cover-button.tsx). They do not travel inside the export JSON.
 
-- local/ is ignored by git: personal data and one-off scripts. local/obsidian-import.mjs turns the user's Obsidian journals into a file for Import collection.
+- APK: `npm run apk` (scripts/build-apk.mjs) generates android/ again from app.json, so that folder is never edited by hand, and signs with the key in local/android/. Never delete or replace that key, and never change android.package: the installed app could not be updated and would lose its data. The build runs only on this computer; the code is not uploaded to build services. scripts/long-paths.gradle makes every library use CMake 3.31.6, because the default one fails with the long paths of Windows.
+- When importing a collection, cover photos that are not on the phone are left empty (withoutMissingCovers in src/lib/covers.ts).
+- local/ is ignored by git: personal data, the signing key and one-off scripts. local/obsidian-import.mjs turns the user's Obsidian journals into a file for Import collection.
 
 ## Roadmap
 - ROADMAP.md has the phases. When an iteration is finished, mark it and note what is pending.

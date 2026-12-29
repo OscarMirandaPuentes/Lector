@@ -22,6 +22,27 @@ Anime and manga need no key. For the rest, create the free keys and enter them i
 - Games: in the [Twitch developer console](https://dev.twitch.tv/console/apps), register an application with `http://localhost` as the redirect URL and "Confidential" as the client type. Copy the client ID and create a client secret. Twitch asks for two-factor authentication on the account.
 - Steam library: create a [Steam Web API key](https://steamcommunity.com/dev/apikey) and set Game details to Public in the profile's privacy settings. Then use Settings > Import from Steam.
 
+## Building the APK
+
+The APK is the app on its own, without Expo Go or the computer. It is built on this computer and the code is not sent to any service; the build only downloads tools and libraries.
+
+Only the first time, in your own terminal:
+
+1. Install Java: `winget install Microsoft.OpenJDK.17`. Windows asks for permission.
+2. Install the Android tools: `npm run apk:setup`. It asks you to accept the terms of Google and downloads about 1.1 GB.
+
+Every time:
+
+1. Build: `npm run apk`. The result is `dist/lector-1.0.0.apk`, for 64-bit phones. The first build took 27 minutes. Do not edit the code meanwhile, and keep the `android` folder closed in other programs and terminals.
+2. Copy the file to the phone, open it and allow the installation from that app.
+
+Take care of two things:
+
+- The first build creates a signing key in `local/android/`. Make a backup of that folder. Without the key, a new version cannot replace the installed one: the app must be uninstalled, which deletes its data.
+- Do not share the APK: the Google Books key of `.env` can be read inside it.
+
+To move the collection from Expo Go, use Settings > Export collection there and Settings > Import collection in the installed app. They are separate apps, so Expo Go keeps its data. Service keys do not travel in that file: enter them again or use "Load from file". Covers taken with the camera do not travel either.
+
 ## Testing on the phone
 
 1. In the Add tab, choose Books and scan 5 real books, including Spanish editions: each one is saved with its cover.
@@ -47,6 +68,7 @@ Anime and manga need no key. For the rest, create the free keys and enter them i
 21. Close and open the app: it opens on Home, with everything that is in progress. Tap +1 several times quickly on an anime or a series and open its details: every tap was counted. On a book, tap the pencil and type a page; the keyboard does not cover the panel. Tapping the count of any item also lets you type it.
 22. Tap the check of a movie, or of a series that reached its last episode: it leaves Home. Try Undo, which brings it back, and then Rate it.
 23. In Home, tap Update next to Steam after playing something: the hours match Steam, and your status, rating and notes did not change. A game played in the last two weeks that is not in progress appears under Played recently; tap Start.
+24. Install the APK, with the computer off or the development server stopped. Import the collection exported from Expo Go and compare the counts of Settings. Scan a book, search in each catalog, take a cover photo and set a date. Then install a second build over it: the data is still there.
 
 ## Commands
 
@@ -54,4 +76,6 @@ Anime and manga need no key. For the rest, create the free keys and enter them i
 |---|---|
 | `npm start` | Development server |
 | `npm test` | Unit tests |
+| `npm run apk:setup` | Installs the Android tools, only once |
+| `npm run apk` | Builds the APK in `dist/` |
 | `npm run check` | Types, lint, tests and the no-emoji check |

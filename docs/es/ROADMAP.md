@@ -40,6 +40,7 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [x] 2I Plataformas de los juegos: logos de Steam, PlayStation y Nintendo en la ficha, para marcar dónde se compró cada juego. Versión 5 de la exportación. Las funciones nuevas ahora se documentan por categoría, empezando por los [juegos](features/games.md).
 - [x] 2J Ficha: la portada es el botón para cambiarla, con la cámara o la galería; las fechas abren el calendario del teléfono; "I own it" ya no se muestra, y el estado físico está disponible para todos los libros y juegos.
 - [x] 2K Home: nueva primera pestaña con todo lo que está en progreso como tarjetas grandes con portada, con un botón para sumar un episodio, escribir una página o completar; actualización rápida de horas y logros desde Steam, y sugerencias de juegos jugados hace poco.
+- [x] 2L APK creado en esta computadora, sin subir el código: `npm run apk:setup` instala las herramientas y `npm run apk` compila y firma.
 
 ### Pendiente de 2B
 - [ ] Probar en el teléfono (puntos 8 y 9 de la lista del README).
@@ -81,7 +82,13 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [ ] Probar en el teléfono (punto 20 de la lista del README).
 
 ### Pendiente de 2K
-- [ ] Probar en el teléfono (puntos 21, 22 y 23 de la lista del README). La actualización de Steam se probó con respuestas simuladas, no con la cuenta real.
+- [x] Probar la actualización de Steam y sus sugerencias con la cuenta real.
+- [ ] Probar lo demás en el teléfono (puntos 21 y 22 de la lista del README).
+
+### Pendiente de 2L
+- [x] Instalar Java y las herramientas de Android, y crear el primer APK (40 MB).
+- [ ] Hacer un respaldo de la clave de firma (`local/android/`).
+- [ ] Probar en el teléfono (punto 24 de la lista del README).
 
 ### Siguiente
 - [ ] Documentar las funciones nuevas de las demás categorías, un archivo por categoría en docs/features/ (por definir con el usuario).

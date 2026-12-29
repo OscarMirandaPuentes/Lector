@@ -33,7 +33,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 
 **Goal.** Bring the last game sessions up to date from Home, without opening the full Steam import.
 
-**Status.** Implemented (iteration 2K), not yet tested on the phone.
+**Status.** Implemented (iteration 2K) and tested on the phone with the real account.
 
 **Rules**
 - The Update button of Home asks Steam for the whole library, so it also finds sessions older than two weeks.
@@ -45,9 +45,6 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 **Data**
 - The time of the last update and the ids of the games played recently are kept on the phone (`src/lib/db/preferences.ts`) and are not exported.
 - The update is in `src/lib/import/steam-refresh.ts` and the rules of Home in `src/lib/home.ts`.
-
-**Pending**
-- [ ] Test on the phone with the real Steam key (item 23 of the README checklist).
 
 ## Ideas, not approved
 - Filter the Collection by platform.

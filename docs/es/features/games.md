@@ -35,7 +35,7 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 
 **Objetivo.** Poner al día las últimas sesiones de juego desde Home, sin abrir la importación completa de Steam.
 
-**Estado.** Implementada (iteración 2K), todavía sin probar en el teléfono.
+**Estado.** Implementada (iteración 2K) y probada en el teléfono con la cuenta real.
 
 **Reglas**
 - El botón Update de Home le pide a Steam la biblioteca completa, así que también encuentra sesiones de hace más de dos semanas.
@@ -47,9 +47,6 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 **Datos**
 - La hora de la última actualización y los ids de los juegos jugados hace poco se guardan en el teléfono (`src/lib/db/preferences.ts`) y no se exportan.
 - La actualización está en `src/lib/import/steam-refresh.ts` y las reglas de Home en `src/lib/home.ts`.
-
-**Pendiente**
-- [ ] Probar en el teléfono con la clave real de Steam (punto 23 de la lista del README).
 
 ## Ideas, sin aprobar
 - Filtrar Collection por plataforma.
