@@ -213,6 +213,9 @@ export default function SettingsScreen() {
         <AppText variant="small" tone="muted" style={styles.note}>
           Game data from IGDB. Anime and manga data from AniList. Book data from Open Library and Google Books.
         </AppText>
+        <AppText variant="small" tone="muted" style={styles.note}>
+          The Steam, PlayStation and Nintendo logos are trademarks of their owners.
+        </AppText>
       </View>
     </ScrollView>
   );

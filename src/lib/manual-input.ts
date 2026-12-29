@@ -3,13 +3,15 @@
 
 import { toIsbn13 } from '@/lib/isbn';
 import { hasProgressTotal, ownedByDefault, parseTotal } from '@/lib/tracking';
-import type { ItemFormat, ItemStatus, ItemType, NewItemInput } from '@/lib/types';
+import type { GamePlatform, ItemFormat, ItemStatus, ItemType, NewItemInput } from '@/lib/types';
 
 export type ManualItemInput = {
   isbn: string;
   title: string;
   creator: string;
   publisher: string;
+  platforms: GamePlatform[];
+  // For the platforms that are not in the list.
   platform: string;
   year: string;
   total: string;
@@ -22,6 +24,7 @@ export const EMPTY_MANUAL_INPUT: ManualItemInput = {
   title: '',
   creator: '',
   publisher: '',
+  platforms: [],
   platform: '',
   year: '',
   total: '',
@@ -32,7 +35,7 @@ export const EMPTY_MANUAL_INPUT: ManualItemInput = {
 type ManualFields = {
   isbn?: boolean;
   publisher?: boolean;
-  platform?: boolean;
+  platforms?: boolean;
   format?: boolean;
   // Label of the creator and total fields; without a label the form does not show them.
   creator?: string;
@@ -42,7 +45,7 @@ type ManualFields = {
 // Title, year and status are common to every type.
 export const MANUAL_FIELDS: Record<ItemType, ManualFields> = {
   book: { isbn: true, creator: 'Author', publisher: true, total: 'Pages' },
-  game: { platform: true, creator: 'Developer' },
+  game: { platforms: true, creator: 'Developer' },
   anime: { format: true, total: 'Episodes' },
   manga: { creator: 'Author', total: 'Chapters' },
   series: { total: 'Episodes' },
@@ -78,7 +81,8 @@ export function validateManualInput(type: ItemType, input: ManualItemInput): Man
       title,
       creators: creator ? [creator] : [],
       publisher: (fields.publisher && input.publisher.trim()) || null,
-      platform: (fields.platform && input.platform.trim()) || null,
+      platforms: fields.platforms ? input.platforms : [],
+      platform: (fields.platforms && input.platform.trim()) || null,
       releaseYear: year,
       // Books keep their total as the page count, like the ones that come from the APIs.
       pageCount: type === 'book' ? total.value : null,

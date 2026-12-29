@@ -6,6 +6,7 @@ import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react
 import { AchievementsLink } from '@/components/achievements-link';
 import { takeCoverPhoto } from '@/components/cover-photo';
 import { ItemCover } from '@/components/item-cover';
+import { PlatformPicker } from '@/components/platform-picker';
 import { ScoreButton } from '@/components/score-button';
 import { AppText } from '@/components/ui/app-text';
 import { IconButton } from '@/components/ui/icon-button';
@@ -16,8 +17,9 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { deleteLocalCover, isLocalCover, storeCoverPhoto } from '@/lib/covers';
 import { getItemById, listGroup, softDeleteItem, updateItem } from '@/lib/db/items';
-import { isSeparated, separatePatch } from '@/lib/groups';
+import { isSeparated, leavePatch } from '@/lib/groups';
 import { groupAnime } from '@/lib/import/anime-groups';
+import { togglePlatform } from '@/lib/platforms';
 import {
   canScore,
   changeStatus,
@@ -133,7 +135,7 @@ export default function ItemScreen() {
   };
 
   const separate = () => {
-    save(separatePatch(item));
+    save(leavePatch(item));
     setGroupSize(0);
   };
 
@@ -269,16 +271,19 @@ export default function ItemScreen() {
         )}
 
         {item.type === 'game' && (
-          <SavedField
-            key={`platform-${item.platform}`}
-            label="Platform"
-            initialValue={item.platform ?? ''}
-            placeholder="PS5, PC..."
-            onSave={(text) => {
-              save({ platform: text.trim() || null });
-              return null;
-            }}
-          />
+          <>
+            <PlatformPicker value={item.platforms} onToggle={(platform) => save(togglePlatform(item, platform))} />
+            <SavedField
+              key={`platform-${item.platform}`}
+              label="Other platform"
+              initialValue={item.platform ?? ''}
+              placeholder="Xbox, Epic Games..."
+              onSave={(text) => {
+                save({ platform: text.trim() || null });
+                return null;
+              }}
+            />
+          </>
         )}
 
         <View style={[styles.row, styles.alignTop]}>
@@ -345,23 +350,33 @@ export default function ItemScreen() {
         </AppText>
 
         <View style={[styles.actions, { borderTopColor: colors.border }]}>
-          <ListRow
-            icon="checkmark-circle-outline"
-            label="I own it"
-            detail={item.owned ? 'Yes' : 'No'}
-            onPress={() => save({ owned: !item.owned })}
-            showChevron={false}
-          />
+          {/* A marked platform already says it. */}
+          {item.platforms.length === 0 && (
+            <ListRow
+              icon="checkmark-circle-outline"
+              label="I own it"
+              detail={item.owned ? 'Yes' : 'No'}
+              onPress={() => save({ owned: !item.owned })}
+              showChevron={false}
+            />
+          )}
           {item.groupId && groupSize > 1 && (
             <>
               <ListRow
                 icon="layers-outline"
-                label="See all seasons"
+                label="See the whole group"
                 detail={String(groupSize)}
                 onPress={() => router.push({ pathname: '/group/[id]', params: { id: item.groupId ?? '' } })}
               />
               <ListRow icon="remove-circle-outline" label="Separate from group" onPress={separate} showChevron={false} />
             </>
+          )}
+          {groupSize < 2 && (
+            <ListRow
+              icon="albums-outline"
+              label="Group with other items"
+              onPress={() => router.push({ pathname: '/group-items', params: { ids: item.id } })}
+            />
           )}
           {isSeparated(item) && (
             <ListRow

@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native
 
 import { takeCoverPhoto } from '@/components/cover-photo';
 import { ItemCover } from '@/components/item-cover';
+import { PlatformPicker } from '@/components/platform-picker';
 import { AppText } from '@/components/ui/app-text';
 import { Banner } from '@/components/ui/banner';
 import { Select, type Choice } from '@/components/ui/select';
@@ -14,6 +15,7 @@ import { Spacing } from '@/constants/theme';
 import { getLastManualItem } from '@/lib/db/items';
 import { createManualItem } from '@/lib/manual';
 import { EMPTY_MANUAL_INPUT, MANUAL_FIELDS, type ManualErrors, type ManualItemInput } from '@/lib/manual-input';
+import { toggled } from '@/lib/platforms';
 import { draftFromPrevious } from '@/lib/series';
 import { FORMAT_LABEL, ITEM_FORMATS, ITEM_STATUSES, ITEM_TYPES, STATUS_LABEL, TYPE_LABEL } from '@/lib/tracking';
 import type { Item, ItemFormat, ItemStatus } from '@/lib/types';
@@ -27,7 +29,7 @@ const FORMATS: Choice<ItemFormat | null>[] = [
   ...ITEM_FORMATS.map((format) => ({ value: format, label: FORMAT_LABEL[format] })),
 ];
 
-type TextKey = Exclude<keyof ManualItemInput, 'format' | 'status'>;
+type TextKey = Exclude<keyof ManualItemInput, 'format' | 'status' | 'platforms'>;
 
 // Manual entry for any type. For books, it suggests the next volume of the last manually added book.
 export default function NewItemScreen() {
@@ -127,8 +129,21 @@ export default function NewItemScreen() {
           />
         )}
         <TextField label="Title" value={form.title} onChangeText={setField('title')} error={errors.title} />
-        {fields.platform && (
-          <TextField label="Platform" value={form.platform} onChangeText={setField('platform')} placeholder="PS5, PC..." />
+        {fields.platforms && (
+          <>
+            <PlatformPicker
+              value={form.platforms}
+              onToggle={(platform) =>
+                setForm((current) => ({ ...current, platforms: toggled(current.platforms, platform) }))
+              }
+            />
+            <TextField
+              label="Other platform"
+              value={form.platform}
+              onChangeText={setField('platform')}
+              placeholder="Xbox, Epic Games..."
+            />
+          </>
         )}
         {fields.creator && (
           <TextField label={fields.creator} value={form.creator} onChangeText={setField('creator')} />

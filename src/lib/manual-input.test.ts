@@ -35,8 +35,15 @@ describe('validateManualInput', () => {
     expect(result.ok && result.item).toMatchObject({ progress: 26, progressTotal: 26, format: 'tv', owned: false });
   });
 
+  it('builds a game with its platforms', () => {
+    const input = { ...EMPTY_MANUAL_INPUT, title: 'Hades', platforms: ['playstation' as const], platform: ' Xbox ' };
+    const result = validateManualInput('game', input);
+    expect(result.ok && result.item).toMatchObject({ platforms: ['playstation'], platform: 'Xbox', owned: true });
+  });
+
   it('ignores fields that the type does not have', () => {
-    const result = validateManualInput('movie', { ...EMPTY_MANUAL_INPUT, title: 'Alien', isbn: 'bad', total: 'bad' });
-    expect(result.ok && result.item).toMatchObject({ barcode: null, progressTotal: null });
+    const input = { ...EMPTY_MANUAL_INPUT, title: 'Alien', isbn: 'bad', total: 'bad', platforms: ['steam' as const] };
+    const result = validateManualInput('movie', input);
+    expect(result.ok && result.item).toMatchObject({ barcode: null, progressTotal: null, platforms: [] });
   });
 });
