@@ -3,7 +3,10 @@ import { makeItem } from '@/lib/__fixtures__/item';
 import {
   changeScore,
   changeStatus,
-  parseDate,
+  dateFromText,
+  dateToText,
+  formatDate,
+  isCalendarDate,
   parseProgress,
   progressToText,
   scoreLevel,
@@ -84,15 +87,27 @@ describe('score', () => {
   });
 });
 
-describe('fields', () => {
+describe('dates', () => {
   it('accepts only real calendar dates', () => {
-    expect(parseDate('2026-12-28')).toEqual({ ok: true, value: '2026-12-28' });
-    expect(parseDate('2026-02-30').ok).toBe(false);
-    expect(parseDate('28/12/2026').ok).toBe(false);
+    expect(isCalendarDate('2026-12-28')).toBe(true);
+    expect(isCalendarDate('2026-02-30')).toBe(false);
+    expect(isCalendarDate('28/12/2026')).toBe(false);
   });
 
   it('gives today in local time', () => {
     expect(todayDate(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
+  });
+
+  it('goes to the calendar and back without moving to another day', () => {
+    for (const text of ['2026-01-01', '2024-02-29', '2026-12-31']) {
+      expect(dateToText(dateFromText(text))).toBe(text);
+    }
+    expect(dateFromText('2026-12-28').getDate()).toBe(28);
+  });
+
+  it('shows a date with the name of the month', () => {
+    expect(formatDate('2026-12-28')).toBe('28 Dec 2026');
+    expect(formatDate('2026-01-05')).toBe('5 Jan 2026');
   });
 });
 

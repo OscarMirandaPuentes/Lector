@@ -1,21 +1,23 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AchievementsLink } from '@/components/achievements-link';
-import { takeCoverPhoto } from '@/components/cover-photo';
-import { ItemCover } from '@/components/item-cover';
+import { CoverButton, type CoverOrigin } from '@/components/cover-button';
+import { pickCoverPhoto, takeCoverPhoto } from '@/components/cover-photo';
 import { PlatformPicker } from '@/components/platform-picker';
 import { ScoreButton } from '@/components/score-button';
 import { AppText } from '@/components/ui/app-text';
+import { DateField } from '@/components/ui/date-field';
 import { IconButton } from '@/components/ui/icon-button';
 import { ListRow } from '@/components/ui/list-row';
 import { SavedField } from '@/components/ui/saved-field';
 import { Select, type Choice } from '@/components/ui/select';
 import { Spacing } from '@/constants/theme';
+import { useItemSaver } from '@/hooks/use-item-saver';
 import { useTheme } from '@/hooks/use-theme';
-import { deleteLocalCover, isLocalCover, storeCoverPhoto } from '@/lib/covers';
+import { deleteLocalCover, storeCoverPhoto } from '@/lib/covers';
 import { getItemById, listGroup, softDeleteItem, updateItem } from '@/lib/db/items';
 import { isSeparated, leavePatch } from '@/lib/groups';
 import { groupAnime } from '@/lib/import/anime-groups';
@@ -26,7 +28,6 @@ import {
   FORMAT_LABEL,
   hasProgressTotal,
   ITEM_STATUSES,
-  parseDate,
   parseProgress,
   parseTotal,
   PROGRESS_UNIT,
@@ -71,8 +72,7 @@ export default function ItemScreen() {
   const [item, setItem] = useState<Item | null | undefined>(undefined);
   // Items of its group, including this one.
   const [groupSize, setGroupSize] = useState(0);
-  // Saves run one after the other, so two quick changes never overwrite each other.
-  const saveQueue = useRef<Promise<unknown>>(Promise.resolve());
+  const saver = useItemSaver();
 
   useFocusEffect(
     useCallback(() => {
@@ -102,9 +102,7 @@ export default function ItemScreen() {
   const save = (patch: ItemPatch) => {
     if (Object.keys(patch).length === 0) return;
     setItem((current) => (current ? { ...current, ...patch } : current));
-    saveQueue.current = saveQueue.current
-      .then(() => updateItem(db, item.id, patch))
-      .catch(() => Alert.alert('Not saved', 'The last change could not be saved.'));
+    saver.save(item.id, patch);
   };
 
   // Saves a text field if it is valid; otherwise returns the message to show under it.
@@ -115,15 +113,16 @@ export default function ItemScreen() {
   };
 
   // For items without a cover (manual, or no image in the source) or with the wrong cover.
-  const changeCover = async () => {
+  const changeCover = async (origin: CoverOrigin) => {
     try {
-      const result = await takeCoverPhoto();
+      const result = await (origin === 'camera' ? takeCoverPhoto() : pickCoverPhoto());
       if (result.status === 'denied') {
         Alert.alert('No camera permission', 'Allow camera access in the phone settings.');
         return;
       }
       if (result.status !== 'taken') return;
       const previous = item.coverUrl;
+      await saver.settled();
       const updated = await updateItem(db, item.id, { coverUrl: await storeCoverPhoto(result.uri) });
       if (updated) {
         setItem(updated);
@@ -143,7 +142,7 @@ export default function ItemScreen() {
   const joinGroup = async () => {
     const previous: ItemPatch = { groupId: item.groupId, groupTitle: item.groupTitle };
     try {
-      await saveQueue.current;
+      await saver.settled();
       const free = await updateItem(db, item.id, { groupId: null, groupTitle: null });
       if (!free) return;
       const title = await groupAnime(db, free);
@@ -189,7 +188,7 @@ export default function ItemScreen() {
       {/* The first tap outside a field closes the keyboard, which saves the field before anything else happens. */}
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.top}>
-          <ItemCover uri={item.coverUrl} width={112} />
+          <CoverButton uri={item.coverUrl} width={112} onChoose={(origin) => void changeCover(origin)} />
           <View style={styles.topTexts}>
             <AppText variant="title">{item.title}</AppText>
             {item.subtitle ? <AppText tone="muted">{item.subtitle}</AppText> : null}
@@ -286,30 +285,26 @@ export default function ItemScreen() {
           </>
         )}
 
-        <View style={[styles.row, styles.alignTop]}>
+        <View style={styles.row}>
           <View style={styles.flex}>
-            <SavedField
-              key={`started-${item.startedAt}`}
+            <DateField
               label="Started"
-              initialValue={item.startedAt ?? ''}
-              placeholder="YYYY-MM-DD"
-              maxLength={10}
-              onSave={(text) => saveParsed(parseDate(text), (startedAt) => ({ startedAt }))}
+              value={item.startedAt}
+              maximum={item.finishedAt}
+              onChange={(startedAt) => save({ startedAt })}
             />
           </View>
           <View style={styles.flex}>
-            <SavedField
-              key={`finished-${item.finishedAt}`}
+            <DateField
               label="Finished"
-              initialValue={item.finishedAt ?? ''}
-              placeholder="YYYY-MM-DD"
-              maxLength={10}
-              onSave={(text) => saveParsed(parseDate(text), (finishedAt) => ({ finishedAt }))}
+              value={item.finishedAt}
+              minimum={item.startedAt}
+              onChange={(finishedAt) => save({ finishedAt })}
             />
           </View>
         </View>
 
-        {isPhysical && item.owned && (
+        {isPhysical && (
           <Select
             label="Condition"
             options={CONDITIONS}
@@ -350,16 +345,6 @@ export default function ItemScreen() {
         </AppText>
 
         <View style={[styles.actions, { borderTopColor: colors.border }]}>
-          {/* A marked platform already says it. */}
-          {item.platforms.length === 0 && (
-            <ListRow
-              icon="checkmark-circle-outline"
-              label="I own it"
-              detail={item.owned ? 'Yes' : 'No'}
-              onPress={() => save({ owned: !item.owned })}
-              showChevron={false}
-            />
-          )}
           {item.groupId && groupSize > 1 && (
             <>
               <ListRow
@@ -386,12 +371,6 @@ export default function ItemScreen() {
               showChevron={false}
             />
           )}
-          <ListRow
-            icon="camera-outline"
-            label={isLocalCover(item.coverUrl) ? 'Change cover photo' : 'Take cover photo'}
-            onPress={() => void changeCover()}
-            showChevron={false}
-          />
           <ListRow icon="trash-outline" label="Delete from collection" tone="danger" onPress={confirmDelete} />
         </View>
       </ScrollView>
@@ -427,9 +406,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.sm,
-  },
-  alignTop: {
-    alignItems: 'flex-start',
   },
   flex: {
     flex: 1,

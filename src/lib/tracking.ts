@@ -203,16 +203,29 @@ export function isCalendarDate(value: unknown): value is string {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-export function parseDate(text: string): FieldResult<string> {
-  const value = text.trim();
-  if (!value) return { ok: true, value: null };
-  return isCalendarDate(value) ? { ok: true, value } : { ok: false, error: 'Use YYYY-MM-DD.' };
+// Dates are stored as text and the calendar uses Date objects in the phone's time zone.
+// Noon keeps the same day even where the clock changes at midnight.
+export function dateFromText(value: string): Date {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day, 12);
+}
+
+export function dateToText(date: Date): string {
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 // Today in the phone's time zone.
 export function todayDate(now: Date = new Date()): string {
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return dateToText(now);
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// "2026-12-28" becomes "28 Dec 2026".
+export function formatDate(value: string): string {
+  const [year, month, day] = value.split('-').map(Number);
+  return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 
 // Changes that come with a new status; null clears it. Choosing the current status changes nothing.
