@@ -113,6 +113,7 @@ describe('items', () => {
     expect(await titles({})).toHaveLength(3);
     expect(await titles({ type: 'game', status: 'completed' })).toEqual(['Pokémon']);
     expect(await titles({ type: 'game', status: 'none' })).toEqual(['100% Orange Juice']);
+    expect(await titles({ type: 'game', limit: 1 })).toHaveLength(1);
     expect(await titles({ search: 'pokemon' })).toEqual(['Pokémon']);
     expect(await titles({ search: '100%' })).toEqual(['100% Orange Juice']);
 

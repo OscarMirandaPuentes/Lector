@@ -1,50 +1,70 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState } from 'react';
-import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { CoverRow } from '@/components/cover-row';
 import { CurrentCard, currentCardHeight } from '@/components/current-card';
+import { HeroCard } from '@/components/hero-card';
 import { ProgressDialog } from '@/components/progress-dialog';
-import { RecentGameRow } from '@/components/recent-game-row';
+import { StartCard, startCardHeight } from '@/components/start-card';
 import { AppText } from '@/components/ui/app-text';
 import { Banner, type BannerProps } from '@/components/ui/banner';
+import { FloatingButton } from '@/components/ui/floating-button';
 import { TextButton } from '@/components/ui/text-button';
-import { Spacing } from '@/constants/theme';
+import { FloatingButtonSize, Spacing } from '@/constants/theme';
 import { useItemSaver } from '@/hooks/use-item-saver';
 import { listItems, listSteamGames } from '@/lib/db/items';
 import { getSteamRefresh, saveSteamRefresh } from '@/lib/db/preferences';
 import { pendingSaves } from '@/lib/db/save-queue';
-import { describeRefresh, sortCurrent, suggestStarts, type QuickAction, type SteamRefresh } from '@/lib/home';
-import { needsKeys, STEAM_FAILURE_TEXT } from '@/lib/import/steam-account';
+import {
+  describeRefresh,
+  pickUpNext,
+  sortCurrent,
+  suggestStarts,
+  UP_NEXT_LIMIT,
+  type QuickAction,
+  type SteamRefresh,
+} from '@/lib/home';
+import { isSteamSetUp, needsKeys, STEAM_FAILURE_TEXT } from '@/lib/import/steam-account';
 import { refreshSteam, type SteamRefreshResult } from '@/lib/import/steam-refresh';
-import { changeStatus, stepProgress, todayDate } from '@/lib/tracking';
+import { changeStatus, formatProgress, statusLabel, stepProgress, todayDate, TYPE_LABEL } from '@/lib/tracking';
 import type { Item, ItemPatch } from '@/lib/types';
 
-const CARD_MIN_WIDTH = 160;
-const MIN_COLUMNS = 2;
+const CURRENT_WIDTH = 144;
+const START_WIDTH = 116;
 
-type HomeData = { items: Item[]; suggested: Item[]; refresh: SteamRefresh | null };
+type HomeData = {
+  // In progress. The first one is the large card.
+  items: Item[];
+  upNext: Item[];
+  // Games played recently that could be in progress.
+  suggested: Item[];
+  refresh: SteamRefresh | null;
+  hasSteam: boolean;
+};
 
 // The detail screen reads the item again, so it waits for the last tap to be saved.
 const openItem = (id: string) =>
   void pendingSaves().then(() => router.push({ pathname: '/item/[id]', params: { id } }));
 
-function noticeOf(result: SteamRefreshResult): BannerProps {
+// "last" is the update before this one.
+function noticeOf(result: SteamRefreshResult, last: SteamRefresh | null): BannerProps {
   if (!result.ok) {
     return {
       title: 'Not updated',
-      message: STEAM_FAILURE_TEXT[result.reason],
+      message: `${STEAM_FAILURE_TEXT[result.reason]}${last ? ` ${describeRefresh(last)}.` : ''}`,
       icon: 'alert-circle-outline',
       iconTone: 'danger',
       actions: needsKeys(result.reason) ? [{ label: 'Service keys', onPress: () => router.push('/keys') }] : [],
     };
   }
-  const { updated, missing } = result;
+  const { updated, missing, refresh } = result;
   return {
     title: updated === 0 ? 'Already up to date' : `${updated} ${updated === 1 ? 'game' : 'games'} updated`,
     message:
       missing.length === 0
-        ? undefined
+        ? describeRefresh(refresh)
         : missing.length === 1
           ? `You also played ${missing[0]}, which is not imported yet.`
           : `You also played ${missing.length} games that are not imported yet.`,
@@ -53,10 +73,12 @@ function noticeOf(result: SteamRefreshResult): BannerProps {
   };
 }
 
-// First tab: what the user is watching, playing or reading now, with one button to update each item.
+const kindOf = (item: Item) => [TYPE_LABEL[item.type], item.releaseYear].filter(Boolean).join(' · ');
+const playedOf = (item: Item) => `${formatProgress(item.type, item.progress ?? 0, null)} · ${statusLabel(item.status)}`;
+
+// First tab: what the user is watching, playing or reading now, with one button to update each item, and what could be next.
 export default function HomeScreen() {
   const db = useSQLiteContext();
-  const window = useWindowDimensions();
   const saveItem = useItemSaver();
   const [data, setData] = useState<HomeData | null>(null);
   const [typingId, setTypingId] = useState<string | null>(null);
@@ -79,11 +101,16 @@ export default function HomeScreen() {
       before = changes.current;
       await pendingSaves();
       const refresh = await getSteamRefresh().catch(() => null);
-      const [items, games] = await Promise.all([
+      const recentAppIds = refresh?.recentAppIds ?? [];
+      const [items, planned, games, hasSteam] = await Promise.all([
         listItems(db, { status: 'in_progress' }),
-        listSteamGames(db, refresh?.recentAppIds ?? []),
+        // Some may be left out because they are also suggested.
+        listItems(db, { status: 'planned', limit: UP_NEXT_LIMIT + recentAppIds.length }),
+        listSteamGames(db, recentAppIds),
+        isSteamSetUp().catch(() => false),
       ]);
-      next = { items: sortCurrent(items), suggested: suggestStarts(games, refresh), refresh };
+      const suggested = suggestStarts(games, refresh);
+      next = { items: sortCurrent(items), upNext: pickUpNext(planned, suggested), suggested, refresh, hasSteam };
       // A tap during the reading would be lost from the screen, so it is read again.
     } while (before !== changes.current);
     show(next);
@@ -105,6 +132,7 @@ export default function HomeScreen() {
       show({
         ...latest.current,
         items: toItems(latest.current.items),
+        upNext: latest.current.upNext.filter((item) => item.id !== id),
         suggested: latest.current.suggested.filter((item) => item.id !== id),
       });
       saveItem(id, patch);
@@ -156,12 +184,16 @@ export default function HomeScreen() {
     [complete, setProgress],
   );
 
-  const start = (item: Item) => {
-    const patch = changeStatus(item, 'in_progress', todayDate());
-    change(item.id, patch, (items) => [{ ...item, ...patch }, ...items]);
-  };
+  const start = useCallback(
+    (item: Item) => {
+      const patch = changeStatus(item, 'in_progress', todayDate());
+      change(item.id, patch, (items) => [{ ...item, ...patch }, ...items]);
+    },
+    [change],
+  );
 
   const updateFromSteam = async () => {
+    const last = latest.current?.refresh ?? null;
     setUpdating(true);
     setNotice(null);
     try {
@@ -171,7 +203,7 @@ export default function HomeScreen() {
         await saveSteamRefresh(result.refresh);
         await load();
       }
-      setNotice(noticeOf(result));
+      setNotice(noticeOf(result, last));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       setNotice({ title: 'Not updated', message, icon: 'alert-circle-outline', iconTone: 'danger' });
@@ -183,53 +215,59 @@ export default function HomeScreen() {
   // Nothing is drawn until the first reading ends, which only takes an instant.
   if (!data) return null;
 
-  const contentWidth = window.width - Spacing.lg * 2;
-  const columns = Math.max(MIN_COLUMNS, Math.floor((contentWidth + Spacing.lg) / (CARD_MIN_WIDTH + Spacing.lg)));
-  const cardWidth = Math.floor((contentWidth - Spacing.lg * (columns - 1)) / columns);
-  const rowHeight = currentCardHeight(cardWidth) + Spacing.lg;
+  const [current, ...others] = data.items;
   const typing = data.items.find((item) => item.id === typingId);
 
   return (
     <View style={styles.screen}>
-      <View style={styles.steam}>
-        <View style={styles.flex}>
-          <AppText style={styles.strong}>Steam</AppText>
-          <AppText variant="small" tone="muted">
-            {describeRefresh(data.refresh)}
-          </AppText>
-        </View>
-        <TextButton icon="refresh-outline" label="Update" loading={updating} onPress={() => void updateFromSteam()} />
-      </View>
-      <FlatList
-        key={columns}
-        data={data.items}
-        numColumns={columns}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <CurrentCard item={item} width={cardWidth} onOpen={openItem} onAction={act} />}
-        getItemLayout={(_, index) => ({ length: rowHeight, offset: rowHeight * index, index })}
-        columnWrapperStyle={styles.cards}
-        ListEmptyComponent={
-          <View style={styles.empty}>
-            <AppText variant="title">Nothing in progress</AppText>
-            <AppText tone="muted" style={styles.centered}>
-              Set an item to In progress and it will appear here.
-            </AppText>
-            <TextButton label="Open collection" onPress={() => router.navigate('/collection')} />
-          </View>
-        }
-        ListFooterComponent={
-          data.suggested.length > 0 ? (
-            <View style={styles.recent}>
-              <AppText variant="label" tone="muted">
-                Played recently
+      <View style={styles.screen}>
+        <ScrollView contentContainerStyle={[styles.content, data.hasSteam && styles.roomForButton]}>
+          {current ? (
+            <HeroCard item={current} onOpen={openItem} onAction={act} />
+          ) : (
+            <View style={styles.empty}>
+              <AppText variant="title">Nothing in progress</AppText>
+              <AppText tone="muted" style={styles.centered}>
+                Set an item to In progress and it will appear here.
               </AppText>
-              {data.suggested.map((item) => (
-                <RecentGameRow key={item.id} item={item} onOpen={openItem} onStart={() => start(item)} />
-              ))}
+              <TextButton label="Open collection" onPress={() => router.navigate('/collection')} />
             </View>
-          ) : undefined
-        }
-      />
+          )}
+          <CoverRow
+            title="Continue"
+            items={others}
+            width={CURRENT_WIDTH}
+            height={currentCardHeight(CURRENT_WIDTH)}
+            renderItem={(item) => <CurrentCard item={item} width={CURRENT_WIDTH} onOpen={openItem} onAction={act} />}
+          />
+          <CoverRow
+            title="Up next"
+            items={data.upNext}
+            width={START_WIDTH}
+            height={startCardHeight(START_WIDTH)}
+            renderItem={(item) => (
+              <StartCard item={item} width={START_WIDTH} detail={kindOf(item)} onOpen={openItem} onStart={start} />
+            )}
+          />
+          <CoverRow
+            title="Played recently"
+            items={data.suggested}
+            width={START_WIDTH}
+            height={startCardHeight(START_WIDTH)}
+            renderItem={(item) => (
+              <StartCard item={item} width={START_WIDTH} detail={playedOf(item)} onOpen={openItem} onStart={start} />
+            )}
+          />
+        </ScrollView>
+        {data.hasSteam && (
+          <FloatingButton
+            icon="sync-outline"
+            accessibilityLabel={`Update from Steam. ${describeRefresh(data.refresh)}`}
+            loading={updating}
+            onPress={() => void updateFromSteam()}
+          />
+        )}
+      </View>
       {notice && (
         <View style={styles.notice}>
           <Banner {...notice} onDismiss={() => setNotice(null)} />
@@ -250,41 +288,25 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
-  flex: {
-    flex: 1,
+  content: {
+    gap: Spacing.xl,
+    paddingBottom: Spacing.xl,
   },
-  strong: {
-    fontWeight: '600',
-  },
-  steam: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
-  },
-  // The bottom margin is part of the row height given to getItemLayout.
-  cards: {
-    gap: Spacing.lg,
-    marginBottom: Spacing.lg,
-    paddingHorizontal: Spacing.lg,
+  // The button does not cover the end of the last row.
+  roomForButton: {
+    paddingBottom: FloatingButtonSize + Spacing.xxl,
   },
   empty: {
     alignItems: 'center',
     gap: Spacing.md,
     paddingHorizontal: Spacing.xl,
-    paddingVertical: Spacing.xxl,
+    paddingTop: Spacing.xxl,
   },
   centered: {
     textAlign: 'center',
   },
-  recent: {
-    gap: Spacing.md,
-    paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.lg,
-  },
   notice: {
     paddingHorizontal: Spacing.lg,
-    paddingBottom: Spacing.md,
+    paddingVertical: Spacing.md,
   },
 });

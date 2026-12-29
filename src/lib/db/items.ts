@@ -251,6 +251,16 @@ export async function findActiveBySource(
   return row ? fromRow(row) : null;
 }
 
+// Where each item came from, to know which results of a search are already in the collection.
+export type SavedRef = Pick<Item, 'id' | 'type' | 'source' | 'sourceId' | 'barcode'>;
+
+export async function listSavedRefs(db: SQLiteDatabase): Promise<SavedRef[]> {
+  return db.getAllAsync<SavedRef>(
+    `SELECT id, type, source, source_id AS sourceId, barcode FROM items
+     WHERE deleted_at IS NULL AND (source_id IS NOT NULL OR barcode IS NOT NULL)`,
+  );
+}
+
 // Active item of the same type whose title or subtitle matches any of the given titles.
 export async function findSimilarTitle(
   db: SQLiteDatabase,
@@ -292,16 +302,18 @@ function escapeLike(value: string): string {
 
 export type ItemFilter = {
   type?: ItemType | null;
-  // 'none' selects the items without a status.
+  // 'none' selects the backlog: the items without a status.
   status?: ItemStatus | 'none' | null;
   search?: string;
+  // The newest ones, up to this number.
+  limit?: number;
 };
 
 // Active items that match the filter, newest first.
 // The search ignores case and accents (see lib/text.ts).
 export async function listItems(db: SQLiteDatabase, filter: ItemFilter = {}): Promise<Item[]> {
   const conditions = ['deleted_at IS NULL'];
-  const params: string[] = [];
+  const params: (string | number)[] = [];
   if (filter.type) {
     conditions.push('type = ?');
     params.push(filter.type);
@@ -317,8 +329,10 @@ export async function listItems(db: SQLiteDatabase, filter: ItemFilter = {}): Pr
     conditions.push("search_text LIKE ? ESCAPE '\\'");
     params.push(`%${escapeLike(term)}%`);
   }
+  if (filter.limit !== undefined) params.push(filter.limit);
   const rows = await db.getAllAsync<ItemRow>(
-    `SELECT ${COLUMNS} FROM items WHERE ${conditions.join(' AND ')} ORDER BY created_at DESC, title ASC`,
+    `SELECT ${COLUMNS} FROM items WHERE ${conditions.join(' AND ')} ORDER BY created_at DESC, title ASC
+     ${filter.limit === undefined ? '' : 'LIMIT ?'}`,
     params,
   );
   return rows.map(fromRow);

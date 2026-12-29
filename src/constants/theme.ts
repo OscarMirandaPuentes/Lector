@@ -88,5 +88,8 @@ export const IconSize = {
   option: 36,
 } as const;
 
+// Diameter of the button that floats over Home.
+export const FloatingButtonSize = 56;
+
 // Side of the platform logos in the detail screen of a game.
 export const PlatformLogoSize = 24;

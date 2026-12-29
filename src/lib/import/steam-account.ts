@@ -21,6 +21,12 @@ export function needsKeys(reason: SteamFailure): boolean {
   return reason === 'missing_key' || reason === 'credentials' || reason === 'no_profile';
 }
 
+// True if the user has saved the key and the profile. It does not check them.
+export async function isSteamSetUp(): Promise<boolean> {
+  const { steam_key: key, steam_profile: profile } = await getCredentials();
+  return Boolean(key && profile);
+}
+
 export type SteamAccount = { ok: true; key: string; steamId: string } | { ok: false; reason: SteamFailure };
 
 // Throws HttpError if Steam does not answer.
