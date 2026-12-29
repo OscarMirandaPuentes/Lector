@@ -1,13 +1,17 @@
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AchievementsLink } from '@/components/achievements-link';
+import { CoverBackdrop } from '@/components/cover-backdrop';
 import { CoverButton, type CoverOrigin } from '@/components/cover-button';
 import { pickCoverPhoto, takeCoverPhoto } from '@/components/cover-photo';
+import { DetailBar, useDetailBarHeight, type DetailBarLook } from '@/components/detail-bar';
 import { PlatformPicker } from '@/components/platform-picker';
 import { ScoreButton } from '@/components/score-button';
+import { StatusPill } from '@/components/status-pill';
 import { AppText } from '@/components/ui/app-text';
 import { DateField } from '@/components/ui/date-field';
 import { IconButton } from '@/components/ui/icon-button';
@@ -28,20 +32,18 @@ import {
   changeStatus,
   FORMAT_LABEL,
   hasProgressTotal,
-  ITEM_STATUSES,
   parseProgress,
   parseTotal,
   PROGRESS_UNIT,
   progressToText,
   progressTotalOf,
-  STATUS_LABEL,
   steamAppIdOf,
   stepProgress,
   todayDate,
   TYPE_LABEL,
   type FieldResult,
 } from '@/lib/tracking';
-import type { Item, ItemCondition, ItemPatch, ItemSource, ItemStatus } from '@/lib/types';
+import type { Item, ItemCondition, ItemPatch, ItemSource } from '@/lib/types';
 
 const SOURCE_LABEL: Record<ItemSource, string> = {
   google_books: 'Google Books',
@@ -61,18 +63,23 @@ const CONDITIONS: Choice<ItemCondition | null>[] = [
   { value: 'used', label: 'Used' },
 ];
 
-const STATUSES: Choice<ItemStatus | null>[] = [
-  { value: null, label: 'No status' },
-  ...ITEM_STATUSES.map((status) => ({ value: status, label: STATUS_LABEL[status] })),
-];
+// Height of the cover behind the header: relative to the width of the screen, with a limit for wide screens.
+const BACKDROP_RATIO = 1.1;
+const BACKDROP_MAX_PART = 0.55;
+const EMPTY_BACKDROP_RATIO = 0.4;
 
 export default function ItemScreen() {
   const db = useSQLiteContext();
   const { colors } = useTheme();
+  const window = useWindowDimensions();
+  const isFocused = useIsFocused();
+  const barHeight = useDetailBarHeight();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [item, setItem] = useState<Item | null | undefined>(undefined);
   // Items of its group, including this one.
   const [groupSize, setGroupSize] = useState(0);
+  // The title went under the bar, so the bar shows it.
+  const [isScrolled, setIsScrolled] = useState(false);
   const saveItem = useItemSaver();
 
   useFocusEffect(
@@ -93,8 +100,11 @@ export default function ItemScreen() {
   if (item === undefined) return null;
   if (item === null) {
     return (
-      <View style={styles.missing}>
-        <AppText tone="muted">This item is no longer in your collection.</AppText>
+      <View style={styles.screen}>
+        <View style={styles.missing}>
+          <AppText tone="muted">This item is no longer in your collection.</AppText>
+        </View>
+        <DetailBar title="" look="solid" />
       </View>
     );
   }
@@ -183,39 +193,45 @@ export default function ItemScreen() {
   const unit = PROGRESS_UNIT[item.type];
   const total = progressTotalOf(item);
   const isPhysical = item.type === 'book' || item.type === 'game';
+  const hasCover = item.coverUrl !== null;
+  const backdropHeight = Math.round(
+    Math.min(window.width * (hasCover ? BACKDROP_RATIO : EMPTY_BACKDROP_RATIO), window.height * BACKDROP_MAX_PART),
+  );
+  // The text starts where the cover has almost faded out.
+  const headerTop = Math.max(barHeight, backdropHeight - Spacing.xxl);
+  const barLook: DetailBarLook = isScrolled ? 'solid' : hasCover ? 'cover' : 'plain';
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       {/* The first tap outside a field closes the keyboard, which saves the field before anything else happens. */}
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: headerTop }]}
+        scrollEventThrottle={16}
+        onScroll={({ nativeEvent }) => setIsScrolled(nativeEvent.contentOffset.y > headerTop - barHeight + Spacing.lg)}>
+        <CoverBackdrop uri={item.coverUrl} width={window.width} height={backdropHeight} />
         <View style={styles.top}>
-          <CoverButton uri={item.coverUrl} width={112} onChoose={(origin) => void changeCover(origin)} />
-          <View style={styles.topTexts}>
-            <AppText variant="title">{item.title}</AppText>
-            {item.subtitle ? <AppText tone="muted">{item.subtitle}</AppText> : null}
-            {item.creators.length > 0 && <AppText>{item.creators.join(', ')}</AppText>}
-            <AppText variant="small" tone="muted">
-              {facts.join(' · ')}
+          <AppText variant="heading" accessibilityRole="header" style={styles.centered}>
+            {item.title}
+          </AppText>
+          {item.subtitle ? (
+            <AppText tone="muted" style={styles.centered}>
+              {item.subtitle}
             </AppText>
-            {item.barcode ? (
-              <AppText variant="small" tone="muted">
-                ISBN {item.barcode}
-              </AppText>
-            ) : null}
-            {canScore(item.status) && (
-              <View style={styles.score}>
-                <ScoreButton item={item} onChange={save} />
-              </View>
-            )}
+          ) : null}
+          {item.creators.length > 0 && <AppText style={styles.centered}>{item.creators.join(', ')}</AppText>}
+          <AppText variant="small" tone="muted" style={styles.centered}>
+            {facts.join(' · ')}
+          </AppText>
+          {item.barcode ? (
+            <AppText variant="small" tone="muted">
+              ISBN {item.barcode}
+            </AppText>
+          ) : null}
+          <View style={styles.tracking}>
+            <StatusPill status={item.status} onChange={(status) => save(changeStatus(item, status, todayDate()))} />
+            {canScore(item.status) && <ScoreButton item={item} onChange={save} />}
           </View>
         </View>
-
-        <Select
-          label="Status"
-          options={STATUSES}
-          value={item.status}
-          onChange={(status) => save(changeStatus(item, status, todayDate()))}
-        />
 
         {unit !== null && (
           <View style={styles.section}>
@@ -375,6 +391,19 @@ export default function ItemScreen() {
           <ListRow icon="trash-outline" label="Delete from collection" tone="danger" onPress={confirmDelete} />
         </View>
       </ScrollView>
+      <DetailBar
+        title={item.title}
+        look={barLook}
+        right={
+          <CoverButton
+            hasCover={hasCover}
+            tone={barLook === 'cover' ? 'overlay' : 'default'}
+            onChoose={(origin) => void changeCover(origin)}
+          />
+        }
+      />
+      {/* Light text over the dark top of the cover. Only here: another screen may be open on top. */}
+      {isFocused && <StatusBar style={barLook === 'cover' ? 'light' : 'auto'} />}
     </KeyboardAvoidingView>
   );
 }
@@ -393,12 +422,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   top: {
-    flexDirection: 'row',
-    gap: Spacing.lg,
-  },
-  topTexts: {
-    flex: 1,
+    alignItems: 'center',
     gap: Spacing.xs,
+  },
+  centered: {
+    textAlign: 'center',
+  },
+  tracking: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+    paddingTop: Spacing.md,
   },
   section: {
     gap: Spacing.sm,
@@ -410,10 +444,6 @@ const styles = StyleSheet.create({
   },
   flex: {
     flex: 1,
-  },
-  score: {
-    alignItems: 'flex-start',
-    paddingTop: Spacing.sm,
   },
   notes: {
     minHeight: 88,

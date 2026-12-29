@@ -4,10 +4,10 @@ import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import { IconSize, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
-import { ItemCover } from './item-cover';
 import { AppText } from './ui/app-text';
 import { Dialog } from './ui/dialog';
 import { Icon, type IconName } from './ui/icon';
+import { IconButton } from './ui/icon-button';
 
 export type CoverOrigin = 'camera' | 'gallery';
 
@@ -17,16 +17,17 @@ const OPTIONS: { origin: CoverOrigin; icon: IconName; label: string }[] = [
 ];
 
 type CoverButtonProps = {
-  uri: string | null;
-  width: number;
+  hasCover: boolean;
+  // "overlay" while it is over the cover.
+  tone: 'default' | 'overlay';
   onChoose: (origin: CoverOrigin) => void;
 };
 
-// Cover that opens a dialog to change it. Without a cover, a dotted box takes its place.
-export function CoverButton({ uri, width, onChoose }: CoverButtonProps) {
+// Round button that opens a dialog to change the cover of an item.
+export function CoverButton({ hasCover, tone, onChoose }: CoverButtonProps) {
   const { colors } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
-  const action = uri ? 'Change cover' : 'Add cover';
+  const action = hasCover ? 'Change cover' : 'Add cover';
 
   const open = () => {
     Keyboard.dismiss();
@@ -34,28 +35,8 @@ export function CoverButton({ uri, width, onChoose }: CoverButtonProps) {
   };
 
   return (
-    <View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={action}
-        onPress={open}
-        style={({ pressed }) => pressed && styles.pressed}>
-        {uri ? (
-          <>
-            <ItemCover uri={uri} width={width} />
-            <View style={[styles.badge, { backgroundColor: colors.coverOverlay }]}>
-              <Icon name="camera-outline" color={colors.onOverlay} />
-            </View>
-          </>
-        ) : (
-          <View style={[styles.empty, { width, height: width * 1.5, borderColor: colors.textMuted }]}>
-            <Icon name="camera-outline" color={colors.textMuted} />
-            <AppText variant="small" tone="muted">
-              {action}
-            </AppText>
-          </View>
-        )}
-      </Pressable>
+    <>
+      <IconButton icon="camera-outline" accessibilityLabel={action} tone={tone} onPress={open} />
       {isOpen && (
         <Dialog title={action} onClose={() => setIsOpen(false)}>
           <View style={styles.options}>
@@ -79,26 +60,11 @@ export function CoverButton({ uri, width, onChoose }: CoverButtonProps) {
           </View>
         </Dialog>
       )}
-    </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  badge: {
-    position: 'absolute',
-    right: Spacing.xs,
-    bottom: Spacing.xs,
-    padding: Spacing.xs,
-    borderRadius: Radius.sm,
-  },
-  empty: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.xs,
-    borderWidth: 2,
-    borderStyle: 'dotted',
-    borderRadius: Radius.sm,
-  },
   options: {
     flexDirection: 'row',
     gap: Spacing.md,

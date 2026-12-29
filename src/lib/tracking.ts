@@ -161,12 +161,6 @@ export function changeScore(item: Item, score: number | null): ItemPatch {
 
 export type ScoreLevel = 'high' | 'mid' | 'low';
 
-export const SCORE_LEVEL_LABEL: Record<ScoreLevel, string> = {
-  high: 'Favorable',
-  mid: 'Mixed',
-  low: 'Unfavorable',
-};
-
 export function scoreLevel(score: number): ScoreLevel {
   if (score >= 7) return 'high';
   return score >= 4 ? 'mid' : 'low';

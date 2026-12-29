@@ -1,11 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Radius, ScoreSize, Spacing } from '@/constants/theme';
+import { Radius, ScoreSize } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { changeScore, SCORE_LEVEL_LABEL, scoreLevel, scoreOfItem, SCORES } from '@/lib/tracking';
+import { changeScore, scoreOfItem, SCORES } from '@/lib/tracking';
 import type { Item, ItemPatch } from '@/lib/types';
 
-import { AppText } from './ui/app-text';
 import { Icon } from './ui/icon';
 import { ScoreBadge } from './ui/score-badge';
 import { Select, type Choice } from './ui/select';
@@ -32,38 +31,25 @@ export function ScoreButton({ item, onChange }: ScoreButtonProps) {
       options={OPTIONS}
       value={score}
       onChange={(next) => onChange(changeScore(item, next))}>
-      <View style={styles.row}>
-        {score === null ? (
-          <View style={[styles.empty, { borderColor: colors.textMuted }]}>
-            <Icon name="star-outline" color={colors.textMuted} />
-          </View>
-        ) : (
-          <ScoreBadge score={score} size="detail" />
-        )}
-        <AppText tone={score === null ? 'muted' : 'default'} style={styles.text}>
-          {score === null ? 'Rate it' : SCORE_LEVEL_LABEL[scoreLevel(score)]}
-        </AppText>
-      </View>
+      {score === null ? (
+        <View style={[styles.empty, { borderColor: colors.textMuted }]}>
+          <Icon name="star-outline" color={colors.textMuted} />
+        </View>
+      ) : (
+        <ScoreBadge score={score} size="status" />
+      )}
     </Select>
   );
 }
 
 const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-  },
   empty: {
-    width: ScoreSize.detail,
-    height: ScoreSize.detail,
+    width: ScoreSize.status,
+    height: ScoreSize.status,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
     borderStyle: 'dotted',
     borderRadius: Radius.sm,
-  },
-  text: {
-    fontWeight: '600',
   },
 });

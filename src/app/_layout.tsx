@@ -33,7 +33,8 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: colors.background },
           }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="item/[id]" options={{ title: 'Details' }} />
+          {/* It draws its own bar over the cover (src/components/detail-bar.tsx). */}
+          <Stack.Screen name="item/[id]" options={{ title: 'Details', headerShown: false }} />
           <Stack.Screen name="group/[id]" options={{ title: 'Group' }} />
           <Stack.Screen name="achievements/[id]" options={{ title: 'Achievements' }} />
           <Stack.Screen name="item/new" options={{ title: 'Add' }} />
