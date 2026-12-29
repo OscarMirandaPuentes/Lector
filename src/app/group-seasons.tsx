@@ -2,12 +2,11 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 
-import { ItemCover } from '@/components/item-cover';
+import { CheckRow } from '@/components/check-row';
 import { ITEM_ROW_HEIGHT } from '@/components/item-row';
 import { AppText } from '@/components/ui/app-text';
-import { Icon } from '@/components/ui/icon';
 import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -158,36 +157,16 @@ export default function GroupSeasonsScreen() {
 }
 
 function ProposalRow({ group, selected, onPress }: { group: ItemGroup; selected: boolean; onPress: () => void }) {
-  const { colors } = useTheme();
   const { coverUrl, count, years } = summarizeGroup(group);
   return (
-    <Pressable
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected }}
-      accessibilityLabel={`${group.title}, ${count}`}
+    <CheckRow
+      id={group.id}
+      title={group.title}
+      coverUrl={coverUrl}
+      details={[[count, years].filter(Boolean).join(' · '), group.items.map((item) => item.title).join(', ')]}
+      selected={selected}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.row,
-        { borderBottomColor: colors.border },
-        (pressed || !selected) && styles.dimmed,
-      ]}>
-      <ItemCover uri={coverUrl} width={48} recyclingKey={group.id} />
-      <View style={styles.texts}>
-        <AppText numberOfLines={1} style={styles.title}>
-          {group.title}
-        </AppText>
-        <AppText variant="small" tone="muted" numberOfLines={1}>
-          {[count, years].filter(Boolean).join(' · ')}
-        </AppText>
-        <AppText variant="small" tone="muted" numberOfLines={1}>
-          {group.items.map((item) => item.title).join(', ')}
-        </AppText>
-      </View>
-      <Icon
-        name={selected ? 'checkmark-circle-outline' : 'ellipse-outline'}
-        color={selected ? colors.accent : colors.textMuted}
-      />
-    </Pressable>
+    />
   );
 }
 
@@ -205,23 +184,5 @@ const styles = StyleSheet.create({
   },
   centered: {
     textAlign: 'center',
-  },
-  row: {
-    height: ITEM_ROW_HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    paddingHorizontal: Spacing.lg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  texts: {
-    flex: 1,
-    gap: 2,
-  },
-  title: {
-    fontWeight: '600',
-  },
-  dimmed: {
-    opacity: 0.6,
   },
 });

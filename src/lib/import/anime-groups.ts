@@ -4,13 +4,14 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { catalogFailureOf, type CatalogFailure } from '@/lib/catalog';
 import { applyImport, listItems } from '@/lib/db/items';
-import { anilistGroupId, separatePatch, sortMembers, toGroup, type ItemGroup } from '@/lib/groups';
+import { anilistGroupId, isSeparated, separatePatch, sortMembers, toGroup, type ItemGroup } from '@/lib/groups';
 import { fetchAnimeLinks, type AnimeLinks } from '@/lib/lookup/anilist';
 import type { Item } from '@/lib/types';
 
 import type { ImportPlan, ImportUpdate } from './plan';
 
-export type AnimeRoot = { id: string; title: string };
+// path: from the entry to the root, both included.
+export type AnimeRoot = { id: string; title: string; path: string[] };
 export type RootsResult = { roots: Map<string, AnimeRoot>; failure: CatalogFailure | null };
 
 const IDS_PER_REQUEST = 50;
@@ -63,7 +64,7 @@ export async function findAnimeRoots(ids: string[], options: RootOptions = {}): 
       const { prequelId } = current;
       const previous: AnimeLinks | null | undefined = prequelId ? known.get(prequelId) : null;
       if (previous === null) {
-        roots.set(id, { id: current.id, title: current.title });
+        roots.set(id, { id: current.id, title: current.title, path: [...visited] });
         break;
       }
       current = previous;
@@ -87,11 +88,21 @@ export type GroupProposal = {
   updates: ImportUpdate[];
 };
 
+// The group of its closest prequel in the collection, which the user may have changed by hand. Otherwise, the one of its root.
+// A group that already exists keeps its name.
+function groupFor(items: Item[], root: AnimeRoot): { groupId: string; groupTitle: string } {
+  const grouped = items.filter((item) => item.source === 'anilist' && item.groupId !== null && !isSeparated(item));
+  const prequel = root.path.map((id) => grouped.find((item) => item.sourceId === id)).find(Boolean);
+  const groupId = prequel?.groupId ?? anilistGroupId(root.id);
+  const named = items.find((item) => item.groupId === groupId && item.groupTitle);
+  return { groupId, groupTitle: named?.groupTitle ?? root.title };
+}
+
 // "items" are the active anime of the collection.
 export function proposeGroups(items: Item[], roots: Map<string, AnimeRoot>): GroupProposal {
   const updates = items.filter(canBeGrouped).flatMap((item) => {
     const root = roots.get(item.sourceId ?? '');
-    return root ? [{ item, patch: { groupId: anilistGroupId(root.id), groupTitle: root.title } }] : [];
+    return root ? [{ item, patch: groupFor(items, root) }] : [];
   });
   const groups = [...new Set(updates.map(({ patch }) => patch.groupId))].flatMap((groupId) => {
     const members = [
@@ -126,7 +137,8 @@ export async function groupAnime(db: SQLiteDatabase, item: Item, options: RootOp
 
   // Read again: the user may have changed something during the search.
   const proposal = proposeGroups(await listItems(db, { type: 'anime' }), roots);
-  const groupId = anilistGroupId(root.id);
+  const groupId = proposal.updates.find((update) => update.item.id === item.id)?.patch.groupId;
+  if (!groupId) return null;
   const updates = proposal.updates.filter(({ patch }) => patch.groupId === groupId);
   await applyImport(db, { add: [], update: updates, unchanged: 0, deleted: 0 });
   return proposal.groups.find((group) => group.id === groupId)?.title ?? null;

@@ -17,6 +17,7 @@ import type { Item } from '@/lib/types';
 import { ItemCover } from './item-cover';
 import { TrackingLine } from './tracking-line';
 import { AppText } from './ui/app-text';
+import { Icon } from './ui/icon';
 import { ScoreBadge } from './ui/score-badge';
 
 const COVER_WIDTH = 48;
@@ -27,14 +28,21 @@ function join(parts: (string | null | undefined)[]): string {
   return parts.filter(Boolean).join(' · ');
 }
 
+type RowSelection = {
+  onLongPress?: (id: string) => void;
+  // Only while the user is choosing items to group: a check takes the place of the score.
+  selected?: boolean;
+  disabled?: boolean;
+};
+
 type ItemRowProps = {
   item: Item;
   // The type is only useful when the list mixes several.
   showType: boolean;
   onPress: (id: string) => void;
-};
+} & RowSelection;
 
-export const ItemRow = memo(function ItemRow({ item, showType, onPress }: ItemRowProps) {
+export const ItemRow = memo(function ItemRow({ item, showType, onPress, ...selection }: ItemRowProps) {
   return (
     <Row
       id={item.id}
@@ -56,6 +64,7 @@ export const ItemRow = memo(function ItemRow({ item, showType, onPress }: ItemRo
       achievementsTotal={item.achievementsTotal}
       score={scoreOfItem(item)}
       onPress={() => onPress(item.id)}
+      {...selection}
     />
   );
 });
@@ -64,10 +73,10 @@ type GroupRowProps = {
   group: ItemGroup;
   showType: boolean;
   onPress: (groupId: string) => void;
-};
+} & RowSelection;
 
 // One row for all the seasons of a group.
-export const GroupRow = memo(function GroupRow({ group, showType, onPress }: GroupRowProps) {
+export const GroupRow = memo(function GroupRow({ group, showType, onPress, ...selection }: GroupRowProps) {
   const { coverUrl, count, years, status, progress, progressTotal, score } = summarizeGroup(group);
   return (
     <Row
@@ -78,6 +87,7 @@ export const GroupRow = memo(function GroupRow({ group, showType, onPress }: Gro
       tracking={{ type: group.items[0].type, status, progress, progressTotal }}
       score={score}
       onPress={() => onPress(group.id)}
+      {...selection}
     />
   );
 });
@@ -92,7 +102,7 @@ type RowProps = {
   achievementsTotal?: number | null;
   score: number | null;
   onPress: () => void;
-};
+} & RowSelection;
 
 function Row({
   id,
@@ -104,14 +114,24 @@ function Row({
   achievementsTotal,
   score,
   onPress,
+  onLongPress,
+  selected,
+  disabled = false,
 }: RowProps) {
   const { colors } = useTheme();
   const hasTracking = summarizeTracking(tracking) !== null || Boolean(achievementsTotal);
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, { borderBottomColor: colors.border }, pressed && styles.pressed]}>
+      onLongPress={onLongPress && (() => onLongPress(id))}
+      style={({ pressed }) => [
+        styles.row,
+        { borderBottomColor: colors.border },
+        (pressed || disabled) && styles.dimmed,
+      ]}>
       <ItemCover uri={coverUrl} width={COVER_WIDTH} recyclingKey={id} />
       <View style={styles.texts}>
         <AppText numberOfLines={details && hasTracking ? 1 : 2} style={styles.title}>
@@ -124,7 +144,14 @@ function Row({
         ) : null}
         <TrackingLine tracking={tracking} achievements={achievements} achievementsTotal={achievementsTotal} />
       </View>
-      {score !== null && <ScoreBadge score={score} size="row" />}
+      {selected === undefined ? (
+        score !== null && <ScoreBadge score={score} size="row" />
+      ) : (
+        <Icon
+          name={selected ? 'checkmark-circle-outline' : 'ellipse-outline'}
+          color={selected ? colors.accent : colors.textMuted}
+        />
+      )}
     </Pressable>
   );
 }
@@ -145,7 +172,7 @@ const styles = StyleSheet.create({
   title: {
     fontWeight: '600',
   },
-  pressed: {
+  dimmed: {
     opacity: 0.6,
   },
 });

@@ -68,8 +68,9 @@ export const FontSize = {
 // Minimum touch area (CLAUDE.md: at least 44 px).
 export const TouchSize = 44;
 
-// Side of the score square: in the list rows and in the detail screen.
+// Side of the score square: over a cover, in the list rows and in the detail screen.
 export const ScoreSize = {
+  cover: 28,
   row: 40,
   detail: 56,
 } as const;
@@ -79,3 +80,6 @@ export const IconSize = {
   tab: 24,
   inline: 20,
 } as const;
+
+// Side of the platform logos in the detail screen of a game.
+export const PlatformLogoSize = 24;

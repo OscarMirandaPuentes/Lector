@@ -12,6 +12,8 @@ const LEVEL_COLOR: Record<ScoreLevel, keyof ThemeColors> = {
   low: 'scoreLow',
 };
 
+const VARIANT = { cover: 'body', row: 'title', detail: 'heading' } as const;
+
 type ScoreBadgeProps = {
   // 1 to 10.
   score: number;
@@ -33,7 +35,7 @@ export function ScoreBadge({ score, size }: ScoreBadgeProps) {
           backgroundColor: colors[LEVEL_COLOR[scoreLevel(score)]],
         },
       ]}>
-      <AppText variant={size === 'detail' ? 'heading' : 'title'} tone="onScore" style={styles.number}>
+      <AppText variant={VARIANT[size]} tone="onScore" style={styles.number}>
         {score}
       </AppText>
     </View>

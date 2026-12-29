@@ -2,7 +2,7 @@
 // a group only exists because several active items share a groupId.
 // Pure functions, tested in groups.test.ts.
 
-import { canScore, progressTotalOf, scoreOf } from '@/lib/tracking';
+import { canScore, progressTotalOf, scoreOf, TYPE_PLURAL_LABEL } from '@/lib/tracking';
 import type { Item, ItemPatch, ItemStatus } from '@/lib/types';
 
 const SEPARATED = 'own:';
@@ -15,6 +15,11 @@ export function anilistGroupId(rootId: string): string {
 // An item that the user took out of its group has an id that nobody shares, so it is never grouped again by itself.
 export function separatePatch(item: Item): ItemPatch {
   return { groupId: `${SEPARATED}${item.id}`, groupTitle: null };
+}
+
+// Takes an item out of its group. Only the anime from AniList is grouped by itself, so the rest needs no mark.
+export function leavePatch(item: Item): ItemPatch {
+  return item.type === 'anime' && item.source === 'anilist' ? separatePatch(item) : { groupId: null, groupTitle: null };
 }
 
 export function isSeparated(item: Item): boolean {
@@ -68,9 +73,21 @@ function groupStatus(items: Item[]): ItemStatus | null {
   return statuses.size === 2 && statuses.has('completed') && statuses.has('planned') ? 'in_progress' : null;
 }
 
+// Seasons only if all of them are; anime and series can also have films and specials.
+function countLabel(items: Item[]): string {
+  const [{ type }] = items;
+  const isEpisodic = type === 'anime' || type === 'series';
+  const unit = isEpisodic
+    ? items.every((item) => item.format === 'tv')
+      ? 'seasons'
+      : 'entries'
+    : TYPE_PLURAL_LABEL[type].toLowerCase();
+  return `${items.length} ${unit}`;
+}
+
 export type GroupSummary = {
   coverUrl: string | null;
-  // "3 seasons", or "3 entries" if there are films or specials.
+  // "3 seasons", "3 entries", "3 movies"...
   count: string;
   years: string | null;
   status: ItemStatus | null;
@@ -87,7 +104,7 @@ export function summarizeGroup({ items }: ItemGroup): GroupSummary {
   const ratings = items.flatMap((item) => (canScore(item.status) ? (item.rating ?? []) : []));
   return {
     coverUrl: items.find((item) => item.coverUrl)?.coverUrl ?? null,
-    count: `${items.length} ${items.every((item) => item.format === 'tv') ? 'seasons' : 'entries'}`,
+    count: countLabel(items),
     years: years.length === 0 ? null : from === to ? String(from) : `${from}-${to}`,
     status: groupStatus(items),
     progress: tracked ? items.reduce((sum, item) => sum + (item.progress ?? 0), 0) : null,

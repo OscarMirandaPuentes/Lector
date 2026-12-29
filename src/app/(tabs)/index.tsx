@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { BackHandler, FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -12,11 +12,12 @@ import { Select, type Choice } from '@/components/ui/select';
 import { TextButton } from '@/components/ui/text-button';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 import { buildCategories } from '@/lib/categories';
 import { countActiveByType, listItems, type TypeCounts } from '@/lib/db/items';
 import { getItemsView, saveItemsView, type ItemsView } from '@/lib/db/preferences';
-import { buildEntries, summarizeGroup } from '@/lib/groups';
-import { ITEM_STATUSES, ITEM_TYPES, STATUS_LABEL, TYPE_PLURAL_LABEL } from '@/lib/tracking';
+import { buildEntries, summarizeGroup, type CollectionEntry } from '@/lib/groups';
+import { ITEM_STATUSES, ITEM_TYPES, scoreOfItem, STATUS_LABEL, TYPE_PLURAL_LABEL } from '@/lib/tracking';
 import type { Item, ItemStatus, ItemType } from '@/lib/types';
 
 const SEARCH_DELAY_MS = 200;
@@ -44,10 +45,15 @@ const openAdd = () => router.navigate('/add');
 const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
 const openGroup = (id: string) => router.push({ pathname: '/group/[id]', params: { id } });
 
+function membersOf(entry: CollectionEntry): Item[] {
+  return entry.kind === 'group' ? entry.group.items : [entry.item];
+}
+
 // First tab: everything the user tracks, as a list, as covers or by category.
 export default function CollectionScreen() {
   const db = useSQLiteContext();
   const navigation = useNavigation();
+  const { colors } = useTheme();
   const window = useWindowDimensions();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -60,6 +66,15 @@ export default function CollectionScreen() {
   const [cameFromCategories, setCameFromCategories] = useState(false);
   const [items, setItems] = useState<Item[]>([]);
   const [counts, setCounts] = useState<TypeCounts | null>(null);
+  // Items chosen to be grouped, by id. Null: the user is not choosing.
+  const [selection, setSelection] = useState<ReadonlyMap<string, Item> | null>(null);
+  // The Group items screen sends a new value each time it saves: the choice is finished.
+  const { grouped } = useLocalSearchParams<{ grouped?: string }>();
+  const [lastGrouped, setLastGrouped] = useState(grouped);
+  if (grouped !== lastGrouped) {
+    setLastGrouped(grouped);
+    setSelection(null);
+  }
 
   useEffect(() => {
     getItemsView().then(setItemsView, () => setItemsView('list'));
@@ -97,15 +112,17 @@ export default function CollectionScreen() {
     setCameFromCategories(false);
   }, []);
 
+  const isSelecting = selection !== null;
   useFocusEffect(
     useCallback(() => {
-      if (!cameFromCategories) return;
+      if (!cameFromCategories && !isSelecting) return;
       const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        openCategories();
+        if (isSelecting) setSelection(null);
+        else openCategories();
         return true;
       });
       return () => subscription.remove();
-    }, [cameFromCategories, openCategories]),
+    }, [cameFromCategories, isSelecting, openCategories]),
   );
 
   const openCategory = useCallback((next: ItemType) => {
@@ -132,20 +149,51 @@ export default function CollectionScreen() {
   };
 
   const entries = useMemo(() => buildEntries(items), [items]);
+  // Chooses or leaves out an item, or a whole group. It also starts the mode (long press).
+  const toggle = useCallback(
+    (key: string) => {
+      const entry = entries.find((candidate) => candidate.key === key);
+      if (!entry) return;
+      const members = membersOf(entry);
+      setSelection((current) => {
+        const next = new Map(current);
+        const isChosen = members.every((item) => next.has(item.id));
+        for (const item of members) {
+          if (isChosen) next.delete(item.id);
+          else next.set(item.id, item);
+        }
+        return next;
+      });
+    },
+    [entries],
+  );
   const categories = useMemo(() => buildCategories(items), [items]);
 
   // The number of items goes in the title bar, so it takes no space from the list.
   const itemCount = counts === null ? null : items.length;
   useLayoutEffect(() => {
     navigation.setOptions({
+      headerTitle: isSelecting ? 'Group items' : undefined,
       headerRight: () =>
-        itemCount ? (
-          <AppText variant="small" tone="muted" style={styles.count}>
-            {`${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
-          </AppText>
+        isSelecting ? (
+          <TextButton variant="plain" label="Cancel" onPress={() => setSelection(null)} style={styles.cancel} />
+        ) : itemCount ? (
+          <View style={styles.headerRight}>
+            <AppText variant="small" tone="muted">
+              {`${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
+            </AppText>
+            <IconButton
+              icon="albums-outline"
+              accessibilityLabel="Group items"
+              onPress={() => {
+                setShowCategories(false);
+                setSelection(new Map());
+              }}
+            />
+          </View>
         ) : null,
     });
-  }, [navigation, itemCount]);
+  }, [navigation, itemCount, isSelecting]);
 
   if (counts && ITEM_TYPES.every((itemType) => counts[itemType] === 0)) {
     return (
@@ -178,7 +226,20 @@ export default function CollectionScreen() {
   const categoryWidth = Math.floor((contentWidth - Spacing.sm * (CATEGORY_COLUMNS - 1)) / CATEGORY_COLUMNS);
   const categoryRow = CATEGORY_TILE_HEIGHT + Spacing.sm;
 
+  // A group has items of one type, so the first choice decides it.
+  const chosen = [...(selection?.values() ?? [])];
+  const selectionOf = (entry: CollectionEntry) => {
+    if (!selection) return { onLongPress: toggle };
+    const members = membersOf(entry);
+    return {
+      onLongPress: toggle,
+      selected: members.every((item) => selection.has(item.id)),
+      disabled: chosen.length > 0 && chosen[0].type !== members[0].type,
+    };
+  };
+
   const listProps = {
+    extraData: selection,
     keyboardShouldPersistTaps: 'handled',
     keyboardDismissMode: 'on-drag',
     ListEmptyComponent:
@@ -249,7 +310,9 @@ export default function CollectionScreen() {
                 title={entry.group.title}
                 coverUrl={summarizeGroup(entry.group).coverUrl}
                 width={coverWidth}
-                onPress={openGroup}
+                score={summarizeGroup(entry.group).score}
+                onPress={selection ? toggle : openGroup}
+                {...selectionOf(entry)}
               />
             ) : (
               <CoverTile
@@ -257,7 +320,9 @@ export default function CollectionScreen() {
                 title={entry.item.title}
                 coverUrl={entry.item.coverUrl}
                 width={coverWidth}
-                onPress={openItem}
+                score={scoreOfItem(entry.item)}
+                onPress={selection ? toggle : openItem}
+                {...selectionOf(entry)}
               />
             )
           }
@@ -272,14 +337,41 @@ export default function CollectionScreen() {
           keyExtractor={(entry) => entry.key}
           renderItem={({ item: entry }) =>
             entry.kind === 'group' ? (
-              <GroupRow group={entry.group} showType={type === 'all'} onPress={openGroup} />
+              <GroupRow
+                group={entry.group}
+                showType={type === 'all'}
+                onPress={selection ? toggle : openGroup}
+                {...selectionOf(entry)}
+              />
             ) : (
-              <ItemRow item={entry.item} showType={type === 'all'} onPress={openItem} />
+              <ItemRow
+                item={entry.item}
+                showType={type === 'all'}
+                onPress={selection ? toggle : openItem}
+                {...selectionOf(entry)}
+              />
             )
           }
           getItemLayout={(_, index) => ({ length: ITEM_ROW_HEIGHT, offset: ITEM_ROW_HEIGHT * index, index })}
         />
       ) : null}
+      {selection && (
+        <View style={[styles.selectionBar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
+          <AppText variant="small" tone="muted" style={styles.flex}>
+            {chosen.length === 0
+              ? 'Tap one or more items of the same series.'
+              : `${chosen.length} selected. Next: similar titles and the name.`}
+          </AppText>
+          <TextButton
+            variant="primary"
+            label="Next"
+            disabled={chosen.length === 0}
+            onPress={() =>
+              router.push({ pathname: '/group-items', params: { ids: chosen.map((item) => item.id).join(',') } })
+            }
+          />
+        </View>
+      )}
     </View>
   );
 }
@@ -288,8 +380,21 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
-  count: {
-    paddingRight: Spacing.lg,
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingRight: Spacing.xs,
+  },
+  cancel: {
+    marginRight: Spacing.sm,
+  },
+  selectionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
   header: {
     paddingVertical: Spacing.md,

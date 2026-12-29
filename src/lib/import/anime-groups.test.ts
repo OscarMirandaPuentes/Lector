@@ -30,7 +30,9 @@ describe('findAnimeRoots', () => {
   it('follows the prequels to the first entry, even through seasons that are not in the collection', async () => {
     const { roots, failure } = await findAnimeRoots(['209872', '178533', '1'], { fetchLinks });
     expect(failure).toBeNull();
-    expect(roots.get('209872')).toEqual({ id: '178533', title: 'Ranma 1/2 (2024)' });
+    expect(roots.get('209872')).toEqual({
+      id: '178533', title: 'Ranma 1/2 (2024)', path: ['209872', '185731', '178533'],
+    });
     expect(roots.get('178533')?.id).toBe('178533');
     expect(roots.get('1')?.id).toBe('1');
   });
@@ -69,6 +71,15 @@ describe('grouping the collection', () => {
     const second = await insertItem(db, anime('185731'));
     expect(await groupAnime(db, second, { fetchLinks })).toBeNull();
     expect((await getItemById(db, first.id))?.groupId).toBe(`own:${first.id}`);
+  });
+
+  it('puts a new season in the group that the user made or renamed', async () => {
+    const db = await openMigrated();
+    const first = await insertItem(db, anime('178533'));
+    await updateItem(db, first.id, { groupId: 'manual:x', groupTitle: 'My Ranma' });
+    const second = await insertItem(db, anime('185731'));
+    expect(await groupAnime(db, second, { fetchLinks })).toBe('My Ranma');
+    expect(await listGroup(db, 'manual:x')).toHaveLength(2);
   });
 
   it('separates the items of a rejected group', async () => {

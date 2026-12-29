@@ -34,12 +34,13 @@ export default function RootLayout() {
           }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
           <Stack.Screen name="item/[id]" options={{ title: 'Details' }} />
-          <Stack.Screen name="group/[id]" options={{ title: 'Seasons' }} />
+          <Stack.Screen name="group/[id]" options={{ title: 'Group' }} />
           <Stack.Screen name="achievements/[id]" options={{ title: 'Achievements' }} />
           <Stack.Screen name="item/new" options={{ title: 'Add' }} />
           <Stack.Screen name="keys" options={{ title: 'Service keys' }} />
           <Stack.Screen name="import-steam" options={{ title: 'Import from Steam' }} />
           <Stack.Screen name="match-anime" options={{ title: 'Match anime' }} />
+          <Stack.Screen name="group-items" options={{ title: 'Group items' }} />
           <Stack.Screen name="group-seasons" options={{ title: 'Group seasons' }} />
         </Stack>
         <StatusBar style="auto" />
