@@ -14,7 +14,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - There is one mark per brand: Steam, PlayStation and Nintendo. PS4 and PS5 are the same mark.
 - The detail screen and the manual form show the three logos. Tapping one marks or unmarks it.
 - A game is one item, with one status, one score and one hours field, even if it was bought twice.
-- Marking a platform also marks the game as owned, and "I own it" is hidden because it would say the same. Removing the last mark leaves the game as owned.
+- Marking a platform also marks the game as owned. Removing the last mark leaves the game as owned. The interface does not show whether a game is owned since iteration 2J.
 - "Other platform" is a text for what has no logo, such as Xbox or Epic Games.
 - IGDB only marks a platform if the game came out on a single brand. With several, the user decides.
 - The Steam import marks Steam. If the game was already in the collection from another source, it gains the mark instead of being added again, and its hours only go up.

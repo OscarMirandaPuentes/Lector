@@ -19,7 +19,7 @@ The user is practicing English, so this project works in English.
 - Simple, elegant design: system typography, neutral palette with a single accent color (plus the green, amber and red of the scores), no gradients or illustrations, minimal or no shadows. Only native navigation animations are used.
 - All colors and spacing come from src/constants/theme.ts (light and dark theme following the system, via src/hooks/use-theme.ts). Hardcoding colors in components is forbidden.
 - Main navigation: bottom tab bar (expo-router Tabs) with an icon and a short label. The order is Collection, Add, Settings, and the app opens on Collection. No hamburger menu or floating buttons. Secondary actions go inside the screen as rows or text buttons.
-- Reuse the components in src/components/ui/ (AppText, TextButton, IconButton, ListRow, Banner, TextField, SavedField, Select, ScoreBadge, ProgressLine) before creating others. Choices from a list always use Select, the droplist.
+- Reuse the components in src/components/ui/ (AppText, TextButton, IconButton, ListRow, Banner, TextField, SavedField, Select, DateField, ScoreBadge, ProgressLine) before creating others. Choices from a list always use Select, the droplist. Dates always use DateField, which opens the calendar of the phone (@react-native-community/datetimepicker) and does not allow future dates.
 - Short, direct interface text. Touch areas of at least 44 px.
 
 ## Performance
@@ -35,6 +35,7 @@ The user is practicing English, so this project works in English.
 - The schema changes through numbered migrations in src/lib/db/migrations.ts (PRAGMA user_version). An applied migration is never edited.
 - Tracking rules (status, progress, rating, dates) are in src/lib/tracking.ts. Progress is stored in pages, chapters, episodes or, for games, minutes. Rating is stored from 0 to 100 and shown as a whole score from 1 to 10 (scoreOf). Only completed or dropped items can be scored (canScore); in any other status the score is hidden but kept. How status and progress look in one line is decided by summarizeTracking and drawn by src/components/tracking-line.tsx. An empty status means "not classified" and is never guessed.
 - A game is one item even if it was bought on several platforms: "platforms" has one mark per brand (Steam, PlayStation, Nintendo) and "platform" is a text for the rest. The rules are in src/lib/platforms.ts and docs/features/games.md. A game with a mark is always owned.
+- "owned" is stored and exported, but the interface does not show it since iteration 2J. It is kept for a possible wish list.
 - Anime films are anime items with the "movie" format. Manga is tracked per series; scanned volumes are books.
 - Two active items never share a barcode or, except for books, the same type, source and source id.
 - The export JSON (src/lib/sync/format.ts) is the sync format and carries schemaVersion. If it changes, the version goes up and older versions are still accepted. Collection merging is in src/lib/sync/merge.ts.
@@ -46,7 +47,7 @@ The user is practicing English, so this project works in English.
 - The user can also group items of one type by hand (src/lib/manual-groups.ts). Similar titles are only suggested, never grouped without the user. If an AniList group is among them, its id is kept, so new seasons still join it, and a group keeps the name the user gave it.
 - Service keys (TMDB, Twitch, Steam) are entered in the app, by hand or from a text file (src/lib/keys-file.ts), and stored with expo-secure-store (src/lib/credentials.ts). They never go in EXPO_PUBLIC_ variables, which are readable in the bundle, in exports or in logs.
 - The Google Books key goes in .env with the EXPO_PUBLIC_ prefix and is read in src/lib/config.ts. The .env file is not committed to git; .env.example documents the variables.
-- Mobile-specific code (camera, vibration) stays inside the screen components, so a future web version can replace it.
+- Mobile-specific code (camera, calendar, vibration) stays inside the screen components, so a future web version can replace it.
 
 ## Code and quality
 - Text files use LF line endings (.gitattributes).
@@ -77,7 +78,7 @@ When a task leaves changes in the working tree, end the reply with the commits r
 - @expo/vector-icons is announced as a future deprecation, but it is what works in Expo Go. When moving to a development build (Phase 3), migrate to @react-native-vector-icons/ionicons.
 - NativeTabs is not used: its vector icons require a development build.
 - Ivrea Argentina (ISBN 978-84) and Panini Mexico (978-607) are not in any open source checked; see ROADMAP.md. Do not propose scraping manga catalogs (no public API).
-- Covers taken with the camera: captured in src/components/cover-photo.ts (expo-image-picker + expo-image-manipulator, 600 px), with files in Paths.document/covers via src/lib/covers.ts. They do not travel inside the export JSON.
+- Cover photos: taken with the camera or chosen from the gallery in src/components/cover-photo.ts (expo-image-picker + expo-image-manipulator, 600 px), with files in Paths.document/covers via src/lib/covers.ts. In the detail screen, the cover itself is the button to change it (src/components/cover-button.tsx). They do not travel inside the export JSON.
 
 - local/ is ignored by git: personal data and one-off scripts. local/obsidian-import.mjs turns the user's Obsidian journals into a file for Import collection.
 

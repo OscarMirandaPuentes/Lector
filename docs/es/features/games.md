@@ -16,7 +16,7 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - Hay una marca por fabricante: Steam, PlayStation y Nintendo. PS4 y PS5 son la misma marca.
 - La ficha y el formulario manual muestran los tres logos. Al tocar uno, se marca o se desmarca.
 - Un juego es un solo registro, con un estado, una calificación y un campo de horas, aunque se haya comprado dos veces.
-- Marcar una plataforma también indica que el juego se posee, y "I own it" se oculta porque diría lo mismo. Al quitar la última marca, el juego se sigue poseyendo.
+- Marcar una plataforma también indica que el juego se posee. Al quitar la última marca, el juego se sigue poseyendo. La interfaz no muestra si un juego se posee desde la iteración 2J.
 - "Other platform" es un texto para lo que no tiene logo, como Xbox o Epic Games.
 - IGDB solo marca una plataforma si el juego salió para un único fabricante. Si hay varios, decide el usuario.
 - La importación de Steam marca Steam. Si el juego ya estaba en la colección desde otra fuente, gana la marca en lugar de agregarse otra vez, y sus horas solo suben.

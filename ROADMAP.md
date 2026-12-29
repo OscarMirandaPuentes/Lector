@@ -36,6 +36,7 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [x] 2G Progress and achievements: a thin bar for what is in progress and a check for what is completed; Steam achievements, with the total in each game and the full list on demand. Export version 4.
 - [x] 2H Groups by hand: choose items in the Collection, review the ones with a similar title, and name, edit or undo the group. It works for every type, one type per group. Scores over the covers.
 - [x] 2I Game platforms: logos of Steam, PlayStation and Nintendo in the detail screen, to mark where each game was bought. Export version 5. New features are now documented by category, starting with [games](docs/features/games.md).
+- [x] 2J Detail screen: the cover is the button to change it, with the camera or the gallery; the dates open the calendar of the phone; "I own it" is no longer shown, and the condition is available for every book and game.
 
 ### Pending from 2B
 - [ ] Test on the phone (items 8 and 9 of the README checklist).
@@ -72,6 +73,9 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 
 ### Pending from 2I
 - [ ] Test on the phone (item 19 of the README checklist).
+
+### Pending from 2J
+- [ ] Test on the phone (item 20 of the README checklist).
 
 ### Next
 - [ ] Document the new features of the other categories, one file per category in docs/features/ (to be defined with the user).

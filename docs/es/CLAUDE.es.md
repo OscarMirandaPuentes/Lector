@@ -21,7 +21,7 @@ El usuario está practicando inglés, así que este proyecto se trabaja en ingl�
 - Diseño sencillo y elegante: tipografía del sistema, paleta neutra con un único color de acento (más el verde, ámbar y rojo de las calificaciones), sin degradados ni ilustraciones, con sombras mínimas o ninguna. Solo se usan las animaciones nativas de navegación.
 - Todos los colores y espaciados salen de src/constants/theme.ts (tema claro y oscuro según el sistema, vía src/hooks/use-theme.ts). Prohibido escribir colores sueltos en los componentes.
 - Navegación principal: barra de pestañas inferior (Tabs de expo-router) con icono y etiqueta corta. El orden es Collection, Add, Settings, y la app abre en Collection. Sin menú hamburguesa ni botones flotantes. Las acciones secundarias van dentro de la pantalla como filas o botones de texto.
-- Reutilizar los componentes de src/components/ui/ (AppText, TextButton, IconButton, ListRow, Banner, TextField, SavedField, Select, ScoreBadge, ProgressLine) antes de crear otros. Para elegir de una lista siempre se usa Select, la lista desplegable.
+- Reutilizar los componentes de src/components/ui/ (AppText, TextButton, IconButton, ListRow, Banner, TextField, SavedField, Select, DateField, ScoreBadge, ProgressLine) antes de crear otros. Para elegir de una lista siempre se usa Select, la lista desplegable. Para las fechas siempre se usa DateField, que abre el calendario del teléfono (@react-native-community/datetimepicker) y no permite fechas futuras.
 - Textos de la interfaz cortos y directos. Áreas táctiles de al menos 44 px.
 
 ## Rendimiento
@@ -37,6 +37,7 @@ El usuario está practicando inglés, así que este proyecto se trabaja en ingl�
 - El esquema cambia mediante migraciones numeradas en src/lib/db/migrations.ts (PRAGMA user_version). Una migración ya aplicada no se edita nunca.
 - Las reglas de seguimiento (estado, progreso, calificación, fechas) están en src/lib/tracking.ts. El progreso se guarda en páginas, capítulos, episodios o, para los juegos, minutos. La calificación se guarda de 0 a 100 y se muestra como un número entero de 1 a 10 (scoreOf). Solo se califica lo completado o abandonado (canScore); en cualquier otro estado la calificación se oculta, pero se conserva. Cómo se ven el estado y el progreso en una línea lo decide summarizeTracking y lo dibuja src/components/tracking-line.tsx. Un estado vacío significa "sin clasificar" y nunca se adivina.
 - Un juego es un solo registro aunque se haya comprado en varias plataformas: "platforms" tiene una marca por fabricante (Steam, PlayStation, Nintendo) y "platform" es un texto para las demás. Las reglas están en src/lib/platforms.ts y docs/features/games.md. Un juego con una marca siempre se posee.
+- "owned" se guarda y se exporta, pero la interfaz no lo muestra desde la iteración 2J. Se conserva para una posible lista de deseos.
 - Las películas de anime son registros de anime con el formato "movie". El manga se registra por serie; los tomos escaneados son libros.
 - Dos registros activos nunca comparten código de barras ni, salvo los libros, el mismo tipo, fuente e id de la fuente.
 - El JSON de exportación (src/lib/sync/format.ts) es el formato de sincronización y lleva schemaVersion. Si cambia, se sube la versión y se siguen aceptando las anteriores. La mezcla de colecciones está en src/lib/sync/merge.ts.
@@ -48,7 +49,7 @@ El usuario está practicando inglés, así que este proyecto se trabaja en ingl�
 - El usuario también puede agrupar a mano registros de un mismo tipo (src/lib/manual-groups.ts). Los títulos parecidos solo se sugieren, nunca se agrupan sin el usuario. Si entre ellos hay un grupo de AniList, se conserva su id, para que las temporadas nuevas sigan entrando, y un grupo conserva el nombre que le dio el usuario.
 - Las claves de los servicios (TMDB, Twitch, Steam) se ingresan en la app, a mano o desde un archivo de texto (src/lib/keys-file.ts), y se guardan con expo-secure-store (src/lib/credentials.ts). Nunca van en variables EXPO_PUBLIC_, que se pueden leer en el paquete de la app, ni en exportaciones o registros.
 - La clave de Google Books va en .env con el prefijo EXPO_PUBLIC_ y se lee en src/lib/config.ts. El archivo .env no se sube a git; .env.example documenta las variables.
-- Lo específico del móvil (cámara, vibración) queda dentro de los componentes de pantalla, para que una futura versión web pueda sustituirlo.
+- Lo específico del móvil (cámara, calendario, vibración) queda dentro de los componentes de pantalla, para que una futura versión web pueda sustituirlo.
 
 ## Código y calidad
 - Los archivos de texto usan saltos de línea LF (.gitattributes).
@@ -79,7 +80,7 @@ Cuando una tarea deja cambios en el árbol de trabajo, terminar la respuesta con
 - @expo/vector-icons está anunciado como futuro deprecado, pero es lo que funciona en Expo Go. Al pasar a development build (Fase 3), migrar a @react-native-vector-icons/ionicons.
 - NativeTabs no se usa: sus iconos vectoriales exigen development build.
 - Ivrea Argentina (ISBN 978-84) y Panini México (978-607) no están en ninguna fuente abierta revisada; ver ROADMAP.md. No proponer scraping de catálogos de manga (sin API pública).
-- Portadas tomadas con la cámara: captura en src/components/cover-photo.ts (expo-image-picker + expo-image-manipulator, 600 px) y archivos en Paths.document/covers vía src/lib/covers.ts. No viajan dentro del JSON de exportación.
+- Fotos de portada: se toman con la cámara o se eligen de la galería en src/components/cover-photo.ts (expo-image-picker + expo-image-manipulator, 600 px) y archivos en Paths.document/covers vía src/lib/covers.ts. En la ficha, la portada misma es el botón para cambiarla (src/components/cover-button.tsx). No viajan dentro del JSON de exportación.
 
 - local/ está ignorada por git: datos personales y scripts de un solo uso. local/obsidian-import.mjs convierte los diarios de Obsidian del usuario en un archivo para Import collection.
 
