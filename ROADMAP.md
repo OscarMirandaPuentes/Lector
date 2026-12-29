@@ -19,7 +19,7 @@ Status of each iteration. When one is finished, it is marked with [x] and anythi
 
 ### Pending from Phase 1
 - [ ] Test on a real Android phone with Expo Go (checklist in the README).
-- [ ] Check on the phone that the keyboard does not cover the "Type ISBN" field.
+- [x] Check on the phone that the keyboard does not cover the "Type ISBN" field. No longer applies: since 2P the ISBN is typed in the search, at the top.
 - [ ] Optional: create the Google Books key and put it in .env.
 - [ ] Optional: custom icon and splash screen (today they are the Expo template's).
 
@@ -41,8 +41,8 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [x] 2L APK built on this computer, without uploading the code: `npm run apk:setup` installs the tools and `npm run apk` builds and signs.
 - [x] 2M Games shared by the Steam family: the Steam import and the update of Home include the games played without buying them, with hours and achievements. Version 1.1.0.
 - [x] 2N Detail header: the cover is the faded background, with the status as a round button and the score beside it.
-- [ ] 2O Home with a large card and rows, a floating button for Steam, and a Stats screen.
-- [ ] 2P One search for every category, with a preview before adding.
+- [x] 2O Home with a large card and rows, a floating button for Steam, and a Stats screen, which replaces the totals of Settings. Backlog replaces "No status". The detail screen no longer shows the condition, the other platform or the source, and Achievements is a simple button.
+- [x] 2P One search for every category, with a preview before adding. The camera opens from a button of the search, books can also be searched by title, and starting something from the Backlog fills in its start date.
 - [ ] 2Q Year recap.
 - [ ] 2R Activity history.
 - [ ] 2S Repeats: each time something is replayed, reread or rewatched.
@@ -102,7 +102,13 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 
 ### Pending from 2N
 - [ ] Test on the phone (item 26 of the README checklist).
-- [ ] Decide with the user which fields of the detail screen to hide or move.
+- [x] Decide with the user which fields of the detail screen to hide or move (done in 2O).
+
+### Pending from 2O
+- [ ] Test on the phone (items 21, 23 and 27 to 29 of the README checklist).
+
+### Pending from 2P
+- [ ] Test on the phone (items 1, 4, 8, 10 and 30 to 33 of the README checklist).
 
 ### Next
 - [ ] Document the new features of the other categories, one file per category in docs/features/ (to be defined with the user).
@@ -116,7 +122,7 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 ## Phase 4: Web / Windows
 - The same app exported to web as a PWA installable on Windows.
 - On web, expo-sqlite needs extra configuration (wasm and COOP/COEP headers); it is feasible because all data access goes through src/lib/db/.
-- The ISBN is entered with the keyboard or a USB reader (the "Type ISBN" field already supports it).
+- The ISBN is entered with the keyboard or a USB reader (the search of the Add tab already supports it).
 
 ## Ideas
 - Export to Obsidian: one Markdown note per item, with properties.

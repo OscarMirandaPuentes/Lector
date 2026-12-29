@@ -1,6 +1,6 @@
 # Lector
 
-Mobile app to track hobbies. It tracks books, video games, anime, manga, series and movies with status, progress and rating. Books are added by scanning their barcode; the rest by searching their catalog or by hand.
+Mobile app to track hobbies. It tracks books, video games, anime, manga, series and movies with status, progress and rating. Everything is added from one search, by hand or, for books, by scanning the barcode.
 
 - Project rules: [CLAUDE.md](CLAUDE.md)
 - Roadmap: [ROADMAP.md](ROADMAP.md)
@@ -45,16 +45,16 @@ To move the collection from Expo Go, use Settings > Export collection there and 
 
 ## Testing on the phone
 
-1. In the Add tab, choose Books and scan 5 real books, including Spanish editions: each one is saved with its cover.
+1. In the Add tab, tap the barcode button and scan 5 real books, including Spanish editions: each one is saved with its cover.
 2. Scan one of them again: "Already in your collection" appears and no duplicate is created.
 3. Scan something that is not a book (for example, a supermarket product): "Not a book" appears.
-4. Type an ISBN that is not in the APIs: "Add manually" opens the form with the ISBN already filled in.
+4. In the search of Add, type an ISBN that is not in the APIs: "Add manually" opens the form with the ISBN already filled in.
 5. With airplane mode on: the collection and covers are still visible, and scanning shows "No connection" with "Retry".
 6. Switch the phone theme between light and dark: the app changes with no broken colors.
 7. Export from Settings, use "Delete all data", import the file and check that the collection is the same.
-8. In the Add tab, choose another category, search a title, add it and find it with the Collection filters. After visiting another tab, Add asks for the category again.
+8. In the Add tab, choose a category, search a title, add it and find it with the Collection filters. After visiting another tab, Add starts again with an empty search in all categories.
 9. In its details, change status, progress, dates and notes. Mark it as completed or dropped: the dotted square to rate it appears beside the status. Choose a score, go back and open it again: everything was saved. Also try going back with the keyboard still open.
-10. Add the same result again: "Already in your collection" appears. Search a game imported from Steam and add it: "You may already have this" appears.
+10. Search the same title again: the result has a check, and tapping it opens its details. Search a game imported from Steam and tap its result: the preview says "You may already have this" and the button says "Add anyway".
 11. In Settings > Match anime with AniList, find the matches, choose one by hand, go back with the phone's back button (the review stays open) and save.
 12. In Collection, open the three droplists: each menu opens next to its field. Try the List, Covers and By category views; tap a category to see only its items, and use the phone's back button to return to the categories. Close and open the app: it keeps List or Covers.
 13. In Settings > Group anime seasons, review the groups, leave one out and save. Collection shows one entry per group, and tapping it lists its seasons.
@@ -65,12 +65,19 @@ To move the collection from Expo Go, use Settings > Export collection there and 
 18. In the Covers view, completed or dropped items show their score in the lower right corner.
 19. Open a Steam game such as Monster Hunter: World: Steam is marked. Mark PlayStation, go back and open it again: both stay marked. Check the logos in the light and dark themes. Then use Settings > Import from Steam: a game that you added by hand or from IGDB gains the Steam mark and is not added twice.
 20. Open an item and tap the camera button at the top right: a panel in the middle of the screen offers Take photo and Gallery. Try both, and close the panel by tapping outside and with the back button of the phone. Try it also on an item without a cover. Tap Started and Finished: the calendar opens, does not allow future dates, and its Clear button empties the date. Go back and open the item again: everything was saved.
-21. Close and open the app: it opens on Home, with everything that is in progress. Tap +1 several times quickly on an anime or a series and open its details: every tap was counted. On a book, tap the pencil and type a page; the keyboard does not cover the panel. Tapping the count of any item also lets you type it.
+21. Close and open the app: it opens on Home, with the last item you changed as a large card and the rest in progress under Continue. Tap +1 several times quickly on an anime or a series and open its details: every tap was counted. On a book, tap the pencil (or Update page in the large card) and type a page; the keyboard does not cover the panel. Tapping the count of any item also lets you type it.
 22. Tap the check of a movie, or of a series that reached its last episode: it leaves Home. Try Undo, which brings it back, and then Rate it.
-23. In Home, tap Update next to Steam after playing something: the hours match Steam, and your status, rating and notes did not change. A game played in the last two weeks that is not in progress appears under Played recently; tap Start.
-24. Install the APK, with the computer off or the development server stopped. Import the collection exported from Expo Go and compare the counts of Settings. Scan a book, search in each catalog, take a cover photo and set a date. Then install a second build over it: the data is still there.
+23. In Home, tap the round button in the lower right corner after playing something: its icon turns, and the hours match Steam, and your status, rating and notes did not change. A game played in the last two weeks that is not in progress appears under Played recently; tap Start.
+24. Install the APK, with the computer off or the development server stopped. Import the collection exported from Expo Go and compare the numbers of Stats. Scan a book, search in each catalog, take a cover photo and set a date. Then install a second build over it: the data is still there.
 25. In Settings > Import from Steam, check the library: the games played through the Steam family appear with the text "Steam Family". A shared game that you had added by hand, such as Sekiro, is not in the list to add. Import, open it, and check its hours and achievements; its status, score and notes did not change.
 26. Open a game, an anime, a book, an item without a cover and one with a photo, in the light and dark themes: the cover fades into the background, and the title and the buttons are easy to read. Change the status from its round button and rate a completed item. Scroll down: the bar becomes solid and shows the title. Go back with the arrow and with the back button of the phone.
+27. In Home, slide each row sideways. Tap Start on something in Up next: it becomes the large card. Complete the large card: the next one takes its place, and Undo brings it back. Without a Steam key, the round button is not shown.
+28. Tap the chart button in the title bar of Home: Stats shows the totals of each category, what you completed each year and your scores. Settings no longer shows the totals.
+29. Add something without choosing a status: its status is Backlog, and the Backlog option of the Status filter in Collection finds it. A group whose items have different statuses does not say Backlog.
+30. In Add, search a title that exists in several categories, such as "Dune" or "The Witcher": first appears what you already have, and then one section per category. Tap "Show all" in one of them. Change the category: it searches again only there.
+31. Tap a result: the preview shows its cover, year, creators and description, and nothing is saved yet. Open the Status list inside the panel: the menu opens next to its field. Close the panel and check that the item is not in Collection. Open it again, choose a status (and the platforms of a game), tap Add and try Undo.
+32. Move something from the Backlog to In progress: its Started date is today. Add something new as In progress: the same happens.
+33. With airplane mode on, search a title: what is in the collection still appears, and each catalog says that there is no connection.
 
 ## Commands
 

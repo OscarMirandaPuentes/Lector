@@ -26,4 +26,81 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 
 **Pendiente**
 - [ ] Probar en el teléfono (punto 26 de la lista del README).
-- [ ] Decidir con el usuario qué campos ocultar o mover para simplificar el resto de la pantalla.
+
+## 2. Home
+
+**Objetivo.** Continuar con un toque, y ver qué podría seguir.
+
+**Estado.** Implementada (iteración 2O), aún sin probar en el teléfono.
+
+**Reglas**
+- Lo último que cambió es una tarjeta grande con su portada difuminada, su progreso y un botón con palabras: "+1 episode", "Update page" o "Complete".
+- Debajo hay tres filas que se deslizan hacia los lados. Continue: lo demás en progreso. Up next: hasta 15 registros planeados, primero los más nuevos. Played recently: juegos de las últimas dos semanas que no están en progreso. Una fila vacía no se muestra.
+- Start pone un registro en progreso y lo convierte en la tarjeta grande. Un juego que está en Played recently no se repite en Up next.
+- El orden solo cambia al abrir la pantalla, o cuando el usuario toca Start o Complete.
+- El botón redondo de la esquina inferior derecha actualiza los juegos desde Steam (ver [juegos](games.md)). Solo se muestra si la clave y el perfil de Steam están guardados.
+
+**Datos**
+- No se guarda nada nuevo. Las reglas están en `src/lib/home.ts`.
+
+**Pendiente**
+- [ ] Probar en el teléfono (puntos 21, 23 y 27 de la lista del README).
+
+## 3. Stats (estadísticas)
+
+**Objetivo.** Ver los números de la colección en un solo lugar. Antes estaban en Settings.
+
+**Estado.** Implementada (iteración 2O), aún sin probar en el teléfono.
+
+**Reglas**
+- Se abre desde el botón del gráfico en la barra de título de Home.
+- Cada categoría muestra cuántos registros están completados y cuánto se jugó, vio o leyó. Algo completado sin progreso cuenta como terminado.
+- Lo completado cada año cubre los últimos 8 años. Lo que no tiene fecha de fin no se puede contar, y la pantalla dice cuántos son.
+- Las calificaciones son las que muestra la app: solo lo completado o abandonado.
+
+**Datos**
+- No se guarda nada nuevo. Los cálculos están en `src/lib/stats.ts`.
+
+**Pendiente**
+- [ ] Probar en el teléfono (punto 28 de la lista del README).
+
+## 4. Backlog (pendientes)
+
+**Objetivo.** Darle un nombre a lo que está en la colección y todavía no tiene una decisión.
+
+**Estado.** Implementada (iteración 2O), aún sin probar en el teléfono.
+
+**Reglas**
+- Reemplaza a "No status". Todo lo que se agrega sin elegir un estado va al Backlog, también desde Steam o con un código de barras.
+- Planned es distinto: es lo que el usuario quiere empezar pronto, y aparece en Up next.
+- Pasar algo del Backlog a In progress llena su fecha de inicio con la de hoy, igual que desde Planned (desde la iteración 2P). Pasarlo a Completed no llena ninguna fecha, porque pudo ocurrir hace mucho.
+- Un grupo cuyos registros tienen estados distintos no muestra ninguno.
+
+**Datos**
+- Se guarda como un estado vacío, así que lo que antes no tenía estado ya está en el Backlog y la exportación no cambia.
+
+**Pendiente**
+- [ ] Probar en el teléfono (puntos 29 y 32 de la lista del README).
+
+## 5. Una sola búsqueda para todas las categorías
+
+**Objetivo.** Encontrar cualquier cosa desde un solo campo, y nunca agregar algo equivocado por accidente.
+
+**Estado.** Implementada (iteración 2P), aún sin probar en el teléfono.
+
+**Reglas**
+- La pestaña Add empieza en All categories. Busca cuando el usuario lo confirma, o cuando cambia la categoría después de una búsqueda.
+- Primero va lo que ya está en la colección. Después hay una sección por categoría con tres resultados, y "Show all" muestra los demás.
+- Se consultan todos los catálogos al mismo tiempo. Si uno falla, su mensaje aparece al final y los demás se muestran igual.
+- Los libros se buscan por título en Google Books si hay clave, y si no en Open Library. Un ISBN solo busca ese libro, y si ya está en la colección no se consulta nada.
+- En All categories, la animación japonesa de TMDB se oculta cuando AniList encontró anime, porque sería el mismo título dos veces. Sigue apareciendo cuando la categoría es Series o Movies.
+- Tocar un resultado abre una vista previa, y no se guarda nada hasta tocar Add. El estado empieza en el Backlog. Un juego también pregunta sus plataformas.
+- Un resultado que ya está en la colección tiene un visto, y al tocarlo se abre su ficha. Si solo coincide el título, como en un juego importado de Steam, la vista previa lo advierte y el botón dice "Add anyway".
+- El botón del código de barras abre la cámara. Un libro escaneado se guarda enseguida, con Undo.
+
+**Datos**
+- No se guarda nada nuevo. La búsqueda está en `src/lib/search-all.ts`, y lo que pasa al agregar un resultado está en `src/lib/catalog.ts`.
+
+**Pendiente**
+- [ ] Probar en el teléfono (puntos 1, 4, 8, 10, 30, 31 y 33 de la lista del README).
+- [ ] Open Library responde con obras, no con ediciones: un libro agregado desde ahí por título no tiene ISBN, y al escanearlo después se agrega otra vez.

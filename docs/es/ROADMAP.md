@@ -21,7 +21,7 @@ Estado de cada iteración. Al terminar una, se marca con [x] y se anota lo pendi
 
 ### Pendiente de la Fase 1
 - [ ] Probar en un Android real con Expo Go (lista de verificación en el README).
-- [ ] Revisar en el teléfono que el teclado no tape el campo "Type ISBN".
+- [x] Revisar en el teléfono que el teclado no tape el campo "Type ISBN". Ya no aplica: desde 2P el ISBN se escribe en la búsqueda, arriba.
 - [ ] Opcional: crear la clave de Google Books y ponerla en .env.
 - [ ] Opcional: icono y pantalla de inicio propios (hoy son los del template de Expo).
 
@@ -43,8 +43,8 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [x] 2L APK creado en esta computadora, sin subir el código: `npm run apk:setup` instala las herramientas y `npm run apk` compila y firma.
 - [x] 2M Juegos compartidos por la familia de Steam: la importación de Steam y la actualización de Home incluyen los juegos jugados sin comprarlos, con horas y logros. Versión 1.1.0.
 - [x] 2N Encabezado de la ficha: la portada es el fondo difuminado, con el estado como botón redondeado y la calificación al lado.
-- [ ] 2O Home con una tarjeta grande y filas, un botón flotante para Steam y una pantalla de estadísticas.
-- [ ] 2P Una sola búsqueda para todas las categorías, con vista previa antes de agregar.
+- [x] 2O Home con una tarjeta grande y filas, un botón flotante para Steam y una pantalla de estadísticas (Stats), que reemplaza los totales de Settings. Backlog reemplaza a "No status". La ficha ya no muestra el estado físico, la otra plataforma ni la fuente, y Achievements es un botón sencillo.
+- [x] 2P Una sola búsqueda para todas las categorías, con vista previa antes de agregar. La cámara se abre desde un botón de la búsqueda, los libros también se pueden buscar por título, y empezar algo desde el Backlog llena su fecha de inicio.
 - [ ] 2Q Resumen del año.
 - [ ] 2R Historial de actividad.
 - [ ] 2S Repeticiones: cada vez que algo se vuelve a jugar, leer o ver.
@@ -104,7 +104,13 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 
 ### Pendiente de 2N
 - [ ] Probar en el teléfono (punto 26 de la lista del README).
-- [ ] Decidir con el usuario qué campos de la ficha ocultar o mover.
+- [x] Decidir con el usuario qué campos de la ficha ocultar o mover (hecho en 2O).
+
+### Pendiente de 2O
+- [ ] Probar en el teléfono (puntos 21, 23 y 27 a 29 de la lista del README).
+
+### Pendiente de 2P
+- [ ] Probar en el teléfono (puntos 1, 4, 8, 10 y 30 a 33 de la lista del README).
 
 ### Siguiente
 - [ ] Documentar las funciones nuevas de las demás categorías, un archivo por categoría en docs/features/ (por definir con el usuario).
@@ -118,7 +124,7 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 ## Fase 4: Web / Windows
 - La misma app exportada a web como PWA instalable en Windows.
 - En la web, expo-sqlite necesita configuración adicional (wasm y cabeceras COOP/COEP); es viable porque todo el acceso a datos pasa por src/lib/db/.
-- El ISBN se ingresa por teclado o con un lector USB (el campo "Type ISBN" ya lo admite).
+- El ISBN se ingresa por teclado o con un lector USB (la búsqueda de la pestaña Add ya lo admite).
 
 ## Ideas
 - Exportar a Obsidian: una nota Markdown por registro, con propiedades.

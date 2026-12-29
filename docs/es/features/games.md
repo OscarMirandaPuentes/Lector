@@ -17,7 +17,7 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - La ficha y el formulario manual muestran los tres logos. Al tocar uno, se marca o se desmarca.
 - Un juego es un solo registro, con un estado, una calificación y un campo de horas, aunque se haya comprado dos veces.
 - Marcar una plataforma también indica que el juego se posee. Al quitar la última marca, el juego se sigue poseyendo. La interfaz no muestra si un juego se posee desde la iteración 2J.
-- "Other platform" es un texto para lo que no tiene logo, como Xbox o Epic Games.
+- "Other platform" es un texto para lo que no tiene logo, como Xbox o Epic Games. Se escribe en el formulario manual; desde la iteración 2O la ficha no lo muestra, pero se conserva y se exporta.
 - IGDB solo marca una plataforma si el juego salió para un único fabricante. Si hay varios, decide el usuario.
 - La importación de Steam marca Steam. Si el juego ya estaba en la colección desde otra fuente, gana la marca en lugar de agregarse otra vez, y sus horas solo suben.
 
@@ -38,7 +38,7 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 **Estado.** Implementada (iteración 2K) y probada en el teléfono con la cuenta real.
 
 **Reglas**
-- El botón Update de Home le pide a Steam la biblioteca completa, así que también encuentra sesiones de hace más de dos semanas.
+- El botón redondo de Home le pide a Steam la biblioteca completa, así que también encuentra sesiones de hace más de dos semanas.
 - Se guarda sin revisión, porque solo cambia las horas y los logros de los juegos ya relacionados con Steam. Las horas solo suben. Nunca agrega juegos ni cambia estado, marcas, calificación o notas.
 - "Played recently" muestra los juegos de las últimas dos semanas que no están en progreso. Start los pone en progreso. Los completados y abandonados no aparecen.
 - Un juego jugado hace poco que no está relacionado con ningún registro solo se menciona, con un botón a Import from Steam. Un juego que el usuario borró no se menciona.
@@ -55,8 +55,8 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 **Estado.** Implementada (iteración 2M). La consulta se probó con la cuenta real: 18 juegos compartidos, con sus horas. Falta probar la app en el teléfono.
 
 **Reglas**
-- Se incluyen por defecto en Import from Steam, que los muestra en la revisión con el texto "Steam Family", y en el botón Update de Home una vez relacionados.
-- No llevan la marca de Steam, porque el usuario no los compró. "Other platform" dice "Steam Family". Si el usuario compra el juego después, la siguiente importación cambia ese texto por la marca de Steam.
+- Se incluyen por defecto en Import from Steam, que los muestra en la revisión con el texto "Steam Family", y en la actualización de Home una vez relacionados.
+- No llevan la marca de Steam, porque el usuario no los compró. El texto de "Other platform" es "Steam Family". Si el usuario compra el juego después, la siguiente importación cambia ese texto por la marca de Steam.
 - Un juego agregado a mano o desde IGDB se relaciona si su título es igual sin símbolos ni mayúsculas. Gana horas, logros y la portada si le faltaba, y conserva su estado, calificación y notas. El texto solo se agrega si el juego no tenía plataforma.
 - Un título parecido no basta: "Hades" no es "Hades II".
 - De Steam solo vienen los juegos que el usuario jugó, no toda la biblioteca de la familia.

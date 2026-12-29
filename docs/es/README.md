@@ -2,7 +2,7 @@
 
 Espejo en español de [README.md](../../README.md). Si hay diferencias, vale la versión en inglés.
 
-App móvil para llevar el registro de hobbies. Registra libros, videojuegos, anime, manga, series y películas con estado, progreso y calificación. Los libros se agregan escaneando su código de barras; lo demás buscando en su catálogo o a mano.
+App móvil para llevar el registro de hobbies. Registra libros, videojuegos, anime, manga, series y películas con estado, progreso y calificación. Todo se agrega desde una sola búsqueda, a mano o, en el caso de los libros, escaneando el código de barras.
 
 - Reglas del proyecto: [CLAUDE.es.md](CLAUDE.es.md)
 - Hoja de ruta: [ROADMAP.md](ROADMAP.md)
@@ -47,16 +47,16 @@ Para pasar la colección desde Expo Go, usar allí Settings > Export collection 
 
 ## Probar en el teléfono
 
-1. En la pestaña Add, elegir Books y escanear 5 libros reales, incluidas ediciones en español: cada uno se guarda con su portada.
+1. En la pestaña Add, tocar el botón del código de barras y escanear 5 libros reales, incluidas ediciones en español: cada uno se guarda con su portada.
 2. Volver a escanear uno: aparece "Already in your collection" y no se crea un duplicado.
 3. Escanear algo que no es un libro (por ejemplo, un producto del supermercado): aparece "Not a book".
-4. Escribir un ISBN que no esté en las APIs: "Add manually" abre el formulario con el ISBN ya escrito.
+4. En la búsqueda de Add, escribir un ISBN que no esté en las APIs: "Add manually" abre el formulario con el ISBN ya escrito.
 5. Con el modo avión activado: la colección y las portadas se siguen viendo, y al escanear aparece "No connection" con "Retry".
 6. Cambiar el tema del teléfono entre claro y oscuro: la app cambia sin colores rotos.
 7. Exportar desde Settings, usar "Delete all data", importar el archivo y comprobar que la colección queda igual.
-8. En la pestaña Add, elegir otra categoría, buscar un título, agregarlo y encontrarlo con los filtros de Collection. Después de visitar otra pestaña, Add vuelve a preguntar la categoría.
+8. En la pestaña Add, elegir una categoría, buscar un título, agregarlo y encontrarlo con los filtros de Collection. Después de visitar otra pestaña, Add empieza de nuevo con la búsqueda vacía y todas las categorías.
 9. En su ficha, cambiar estado, progreso, fechas y notas. Marcarlo como completado o abandonado: junto al estado aparece el cuadro punteado para calificarlo. Elegir una calificación, volver y abrirla de nuevo: todo quedó guardado. Probar también a volver con el teclado abierto.
-10. Agregar otra vez el mismo resultado: aparece "Already in your collection". Buscar un juego importado de Steam y agregarlo: aparece "You may already have this".
+10. Buscar otra vez el mismo título: el resultado tiene un visto, y al tocarlo se abre su ficha. Buscar un juego importado de Steam y tocar su resultado: la vista previa dice "You may already have this" y el botón dice "Add anyway".
 11. En Settings > Match anime with AniList, buscar las coincidencias, elegir una a mano, volver con el botón atrás del teléfono (la revisión sigue abierta) y guardar.
 12. En Collection, abrir las tres listas desplegables: cada menú se abre junto a su campo. Probar las vistas List, Covers y By category; tocar una categoría para ver solo sus registros, y volver a las categorías con el botón atrás del teléfono. Cerrar y abrir la app: conserva List o Covers.
 13. En Settings > Group anime seasons, revisar los grupos, dejar uno fuera y guardar. Collection muestra una entrada por grupo, y al tocarla se ven sus temporadas.
@@ -67,12 +67,19 @@ Para pasar la colección desde Expo Go, usar allí Settings > Export collection 
 18. En la vista Covers, lo completado o abandonado muestra su calificación en la esquina inferior derecha.
 19. Abrir un juego de Steam, como Monster Hunter: World: Steam está marcado. Marcar PlayStation, volver y abrirlo de nuevo: los dos siguen marcados. Revisar los logos en los temas claro y oscuro. Después usar Settings > Import from Steam: un juego agregado a mano o desde IGDB gana la marca de Steam y no se agrega dos veces.
 20. Abrir un registro y tocar el botón de la cámara, arriba a la derecha: un panel en el centro de la pantalla ofrece Take photo y Gallery. Probar las dos, y cerrar el panel tocando fuera y con el botón atrás del teléfono. Probarlo también en uno sin portada. Tocar Started y Finished: se abre el calendario, no permite fechas futuras, y su botón Clear borra la fecha. Volver y abrir el registro de nuevo: todo quedó guardado.
-21. Cerrar y abrir la app: abre en Home, con todo lo que está en progreso. Tocar +1 varias veces seguidas en un anime o una serie y abrir su ficha: se contaron todos los toques. En un libro, tocar el lápiz y escribir una página; el teclado no tapa el panel. Al tocar la cuenta de cualquier registro también se puede escribir.
+21. Cerrar y abrir la app: abre en Home, con lo último que cambió como tarjeta grande y lo demás en progreso en Continue. Tocar +1 varias veces seguidas en un anime o una serie y abrir su ficha: se contaron todos los toques. En un libro, tocar el lápiz (o Update page en la tarjeta grande) y escribir una página; el teclado no tapa el panel. Al tocar la cuenta de cualquier registro también se puede escribir.
 22. Tocar el visto de una película, o de una serie que llegó a su último episodio: sale de Home. Probar Undo, que la devuelve, y después Rate it.
-23. En Home, tocar Update junto a Steam después de jugar algo: las horas coinciden con Steam, y el estado, la calificación y las notas no cambiaron. Un juego de las últimas dos semanas que no está en progreso aparece en Played recently; tocar Start.
-24. Instalar el APK, con la computadora apagada o el servidor de desarrollo detenido. Importar la colección exportada desde Expo Go y comparar los totales de Settings. Escanear un libro, buscar en cada catálogo, tomar una foto de portada y elegir una fecha. Después instalar una segunda compilación encima: los datos siguen ahí.
+23. En Home, tocar el botón redondo de la esquina inferior derecha después de jugar algo: su icono gira, y las horas coinciden con Steam, y el estado, la calificación y las notas no cambiaron. Un juego de las últimas dos semanas que no está en progreso aparece en Played recently; tocar Start.
+24. Instalar el APK, con la computadora apagada o el servidor de desarrollo detenido. Importar la colección exportada desde Expo Go y comparar los números de Stats. Escanear un libro, buscar en cada catálogo, tomar una foto de portada y elegir una fecha. Después instalar una segunda compilación encima: los datos siguen ahí.
 25. En Settings > Import from Steam, revisar la biblioteca: los juegos jugados con la familia de Steam aparecen con el texto "Steam Family". Un juego compartido que se había agregado a mano, como Sekiro, no está en la lista por agregar. Importar, abrirlo y comprobar sus horas y logros; su estado, calificación y notas no cambiaron.
 26. Abrir un juego, un anime, un libro, un registro sin portada y uno con foto, en los temas claro y oscuro: la portada se desvanece en el fondo, y el título y los botones se leen bien. Cambiar el estado desde su botón redondeado y calificar algo completado. Bajar por la pantalla: la barra se vuelve sólida y muestra el título. Volver con la flecha y con el botón atrás del teléfono.
+27. En Home, deslizar cada fila hacia los lados. Tocar Start en algo de Up next: pasa a ser la tarjeta grande. Completar la tarjeta grande: la siguiente toma su lugar, y Undo la devuelve. Sin clave de Steam, el botón redondo no aparece.
+28. Tocar el botón del gráfico en la barra de título de Home: Stats muestra los totales de cada categoría, lo completado cada año y las calificaciones. Settings ya no muestra los totales.
+29. Agregar algo sin elegir un estado: su estado es Backlog, y la opción Backlog del filtro Status en Collection lo encuentra. Un grupo cuyos registros tienen estados distintos no dice Backlog.
+30. En Add, buscar un título que exista en varias categorías, como "Dune" o "The Witcher": primero aparece lo que ya se tiene, y después una sección por categoría. Tocar "Show all" en una. Cambiar la categoría: busca de nuevo solo ahí.
+31. Tocar un resultado: la vista previa muestra su portada, año, creadores y descripción, y todavía no se guarda nada. Abrir la lista Status dentro del panel: el menú se abre junto a su campo. Cerrar el panel y comprobar que no está en Collection. Abrirlo de nuevo, elegir un estado (y las plataformas de un juego), tocar Add y probar Undo.
+32. Pasar algo del Backlog a In progress: su fecha Started es la de hoy. Agregar algo nuevo como In progress: pasa lo mismo.
+33. Con el modo avión activado, buscar un título: lo que está en la colección sigue apareciendo, y cada catálogo dice que no hay conexión.
 
 ## Comandos
 

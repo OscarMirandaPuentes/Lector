@@ -15,7 +15,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - The detail screen and the manual form show the three logos. Tapping one marks or unmarks it.
 - A game is one item, with one status, one score and one hours field, even if it was bought twice.
 - Marking a platform also marks the game as owned. Removing the last mark leaves the game as owned. The interface does not show whether a game is owned since iteration 2J.
-- "Other platform" is a text for what has no logo, such as Xbox or Epic Games.
+- "Other platform" is a text for what has no logo, such as Xbox or Epic Games. It is typed in the manual form; since iteration 2O the detail screen does not show it, but it is kept and exported.
 - IGDB only marks a platform if the game came out on a single brand. With several, the user decides.
 - The Steam import marks Steam. If the game was already in the collection from another source, it gains the mark instead of being added again, and its hours only go up.
 
@@ -36,7 +36,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 **Status.** Implemented (iteration 2K) and tested on the phone with the real account.
 
 **Rules**
-- The Update button of Home asks Steam for the whole library, so it also finds sessions older than two weeks.
+- The round button of Home asks Steam for the whole library, so it also finds sessions older than two weeks.
 - It is saved without a review, because it only changes the hours and achievements of games already linked to Steam. Hours only go up. It never adds games or changes status, marks, rating or notes.
 - "Played recently" lists the games of the last two weeks that are not in progress. Start sets them in progress. Completed and dropped games are not listed.
 - A game played recently that is not linked to any item is only mentioned, with a button to Import from Steam. A game that the user deleted is not mentioned.
@@ -53,8 +53,8 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 **Status.** Implemented (iteration 2M). The request was tested with the real account: 18 shared games, with their hours. The app is not yet tested on the phone.
 
 **Rules**
-- They are included by default in Import from Steam, which shows them for review with the text "Steam Family", and in the Update button of Home once they are linked.
-- They get no Steam mark, because the user did not buy them. "Other platform" says "Steam Family". If the user buys the game later, the next import replaces that text with the Steam mark.
+- They are included by default in Import from Steam, which shows them for review with the text "Steam Family", and in the update of Home once they are linked.
+- They get no Steam mark, because the user did not buy them. The text of "Other platform" is "Steam Family". If the user buys the game later, the next import replaces that text with the Steam mark.
 - A game added by hand or from IGDB is linked if its title is the same without symbols and capitals. It gains hours, achievements and a missing cover, and keeps its status, score and notes. The text is only added if the game had no platform.
 - A similar title is not enough: "Hades" is not "Hades II".
 - Only games that the user played come from Steam, not the whole library of the family.

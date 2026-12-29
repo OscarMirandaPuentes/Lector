@@ -24,4 +24,81 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 
 **Pending**
 - [ ] Test on the phone (item 26 of the README checklist).
-- [ ] Decide with the user which fields to hide or move to simplify the rest of the screen.
+
+## 2. Home
+
+**Goal.** Continue with one tap, and see what could be next.
+
+**Status.** Implemented (iteration 2O), not yet tested on the phone.
+
+**Rules**
+- The last item changed is a large card with its faded cover, its progress and one button in words: "+1 episode", "Update page" or "Complete".
+- Below it there are three rows that scroll sideways. Continue: the rest in progress. Up next: up to 15 planned items, the newest first. Played recently: games of the last two weeks that are not in progress. An empty row is not shown.
+- Start puts an item in progress and makes it the large card. A game that is in Played recently is not repeated in Up next.
+- The order only changes when the screen is opened, or when the user taps Start or Complete.
+- The round button in the lower right corner updates the games from Steam (see [games](games.md)). It is shown only if the Steam key and profile are saved.
+
+**Data**
+- Nothing new is stored. The rules are in `src/lib/home.ts`.
+
+**Pending**
+- [ ] Test on the phone (items 21, 23 and 27 of the README checklist).
+
+## 3. Stats
+
+**Goal.** See the numbers of the collection in one place. They were in Settings before.
+
+**Status.** Implemented (iteration 2O), not yet tested on the phone.
+
+**Rules**
+- It opens from the chart button in the title bar of Home.
+- Each category shows how many items are completed and how much was played, watched or read. A completed item without progress counts as finished.
+- The items completed each year cover the last 8 years. The ones without a finish date cannot be counted, and the screen says how many they are.
+- The scores are the ones that the app shows: only completed or dropped items.
+
+**Data**
+- Nothing new is stored. The calculations are in `src/lib/stats.ts`.
+
+**Pending**
+- [ ] Test on the phone (item 28 of the README checklist).
+
+## 4. Backlog
+
+**Goal.** Give a name to what is in the collection without a decision yet.
+
+**Status.** Implemented (iteration 2O), not yet tested on the phone.
+
+**Rules**
+- It replaces "No status". Everything added without choosing a status goes to the Backlog, also from Steam or from a barcode.
+- Planned is different: it is what the user wants to start soon, and it appears in Up next.
+- Moving something from the Backlog to In progress fills in its start date with today, the same as from Planned (since iteration 2P). Moving it to Completed fills in no date, because it may have happened long ago.
+- A group whose items have different statuses shows none.
+
+**Data**
+- It is stored as an empty status, so what had no status before is already in the Backlog and the export does not change.
+
+**Pending**
+- [ ] Test on the phone (items 29 and 32 of the README checklist).
+
+## 5. One search for every category
+
+**Goal.** Find anything from one field, and never add the wrong thing by accident.
+
+**Status.** Implemented (iteration 2P), not yet tested on the phone.
+
+**Rules**
+- The Add tab starts in All categories. It searches when the user submits, or when they change the category after a search.
+- What is already in the collection goes first. Then there is one section per category with three results, and "Show all" opens the rest.
+- All the catalogs are asked at the same time. If one fails, its message appears at the end and the rest are still shown.
+- Books are searched by title in Google Books if there is a key, and otherwise in Open Library. An ISBN only looks for that book, and if it is already in the collection nothing is requested.
+- In All categories, the Japanese animation of TMDB is hidden when AniList found anime, because it would be the same title twice. It still appears when the category is Series or Movies.
+- Tapping a result opens a preview, and nothing is saved until the user taps Add. The status starts in the Backlog. A game also asks for its platforms.
+- A result that is already in the collection has a check, and tapping it opens its details. If only the title is the same, such as a game imported from Steam, the preview warns about it and the button says "Add anyway".
+- The barcode button opens the camera. A scanned book is saved at once, with Undo.
+
+**Data**
+- Nothing new is stored. The search is in `src/lib/search-all.ts`, and what happens when a result is added is in `src/lib/catalog.ts`.
+
+**Pending**
+- [ ] Test on the phone (items 1, 4, 8, 10, 30, 31 and 33 of the README checklist).
+- [ ] Open Library answers with works, not editions: a book added from there by title has no ISBN, and scanning it later adds it again.
