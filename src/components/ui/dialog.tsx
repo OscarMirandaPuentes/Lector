@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -22,7 +22,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
   return (
     // Translucent bars, so the background is dimmed from edge to edge.
     <Modal transparent visible animationType="none" statusBarTranslucent navigationBarTranslucent onRequestClose={onClose}>
-      <View style={[styles.screen, { backgroundColor: colors.overlay }]}>
+      <KeyboardAvoidingView behavior="padding" style={[styles.screen, { backgroundColor: colors.overlay }]}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={StyleSheet.absoluteFill} />
         <View
           accessibilityViewIsModal
@@ -35,7 +35,7 @@ export function Dialog({ title, onClose, children }: DialogProps) {
           </View>
           {children}
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

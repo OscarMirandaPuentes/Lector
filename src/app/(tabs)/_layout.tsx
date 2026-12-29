@@ -31,6 +31,14 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
+          title: 'Home',
+          headerTitle: 'In progress',
+          tabBarIcon: ({ color }) => <Icon name="home-outline" color={color} size={IconSize.tab} />,
+        }}
+      />
+      <Tabs.Screen
+        name="collection"
+        options={{
           title: 'Collection',
           tabBarIcon: ({ color }) => <Icon name="library-outline" color={color} size={IconSize.tab} />,
         }}

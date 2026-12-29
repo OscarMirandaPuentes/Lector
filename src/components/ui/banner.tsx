@@ -14,7 +14,7 @@ export type BannerAction = {
   onPress: () => void;
 };
 
-type BannerProps = {
+export type BannerProps = {
   title: string;
   message?: string;
   icon?: IconName;
@@ -41,7 +41,7 @@ export function Banner({ title, message, icon, iconTone = 'accent', leading, act
             {title}
           </AppText>
           {message ? (
-            <AppText variant="small" tone="muted" numberOfLines={2}>
+            <AppText variant="small" tone="muted" numberOfLines={3}>
               {message}
             </AppText>
           ) : null}

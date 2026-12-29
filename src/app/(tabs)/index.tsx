@@ -1,376 +1,246 @@
-import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { BackHandler, FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { CATEGORY_TILE_HEIGHT, CategoryTile } from '@/components/category-tile';
-import { CoverTile } from '@/components/cover-tile';
-import { GroupRow, ITEM_ROW_HEIGHT, ItemRow } from '@/components/item-row';
+import { CurrentCard, currentCardHeight } from '@/components/current-card';
+import { ProgressDialog } from '@/components/progress-dialog';
+import { RecentGameRow } from '@/components/recent-game-row';
 import { AppText } from '@/components/ui/app-text';
-import { IconButton } from '@/components/ui/icon-button';
-import { Select, type Choice } from '@/components/ui/select';
+import { Banner, type BannerProps } from '@/components/ui/banner';
 import { TextButton } from '@/components/ui/text-button';
-import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-import { buildCategories } from '@/lib/categories';
-import { countActiveByType, listItems, type TypeCounts } from '@/lib/db/items';
-import { getItemsView, saveItemsView, type ItemsView } from '@/lib/db/preferences';
-import { buildEntries, summarizeGroup, type CollectionEntry } from '@/lib/groups';
-import { ITEM_STATUSES, ITEM_TYPES, scoreOfItem, STATUS_LABEL, TYPE_PLURAL_LABEL } from '@/lib/tracking';
-import type { Item, ItemStatus, ItemType } from '@/lib/types';
+import { useItemSaver } from '@/hooks/use-item-saver';
+import { listItems, listSteamGames } from '@/lib/db/items';
+import { getSteamRefresh, saveSteamRefresh } from '@/lib/db/preferences';
+import { pendingSaves } from '@/lib/db/save-queue';
+import { describeRefresh, sortCurrent, suggestStarts, type QuickAction, type SteamRefresh } from '@/lib/home';
+import { needsKeys, STEAM_FAILURE_TEXT } from '@/lib/import/steam-account';
+import { refreshSteam, type SteamRefreshResult } from '@/lib/import/steam-refresh';
+import { changeStatus, stepProgress, todayDate } from '@/lib/tracking';
+import type { Item, ItemPatch } from '@/lib/types';
 
-const SEARCH_DELAY_MS = 200;
-const COVER_MIN_WIDTH = 104;
-const MIN_COVER_COLUMNS = 3;
-const CATEGORY_COLUMNS = 2;
+const CARD_MIN_WIDTH = 160;
+const MIN_COLUMNS = 2;
 
-type TypeFilter = ItemType | 'all';
-type StatusFilter = ItemStatus | 'none' | 'any';
-type CollectionView = ItemsView | 'categories';
+type HomeData = { items: Item[]; suggested: Item[]; refresh: SteamRefresh | null };
 
-const STATUS_OPTIONS: Choice<StatusFilter>[] = [
-  { value: 'any', label: 'Any status', shortLabel: 'Status' },
-  ...ITEM_STATUSES.map((status) => ({ value: status, label: STATUS_LABEL[status] })),
-  { value: 'none', label: 'No status' },
-];
+// The detail screen reads the item again, so it waits for the last tap to be saved.
+const openItem = (id: string) =>
+  void pendingSaves().then(() => router.push({ pathname: '/item/[id]', params: { id } }));
 
-const VIEW_OPTIONS: Choice<CollectionView>[] = [
-  { value: 'list', label: 'List' },
-  { value: 'covers', label: 'Covers' },
-  { value: 'categories', label: 'By category', shortLabel: 'Categories' },
-];
-
-const openAdd = () => router.navigate('/add');
-const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
-const openGroup = (id: string) => router.push({ pathname: '/group/[id]', params: { id } });
-
-function membersOf(entry: CollectionEntry): Item[] {
-  return entry.kind === 'group' ? entry.group.items : [entry.item];
+function noticeOf(result: SteamRefreshResult): BannerProps {
+  if (!result.ok) {
+    return {
+      title: 'Not updated',
+      message: STEAM_FAILURE_TEXT[result.reason],
+      icon: 'alert-circle-outline',
+      iconTone: 'danger',
+      actions: needsKeys(result.reason) ? [{ label: 'Service keys', onPress: () => router.push('/keys') }] : [],
+    };
+  }
+  const { updated, missing } = result;
+  return {
+    title: updated === 0 ? 'Already up to date' : `${updated} ${updated === 1 ? 'game' : 'games'} updated`,
+    message:
+      missing.length === 0
+        ? undefined
+        : missing.length === 1
+          ? `You also played ${missing[0]}, which is not imported yet.`
+          : `You also played ${missing.length} games that are not imported yet.`,
+    icon: 'checkmark-circle-outline',
+    actions: missing.length > 0 ? [{ label: 'Import from Steam', onPress: () => router.push('/import-steam') }] : [],
+  };
 }
 
-// First tab: everything the user tracks, as a list, as covers or by category.
-export default function CollectionScreen() {
+// First tab: what the user is watching, playing or reading now, with one button to update each item.
+export default function HomeScreen() {
   const db = useSQLiteContext();
-  const navigation = useNavigation();
-  const { colors } = useTheme();
   const window = useWindowDimensions();
-  const [search, setSearch] = useState('');
-  const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [type, setType] = useState<TypeFilter>('all');
-  const [status, setStatus] = useState<StatusFilter>('any');
-  // Null until the saved preference is read, so the list does not change in front of the user.
-  const [itemsView, setItemsView] = useState<ItemsView | null>(null);
-  const [showCategories, setShowCategories] = useState(false);
-  // The user came from the categories, so the back button returns to them.
-  const [cameFromCategories, setCameFromCategories] = useState(false);
-  const [items, setItems] = useState<Item[]>([]);
-  const [counts, setCounts] = useState<TypeCounts | null>(null);
-  // Items chosen to be grouped, by id. Null: the user is not choosing.
-  const [selection, setSelection] = useState<ReadonlyMap<string, Item> | null>(null);
-  // The Group items screen sends a new value each time it saves: the choice is finished.
-  const { grouped } = useLocalSearchParams<{ grouped?: string }>();
-  const [lastGrouped, setLastGrouped] = useState(grouped);
-  if (grouped !== lastGrouped) {
-    setLastGrouped(grouped);
-    setSelection(null);
-  }
+  const saveItem = useItemSaver();
+  const [data, setData] = useState<HomeData | null>(null);
+  const [typingId, setTypingId] = useState<string | null>(null);
+  const [notice, setNotice] = useState<BannerProps | null>(null);
+  const [updating, setUpdating] = useState(false);
+  // The same data as the state, for taps that arrive before the screen is drawn again.
+  const latest = useRef<HomeData | null>(null);
+  const changes = useRef(0);
 
-  useEffect(() => {
-    getItemsView().then(setItemsView, () => setItemsView('list'));
+  const show = useCallback((next: HomeData) => {
+    latest.current = next;
+    setData(next);
   }, []);
 
-  // Waits 200 ms after the last key press before searching.
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSearch(search), SEARCH_DELAY_MS);
-    return () => clearTimeout(timer);
-  }, [search]);
+  // Reads everything again. The order only changes here, never while the user is tapping.
+  const load = useCallback(async () => {
+    let before: number;
+    let next: HomeData;
+    do {
+      before = changes.current;
+      await pendingSaves();
+      const refresh = await getSteamRefresh().catch(() => null);
+      const [items, games] = await Promise.all([
+        listItems(db, { status: 'in_progress' }),
+        listSteamGames(db, refresh?.recentAppIds ?? []),
+      ]);
+      next = { items: sortCurrent(items), suggested: suggestStarts(games, refresh), refresh };
+      // A tap during the reading would be lost from the screen, so it is read again.
+    } while (before !== changes.current);
+    show(next);
+  }, [db, show]);
 
-  // Reloads when the tab opens (for example, after scanning) and when the search or the filters change.
   useFocusEffect(
     useCallback(() => {
-      let active = true;
-      const filter = {
-        type: type === 'all' ? null : type,
-        status: status === 'any' ? null : status,
-        search: debouncedSearch,
-      };
-      void Promise.all([listItems(db, filter), countActiveByType(db)]).then(([list, byType]) => {
-        if (!active) return;
-        setItems(list);
-        setCounts(byType);
-      });
-      return () => {
-        active = false;
-      };
-    }, [db, debouncedSearch, type, status]),
+      void load();
+      // Undo must not act on an item that was changed in another screen.
+      return () => setNotice(null);
+    }, [load]),
   );
 
-  const openCategories = useCallback(() => {
-    setType('all');
-    setShowCategories(true);
-    setCameFromCategories(false);
-  }, []);
-
-  const isSelecting = selection !== null;
-  useFocusEffect(
-    useCallback(() => {
-      if (!cameFromCategories && !isSelecting) return;
-      const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-        if (isSelecting) setSelection(null);
-        else openCategories();
-        return true;
+  // Shows a change at once and saves it in the background.
+  const change = useCallback(
+    (id: string, patch: ItemPatch, toItems: (items: Item[]) => Item[]) => {
+      if (!latest.current) return;
+      changes.current++;
+      show({
+        ...latest.current,
+        items: toItems(latest.current.items),
+        suggested: latest.current.suggested.filter((item) => item.id !== id),
       });
-      return () => subscription.remove();
-    }, [cameFromCategories, isSelecting, openCategories]),
+      saveItem(id, patch);
+    },
+    [saveItem, show],
   );
 
-  const openCategory = useCallback((next: ItemType) => {
-    setType(next);
-    setShowCategories(false);
-    setCameFromCategories(true);
-  }, []);
+  const setProgress = useCallback(
+    (id: string, progress: number | null) =>
+      change(id, { progress }, (items) => items.map((item) => (item.id === id ? { ...item, progress } : item))),
+    [change],
+  );
 
-  const chooseType = (next: TypeFilter) => {
-    setType(next);
-    setShowCategories(false);
-    setCameFromCategories(false);
-  };
-
-  const chooseView = (next: CollectionView) => {
-    if (next === 'categories') {
-      openCategories();
-      return;
-    }
-    setShowCategories(false);
-    setItemsView(next);
-    // Without the saved preference, the app only opens with the list next time.
-    saveItemsView(next).catch(() => {});
-  };
-
-  const entries = useMemo(() => buildEntries(items), [items]);
-  // Chooses or leaves out an item, or a whole group. It also starts the mode (long press).
-  const toggle = useCallback(
-    (key: string) => {
-      const entry = entries.find((candidate) => candidate.key === key);
-      if (!entry) return;
-      const members = membersOf(entry);
-      setSelection((current) => {
-        const next = new Map(current);
-        const isChosen = members.every((item) => next.has(item.id));
-        for (const item of members) {
-          if (isChosen) next.delete(item.id);
-          else next.set(item.id, item);
-        }
-        return next;
+  const complete = useCallback(
+    (item: Item, index: number) => {
+      const undo = () => {
+        setNotice(null);
+        change(
+          item.id,
+          { status: item.status, progress: item.progress, finishedAt: item.finishedAt },
+          (items) => [...items.slice(0, index), item, ...items.slice(index)],
+        );
+      };
+      change(item.id, changeStatus(item, 'completed', todayDate()), (items) =>
+        items.filter((other) => other.id !== item.id),
+      );
+      setNotice({
+        title: 'Completed',
+        message: item.title,
+        icon: 'checkmark-circle-outline',
+        actions: [
+          { label: 'Undo', onPress: undo },
+          { label: 'Rate it', onPress: () => openItem(item.id) },
+        ],
       });
     },
-    [entries],
+    [change],
   );
-  const categories = useMemo(() => buildCategories(items), [items]);
 
-  // The number of items goes in the title bar, so it takes no space from the list.
-  const itemCount = counts === null ? null : items.length;
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerTitle: isSelecting ? 'Group items' : undefined,
-      headerRight: () =>
-        isSelecting ? (
-          <TextButton variant="plain" label="Cancel" onPress={() => setSelection(null)} style={styles.cancel} />
-        ) : itemCount ? (
-          <View style={styles.headerRight}>
-            <AppText variant="small" tone="muted">
-              {`${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
-            </AppText>
-            <IconButton
-              icon="albums-outline"
-              accessibilityLabel="Group items"
-              onPress={() => {
-                setShowCategories(false);
-                setSelection(new Map());
-              }}
-            />
-          </View>
-        ) : null,
-    });
-  }, [navigation, itemCount, isSelecting]);
-
-  if (counts && ITEM_TYPES.every((itemType) => counts[itemType] === 0)) {
-    return (
-      <View style={styles.empty}>
-        <AppText variant="title">Your collection is empty</AppText>
-        <AppText tone="muted" style={styles.centered}>
-          Scan a book or add anything you are playing, watching or reading.
-        </AppText>
-        <TextButton variant="primary" icon="add-outline" label="Add" onPress={openAdd} />
-      </View>
-    );
-  }
-
-  // Types without items are hidden, except the selected one: its last item may have just been deleted.
-  const typeOptions: Choice<TypeFilter>[] = [
-    { value: 'all', label: 'All categories', shortLabel: 'Category' },
-    ...ITEM_TYPES.filter((itemType) => itemType === type || (counts?.[itemType] ?? 0) > 0).map((itemType) => ({
-      value: itemType,
-      label: TYPE_PLURAL_LABEL[itemType],
-    })),
-  ];
-
-  const contentWidth = window.width - Spacing.lg * 2;
-  const coverColumns = Math.max(
-    MIN_COVER_COLUMNS,
-    Math.floor((contentWidth + Spacing.sm) / (COVER_MIN_WIDTH + Spacing.sm)),
+  const act = useCallback(
+    (id: string, action: QuickAction) => {
+      const items = latest.current?.items ?? [];
+      const index = items.findIndex((item) => item.id === id);
+      if (index < 0) return;
+      if (action === 'type') setTypingId(id);
+      else if (action === 'step') setProgress(id, stepProgress(items[index], 1));
+      else complete(items[index], index);
+    },
+    [complete, setProgress],
   );
-  const coverWidth = Math.floor((contentWidth - Spacing.sm * (coverColumns - 1)) / coverColumns);
-  const coverRow = coverWidth * 1.5 + Spacing.sm;
-  const categoryWidth = Math.floor((contentWidth - Spacing.sm * (CATEGORY_COLUMNS - 1)) / CATEGORY_COLUMNS);
-  const categoryRow = CATEGORY_TILE_HEIGHT + Spacing.sm;
 
-  // A group has items of one type, so the first choice decides it.
-  const chosen = [...(selection?.values() ?? [])];
-  const selectionOf = (entry: CollectionEntry) => {
-    if (!selection) return { onLongPress: toggle };
-    const members = membersOf(entry);
-    return {
-      onLongPress: toggle,
-      selected: members.every((item) => selection.has(item.id)),
-      disabled: chosen.length > 0 && chosen[0].type !== members[0].type,
-    };
+  const start = (item: Item) => {
+    const patch = changeStatus(item, 'in_progress', todayDate());
+    change(item.id, patch, (items) => [{ ...item, ...patch }, ...items]);
   };
 
-  const listProps = {
-    extraData: selection,
-    keyboardShouldPersistTaps: 'handled',
-    keyboardDismissMode: 'on-drag',
-    ListEmptyComponent:
-      counts === null ? undefined : (
-        <AppText tone="muted" style={styles.noResults}>
-          Nothing matches these filters.
-        </AppText>
-      ),
-  } as const;
+  const updateFromSteam = async () => {
+    setUpdating(true);
+    setNotice(null);
+    try {
+      await pendingSaves();
+      const result = await refreshSteam(db);
+      if (result.ok) {
+        await saveSteamRefresh(result.refresh);
+        await load();
+      }
+      setNotice(noticeOf(result));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      setNotice({ title: 'Not updated', message, icon: 'alert-circle-outline', iconTone: 'danger' });
+    } finally {
+      setUpdating(false);
+    }
+  };
+
+  // Nothing is drawn until the first reading ends, which only takes an instant.
+  if (!data) return null;
+
+  const contentWidth = window.width - Spacing.lg * 2;
+  const columns = Math.max(MIN_COLUMNS, Math.floor((contentWidth + Spacing.lg) / (CARD_MIN_WIDTH + Spacing.lg)));
+  const cardWidth = Math.floor((contentWidth - Spacing.lg * (columns - 1)) / columns);
+  const rowHeight = currentCardHeight(cardWidth) + Spacing.lg;
+  const typing = data.items.find((item) => item.id === typingId);
 
   return (
     <View style={styles.screen}>
-      <View style={styles.header}>
-        <View style={styles.row}>
-          <View style={styles.flex}>
-            <TextField
-              placeholder="Search by title, author or ISBN"
-              value={search}
-              onChangeText={setSearch}
-              returnKeyType="search"
-              autoCorrect={false}
-              clearButtonMode="while-editing"
-            />
-          </View>
-          <IconButton icon="add-outline" accessibilityLabel="Add to collection" onPress={openAdd} />
-        </View>
-        <View style={styles.row}>
-          <View style={styles.flex}>
-            <Select compact label="Category" options={typeOptions} value={type} onChange={chooseType} />
-          </View>
-          <View style={styles.flex}>
-            <Select compact label="Status" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
-          </View>
-          <View style={styles.flex}>
-            <Select
-              compact
-              label="View"
-              options={VIEW_OPTIONS}
-              value={showCategories ? 'categories' : (itemsView ?? 'list')}
-              onChange={chooseView}
-            />
-          </View>
-        </View>
-      </View>
-      {/* The keys start each view from the top. */}
-      {showCategories ? (
-        <FlatList
-          {...listProps}
-          key="categories"
-          data={categories}
-          numColumns={CATEGORY_COLUMNS}
-          keyExtractor={(category) => category.type}
-          renderItem={({ item }) => <CategoryTile category={item} width={categoryWidth} onPress={openCategory} />}
-          getItemLayout={(_, index) => ({ length: categoryRow, offset: categoryRow * index, index })}
-          columnWrapperStyle={styles.tiles}
-        />
-      ) : itemsView === 'covers' ? (
-        <FlatList
-          {...listProps}
-          key={`covers-${coverColumns}`}
-          data={entries}
-          numColumns={coverColumns}
-          keyExtractor={(entry) => entry.key}
-          renderItem={({ item: entry }) =>
-            entry.kind === 'group' ? (
-              <CoverTile
-                id={entry.group.id}
-                title={entry.group.title}
-                coverUrl={summarizeGroup(entry.group).coverUrl}
-                width={coverWidth}
-                score={summarizeGroup(entry.group).score}
-                onPress={selection ? toggle : openGroup}
-                {...selectionOf(entry)}
-              />
-            ) : (
-              <CoverTile
-                id={entry.item.id}
-                title={entry.item.title}
-                coverUrl={entry.item.coverUrl}
-                width={coverWidth}
-                score={scoreOfItem(entry.item)}
-                onPress={selection ? toggle : openItem}
-                {...selectionOf(entry)}
-              />
-            )
-          }
-          getItemLayout={(_, index) => ({ length: coverRow, offset: coverRow * index, index })}
-          columnWrapperStyle={styles.tiles}
-        />
-      ) : itemsView === 'list' ? (
-        <FlatList
-          {...listProps}
-          key="list"
-          data={entries}
-          keyExtractor={(entry) => entry.key}
-          renderItem={({ item: entry }) =>
-            entry.kind === 'group' ? (
-              <GroupRow
-                group={entry.group}
-                showType={type === 'all'}
-                onPress={selection ? toggle : openGroup}
-                {...selectionOf(entry)}
-              />
-            ) : (
-              <ItemRow
-                item={entry.item}
-                showType={type === 'all'}
-                onPress={selection ? toggle : openItem}
-                {...selectionOf(entry)}
-              />
-            )
-          }
-          getItemLayout={(_, index) => ({ length: ITEM_ROW_HEIGHT, offset: ITEM_ROW_HEIGHT * index, index })}
-        />
-      ) : null}
-      {selection && (
-        <View style={[styles.selectionBar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
-          <AppText variant="small" tone="muted" style={styles.flex}>
-            {chosen.length === 0
-              ? 'Tap one or more items of the same series.'
-              : `${chosen.length} selected. Next: similar titles and the name.`}
+      <View style={styles.steam}>
+        <View style={styles.flex}>
+          <AppText style={styles.strong}>Steam</AppText>
+          <AppText variant="small" tone="muted">
+            {describeRefresh(data.refresh)}
           </AppText>
-          <TextButton
-            variant="primary"
-            label="Next"
-            disabled={chosen.length === 0}
-            onPress={() =>
-              router.push({ pathname: '/group-items', params: { ids: chosen.map((item) => item.id).join(',') } })
-            }
-          />
         </View>
+        <TextButton icon="refresh-outline" label="Update" loading={updating} onPress={() => void updateFromSteam()} />
+      </View>
+      <FlatList
+        key={columns}
+        data={data.items}
+        numColumns={columns}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => <CurrentCard item={item} width={cardWidth} onOpen={openItem} onAction={act} />}
+        getItemLayout={(_, index) => ({ length: rowHeight, offset: rowHeight * index, index })}
+        columnWrapperStyle={styles.cards}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <AppText variant="title">Nothing in progress</AppText>
+            <AppText tone="muted" style={styles.centered}>
+              Set an item to In progress and it will appear here.
+            </AppText>
+            <TextButton label="Open collection" onPress={() => router.navigate('/collection')} />
+          </View>
+        }
+        ListFooterComponent={
+          data.suggested.length > 0 ? (
+            <View style={styles.recent}>
+              <AppText variant="label" tone="muted">
+                Played recently
+              </AppText>
+              {data.suggested.map((item) => (
+                <RecentGameRow key={item.id} item={item} onOpen={openItem} onStart={() => start(item)} />
+              ))}
+            </View>
+          ) : undefined
+        }
+      />
+      {notice && (
+        <View style={styles.notice}>
+          <Banner {...notice} onDismiss={() => setNotice(null)} />
+        </View>
+      )}
+      {typing && (
+        <ProgressDialog
+          item={typing}
+          onSave={(progress) => setProgress(typing.id, progress)}
+          onClose={() => setTypingId(null)}
+        />
       )}
     </View>
   );
@@ -380,53 +250,41 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
-  headerRight: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingRight: Spacing.xs,
-  },
-  cancel: {
-    marginRight: Spacing.sm,
-  },
-  selectionBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  header: {
-    paddingVertical: Spacing.md,
-    paddingHorizontal: Spacing.lg,
-    gap: Spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.sm,
-  },
   flex: {
     flex: 1,
   },
+  strong: {
+    fontWeight: '600',
+  },
+  steam: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
+  },
   // The bottom margin is part of the row height given to getItemLayout.
-  tiles: {
-    gap: Spacing.sm,
-    marginBottom: Spacing.sm,
+  cards: {
+    gap: Spacing.lg,
+    marginBottom: Spacing.lg,
     paddingHorizontal: Spacing.lg,
   },
   empty: {
-    flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
     gap: Spacing.md,
     paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.xxl,
   },
   centered: {
     textAlign: 'center',
   },
-  noResults: {
-    padding: Spacing.lg,
-    textAlign: 'center',
+  recent: {
+    gap: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.lg,
+  },
+  notice: {
+    paddingHorizontal: Spacing.lg,
+    paddingBottom: Spacing.md,
   },
 });

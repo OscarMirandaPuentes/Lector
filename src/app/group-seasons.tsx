@@ -148,7 +148,7 @@ export default function GroupSeasonsScreen() {
           {state.canRetry ? (
             <TextButton label="Try again" onPress={retry} />
           ) : (
-            <TextButton variant="primary" label="Open collection" onPress={() => router.navigate('/')} />
+            <TextButton variant="primary" label="Open collection" onPress={() => router.navigate('/collection')} />
           )}
         </>
       )}

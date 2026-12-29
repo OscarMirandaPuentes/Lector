@@ -91,7 +91,7 @@ export default function GroupItemsScreen() {
       const result = planManualGroup(draft, checked, name.trim(), `manual:${randomUUID()}`);
       await applyImport(db, result.plan);
       // Closes the screen of the previous group, if it was open, and ends the choice in the Collection.
-      router.dismissTo({ pathname: '/', params: { grouped: String(Date.now()) } });
+      router.dismissTo({ pathname: '/collection', params: { grouped: String(Date.now()) } });
       if (result.groupId) router.push({ pathname: '/group/[id]', params: { id: result.groupId } });
     } catch {
       setError(true);

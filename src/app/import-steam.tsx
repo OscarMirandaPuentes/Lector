@@ -112,7 +112,7 @@ export default function ImportSteamScreen() {
           <AppText style={styles.centered}>
             {`Done: ${games(state.added)} added and ${games(state.updated)} updated.`}
           </AppText>
-          <TextButton variant="primary" label="Open collection" onPress={() => router.navigate('/')} />
+          <TextButton variant="primary" label="Open collection" onPress={() => router.navigate('/collection')} />
         </>
       ) : (
         <TextButton variant="primary" label="Check Steam library" loading={busy} onPress={() => void check()} />
