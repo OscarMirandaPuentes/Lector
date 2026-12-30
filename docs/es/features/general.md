@@ -2,7 +2,7 @@
 
 Espejo en español de [docs/features/general.md](../../features/general.md). Si hay diferencias, vale la versión en inglés.
 
-Funciones nuevas que son iguales en todas las categorías: para qué sirve cada una, sus reglas y lo que falta. Las de una sola categoría tienen su propio archivo, como [juegos](games.md). [ROADMAP.md](../ROADMAP.md) indica en qué iteración se hizo cada una.
+Funciones nuevas que son iguales en todas las categorías: para qué sirve cada una, sus reglas y lo que falta. Las de una sola categoría tienen su propio archivo, como [juegos](games.md) y [manga](manga.md). [ROADMAP.md](../ROADMAP.md) indica en qué iteración se hizo cada una.
 
 Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función solo se construye después de que el usuario la aprueba.
 
@@ -55,7 +55,7 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 **Reglas**
 - Se abre desde el botón del gráfico en la barra de título de Home.
 - Cada categoría muestra cuántos registros están completados y cuánto se jugó, vio o leyó. Algo completado sin progreso cuenta como terminado.
-- Lo completado cada año cubre los últimos 8 años. Lo que no tiene fecha de fin no se puede contar, y la pantalla dice cuántos son.
+- Lo completado cada año cubre los últimos 8 años. Lo que no tiene fecha de fin no se puede contar. La pantalla dice cuántos son, y Assign years les pone una (ver la sección 7).
 - Las calificaciones son las que muestra la app: solo lo completado o abandonado.
 
 **Datos**
@@ -126,3 +126,48 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 
 **Pendiente**
 - [ ] Probar en el teléfono (puntos 34 y 35 de la lista del README).
+
+## 7. Años
+
+**Objetivo.** Decir en qué año se terminó algo, aunque haya sido hace mucho y sin recordar el día, y para muchos registros a la vez.
+
+**Estado.** Implementada (iteración 2V), aún sin probar en el teléfono.
+
+**Reglas**
+- Una fecha de fin puede ser solo un año, como 2014. La app nunca inventa un día.
+- Stats > Assign years: el usuario elige un año, toca las portadas de lo que terminó en él y las guarda juntas. Undo está disponible hasta la siguiente elección.
+- Muestra lo completado sin fecha de fin. Primero va lo estrenado más cerca de ese año, y al final lo que no tiene año de estreno. Lo que se estrenó o se empezó después de ese año se oculta, y la pantalla dice cuántos son.
+- Lo que ya tiene ese año aparece arriba. Al tocar uno se abre su ficha, igual que al mantener presionada cualquier portada.
+- En la ficha, Finished pregunta solo el año o la fecha exacta.
+- Cuando algo se agrega como Completed, la vista previa ofrece su año.
+- El año es el de la primera vez. Las repeticiones tendrán su propia iteración.
+- Los tomos de un manga no aparecen: el año lo tiene el manga.
+
+**Datos**
+- No se guarda nada nuevo: `finishedAt` también acepta cuatro dígitos (versión 7 de la exportación). Las reglas están en `src/lib/years.ts`.
+
+**Pendiente**
+- [ ] Probar en el teléfono (puntos 40 y 41 de la lista del README).
+
+## 8. Episodios
+
+**Objetivo.** Saber exactamente cuál fue el último episodio visto, en un anime o una serie.
+
+**Estado.** Implementada (iteración 2W), aún sin probar en el teléfono.
+
+**Reglas**
+- Episodes, en la ficha de un anime o una serie, es una lista que solo tiene el número, el título y un visto. No hay portadas ni otros datos.
+- El visto es el progreso del registro. Tocar el episodio 5 marca del 1 al 5, y tocar uno marcado lo deja sin visto, junto con los siguientes. Por eso no se pueden saltar episodios sueltos.
+- No cambia el estado: completar algo sigue siendo una decisión del usuario.
+- Las series se dividen por temporada, sin los especiales. La lista se abre en el primer episodio sin ver.
+- Sin títulos, la lista solo tiene los números, hasta el total del registro. Sin un total, el usuario lo escribe en la ficha.
+- La lista se guarda en el teléfono, así que también funciona sin conexión. Un anime completo no se vuelve a pedir. Lo demás se pide al abrir su lista, después de 1 día en un anime y de 7 en una serie.
+
+**Datos**
+- `episodes`: la lista guardada (migración 8). Viene de los catálogos, así que no se exporta ni cuenta como un cambio del registro. Se borra cuando se actualizan los datos del catálogo.
+- Los títulos de una serie vienen de TMDB, y los de un anime de Kitsu, que conoce los ids de AniList. Solo se envía ese id. Las reglas están en `src/lib/episodes.ts`.
+
+**Pendiente**
+- [ ] Probar en el teléfono (punto 39 de la lista del README).
+- [ ] Leer los términos de Kitsu: su documentación no se pudo leer automáticamente.
+- Algunos anime no tienen títulos, o no todos.

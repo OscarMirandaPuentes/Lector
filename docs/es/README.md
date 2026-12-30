@@ -6,7 +6,7 @@ App móvil para llevar el registro de hobbies. Registra libros, videojuegos, ani
 
 - Reglas del proyecto: [CLAUDE.es.md](CLAUDE.es.md)
 - Hoja de ruta: [ROADMAP.md](ROADMAP.md)
-- Funciones por categoría: [todas las categorías](features/general.md), [juegos](features/games.md)
+- Funciones por categoría: [todas las categorías](features/general.md), [juegos](features/games.md), [manga](features/manga.md)
 - Versión en inglés de la documentación: [README.md](../../README.md)
 
 ## Puesta en marcha
@@ -66,7 +66,7 @@ Para pasar la colección desde Expo Go, usar allí Settings > Export collection 
 17. En Collection, tocar el botón de agrupar junto al número de registros (o mantener presionado uno), elegir un juego de una saga y tocar Next. Revisar los títulos parecidos, cambiar el nombre y guardar. Después usar Edit group para sacar uno, y deshacer el grupo.
 18. En la vista Covers, lo completado o abandonado muestra su calificación en la esquina inferior derecha.
 19. Abrir un juego de Steam, como Monster Hunter: World: Steam está marcado. Marcar PlayStation, volver y abrirlo de nuevo: los dos siguen marcados. Revisar los logos en los temas claro y oscuro. Después usar Settings > Import from Steam: un juego agregado a mano o desde IGDB gana la marca de Steam y no se agrega dos veces.
-20. Abrir un registro y tocar el botón de la cámara, arriba a la derecha: un panel en el centro de la pantalla ofrece Take photo y Gallery. Probar las dos, y cerrar el panel tocando fuera y con el botón atrás del teléfono. Probarlo también en uno sin portada. Tocar Started y Finished: se abre el calendario, no permite fechas futuras, y su botón Clear borra la fecha. Volver y abrir el registro de nuevo: todo quedó guardado.
+20. Abrir un registro y tocar el botón de la cámara, arriba a la derecha: un panel en el centro de la pantalla ofrece Take photo y Gallery. Probar las dos, y cerrar el panel tocando fuera y con el botón atrás del teléfono. Probarlo también en uno sin portada. Tocar Started: se abre el calendario, no permite fechas futuras, y su botón Clear borra la fecha. Volver y abrir el registro de nuevo: todo quedó guardado.
 21. Cerrar y abrir la app: abre en Home, con lo último que cambió como tarjeta grande y lo demás en progreso en Continue. Tocar +1 varias veces seguidas en un anime o una serie y abrir su ficha: se contaron todos los toques. En un libro, tocar el lápiz (o Update page en la tarjeta grande) y escribir una página; el teclado no tapa el panel. Al tocar la cuenta de cualquier registro también se puede escribir.
 22. Tocar el visto de una película, o de una serie que llegó a su último episodio: sale de Home. Probar Undo, que la devuelve, y después Rate it.
 23. En Home, tocar el botón redondo de la esquina inferior derecha después de jugar algo: su icono gira, y las horas coinciden con Steam, y el estado, la calificación y las notas no cambiaron. Un juego de las últimas dos semanas que no está en progreso aparece en Played recently; tocar Start.
@@ -82,6 +82,12 @@ Para pasar la colección desde Expo Go, usar allí Settings > Export collection 
 33. Con el modo avión activado, buscar un título: lo que está en la colección sigue apareciendo, y cada catálogo dice que no hay conexión.
 34. En Collection, agrupar una saga con números, como Dark Souls: sus registros están en orden ascendente, y los grupos que ya existían también. Abrir el grupo, tocar Change order, tocar el número de un registro y elegir otro lugar: se mueve enseguida. Volver y abrir el grupo de nuevo: el orden quedó guardado. Después usar Change order > Sort automatically.
 35. En un grupo, tocar Change cover y probar las tres opciones. From an item muestra las portadas del grupo. Collection muestra la portada nueva en las vistas List y Covers. Con una portada elegida, "Use the automatic cover" vuelve a la primera. Si se usa la foto de un registro y después se cambia la portada de ese registro, el grupo conserva la suya.
+36. En Settings > Group volumes, revisar los grupos y guardar. En Collection, Dimension W es una sola entrada en Manga con su número de tomos, y Books ya no los muestra. Abrirla: el manga va primero y sus tomos siguen en orden.
+37. Abrir la ficha de un manga y tocar "Volumes I have". Agregar un rango, como del 1 al 16: los tomos aparecen con un visto, y después sus portadas. Quitar el visto de uno: se borra, y su grupo dice que falta. Corregir el total si la edición tiene otro.
+38. Escanear un tomo marcado a mano: el aviso dice que se agregaron sus datos, y no se repite. Probar Undo, y escanearlo otra vez. Después escanear un tomo que no estaba marcado: entra solo en su manga.
+39. Abrir un anime y una serie y tocar Episodes: cada episodio tiene su número, título y visto, y una serie se divide por temporada. Tocar un episodio: se marcan él y los anteriores, y la ficha muestra el mismo progreso. Tocarlo de nuevo: ya no está marcado. Con el modo avión activado, una lista que ya se abrió conserva sus títulos.
+40. En Stats, tocar Assign years, ir a 2014, tocar varias portadas y tocar "Set 2014". Probar Undo, y guardarlas otra vez. Lo que se estrenó después de 2014 no está en la lista. Cambiar la categoría, y mantener presionada una portada para abrir su ficha. De vuelta en Stats, hay menos registros sin fecha de fin.
+41. En la ficha de algo completado, tocar Finished y elegir solo el año; después probar la fecha exacta y Clear. En Add, elegir el estado Completed en la vista previa de una película vieja: se puede elegir su año antes de agregarla.
 
 ## Comandos
 

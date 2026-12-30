@@ -4,7 +4,7 @@ Mobile app to track hobbies. It tracks books, video games, anime, manga, series 
 
 - Project rules: [CLAUDE.md](CLAUDE.md)
 - Roadmap: [ROADMAP.md](ROADMAP.md)
-- Features by category: [every category](docs/features/general.md), [games](docs/features/games.md)
+- Features by category: [every category](docs/features/general.md), [games](docs/features/games.md), [manga](docs/features/manga.md)
 - Spanish version of the documentation: [docs/es](docs/es/README.md)
 
 ## Getting started
@@ -64,7 +64,7 @@ To move the collection from Expo Go, use Settings > Export collection there and 
 17. In Collection, tap the group button next to the number of items (or hold an item), choose one game of a saga and tap Next. Check the similar titles, change the name and save. Then use Edit group to take one out, and undo the group.
 18. In the Covers view, completed or dropped items show their score in the lower right corner.
 19. Open a Steam game such as Monster Hunter: World: Steam is marked. Mark PlayStation, go back and open it again: both stay marked. Check the logos in the light and dark themes. Then use Settings > Import from Steam: a game that you added by hand or from IGDB gains the Steam mark and is not added twice.
-20. Open an item and tap the camera button at the top right: a panel in the middle of the screen offers Take photo and Gallery. Try both, and close the panel by tapping outside and with the back button of the phone. Try it also on an item without a cover. Tap Started and Finished: the calendar opens, does not allow future dates, and its Clear button empties the date. Go back and open the item again: everything was saved.
+20. Open an item and tap the camera button at the top right: a panel in the middle of the screen offers Take photo and Gallery. Try both, and close the panel by tapping outside and with the back button of the phone. Try it also on an item without a cover. Tap Started: the calendar opens, does not allow future dates, and its Clear button empties the date. Go back and open the item again: everything was saved.
 21. Close and open the app: it opens on Home, with the last item you changed as a large card and the rest in progress under Continue. Tap +1 several times quickly on an anime or a series and open its details: every tap was counted. On a book, tap the pencil (or Update page in the large card) and type a page; the keyboard does not cover the panel. Tapping the count of any item also lets you type it.
 22. Tap the check of a movie, or of a series that reached its last episode: it leaves Home. Try Undo, which brings it back, and then Rate it.
 23. In Home, tap the round button in the lower right corner after playing something: its icon turns, and the hours match Steam, and your status, rating and notes did not change. A game played in the last two weeks that is not in progress appears under Played recently; tap Start.
@@ -80,6 +80,12 @@ To move the collection from Expo Go, use Settings > Export collection there and 
 33. With airplane mode on, search a title: what is in the collection still appears, and each catalog says that there is no connection.
 34. In Collection, group a saga with numbers, such as Dark Souls: its items are in ascending order, and the groups you already had are too. Open the group, tap Change order, tap the number of an item and choose another place: it moves at once. Go back and open the group again: the order was saved. Then use Change order > Sort automatically.
 35. In a group, tap Change cover and try the three options. From an item shows the covers of the group. The Collection shows the new cover in the List and Covers views. With a cover chosen, "Use the automatic cover" goes back to the first one. If you use the photo of an item and then change the cover of that item, the group keeps its own.
+36. In Settings > Group volumes, review the groups and save. In Collection, Dimension W is one entry in Manga with its number of volumes, and Books no longer shows them. Open it: the manga goes first and its volumes follow in order.
+37. Open the details of a manga and tap "Volumes I have". Add a range, such as 1 to 16: the volumes appear with a check, and then their covers. Take the check out of one: it is removed, and its group says that it is missing. Correct the total if your edition has another one.
+38. Scan a volume that you marked by hand: the notice says that its data was added, and it is not repeated. Try Undo, and scan it again. Then scan a volume that you had not marked: it joins its manga by itself.
+39. Open an anime and a series and tap Episodes: each one has its number, title and check, and a series is divided by season. Tap an episode: it and the ones before it are marked, and the details show the same progress. Tap it again: it is no longer marked. With airplane mode on, a list that you already opened still has its titles.
+40. In Stats, tap Assign years, go to 2014, tap several covers and tap "Set 2014". Try Undo, and save them again. What came out after 2014 is not in the list. Change the category, and hold a cover to open its details. Back in Stats, there are fewer items without a finish date.
+41. In the details of something completed, tap Finished and choose only the year; then try the exact date and Clear. In Add, choose the status Completed in the preview of an old movie: you can choose its year before adding it.
 
 ## Commands
 

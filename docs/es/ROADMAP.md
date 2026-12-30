@@ -46,8 +46,9 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [x] 2O Home con una tarjeta grande y filas, un botón flotante para Steam y una pantalla de estadísticas (Stats), que reemplaza los totales de Settings. Backlog reemplaza a "No status". La ficha ya no muestra el estado físico, la otra plataforma ni la fuente, y Achievements es un botón sencillo.
 - [x] 2P Una sola búsqueda para todas las categorías, con vista previa antes de agregar. La cámara se abre desde un botón de la búsqueda, los libros también se pueden buscar por título, y empezar algo desde el Backlog llena su fecha de inicio. Versión 1.2.0.
 - [x] 2T Orden y portada de un grupo: los registros con un número en el título van en orden ascendente, el usuario puede cambiar el lugar de cada uno, y el grupo tiene su propia portada, desde un registro, la cámara o la galería. Versión 6 de la exportación.
-- [ ] 2U Tomos de un manga: cada tomo es un registro que entra solo en su manga, y se pueden agregar tomos por rango.
-- [ ] 2V Años: elegir un año y tocar lo que se completó en él. Una fecha de fin puede ser solo un año.
+- [x] 2U Tomos de un manga: cada tomo es un registro que entra solo en su manga, y cuenta en Manga. Una lista por número dice cuáles tiene el usuario ("12 of 16 volumes"), y se pueden agregar tomos por rango, con sus portadas. Versión 7 de la exportación. Ver [manga](features/manga.md).
+- [x] 2V Años: elegir un año y tocar lo que se completó en él. Una fecha de fin puede ser solo un año.
+- [x] 2W Episodios de anime y series: una lista con número, título y visto, que cambia el progreso.
 - [ ] 2Q Resumen del año (después de 2V, que le da sus datos).
 - [ ] 2R Historial de actividad.
 - [ ] 2S Repeticiones: cada vez que algo se vuelve a jugar, leer o ver.
@@ -118,14 +119,25 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 ### Pendiente de 2T
 - [ ] Probar en el teléfono (puntos 34 y 35 de la lista del README).
 
+### Pendiente de 2U
+- [ ] Probar en el teléfono (puntos 36 a 38 de la lista del README).
+
+### Pendiente de 2V
+- [ ] Probar en el teléfono (puntos 40 y 41 de la lista del README).
+
+### Pendiente de 2W
+- [ ] Probar en el teléfono (punto 39 de la lista del README).
+- [ ] Leer los términos de Kitsu (su documentación no se pudo leer automáticamente).
+
 ### Episodios y tomos en los catálogos (revisado el 2026-12-30)
-Solo es un estudio, para decidir más adelante cómo controlar exactamente qué tomos tiene el usuario y cuál fue el último episodio que vio.
+El estudio en el que se basan 2U y 2W.
 - Series: TMDB tiene todo. Los detalles dan las temporadas con su número de episodios y el último y el próximo episodio; cada temporada da sus episodios con número, título, fecha, duración e imagen. Es una consulta por temporada.
 - Anime: AniList da el total de episodios y, si está en emisión, el número y la fecha del próximo. Los títulos vienen de sitios de streaming y no están completos: de los 50 anime de TV más populares, 33 los tienen todos, 11 algunos y 6 ninguno.
+- Títulos de anime: Kitsu conoce los ids de AniList y tiene los títulos de cada temporada. De los 50 anime más populares, tiene los 50, y 49 con el mismo número de episodios. Algunos no tienen títulos (Horimiya) o no todos. Es la fuente que usa 2W, porque los títulos de AniList muchas veces son de otra temporada.
 - Manga: AniList da el total de tomos y capítulos, pero solo cuando el manga terminó: 49 de los 50 terminados más populares tienen los tomos, y ninguno de los 50 más populares en publicación. Dimension W tiene 16 tomos y 116 capítulos. No hay una lista de tomos.
 - Libros: Google Books y Open Library responden por un tomo, con su número en el título ("Dimension W, Vol. 2", "DIMENSION W 10"). No dicen cuántos hay.
 - Otros: Kitsu da los mismos totales que AniList para Dimension W. MangaDex da el último tomo (29 en Vinland Saga) y el id de AniList, pero no encontró Dimension W y no permite usar sus imágenes directamente. Jikan (MyAnimeList) no respondió en dos intentos.
-- Lo que se puede hacer: "12 de 16 tomos, faltan el 4 y el 7" con los números de 2U y el total de AniList, que el usuario puede corregir porque una edición puede tener otro total. Una lista de episodios para las series, por temporada, y para el anime, con números y con títulos cuando existan; tocar uno cambia el progreso.
+- Portadas de los tomos: una búsqueda por título y autor en Google Books y Open Library, que solo conserva el nombre exacto. Encontró las 16 de Dimension W, 32 de 34 de Attack on Titan y 24 de 37 de Vagabond.
 
 ### Siguiente
 - [ ] Documentar las funciones nuevas de las demás categorías, un archivo por categoría en docs/features/ (por definir con el usuario).

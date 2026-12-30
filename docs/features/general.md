@@ -1,6 +1,6 @@
 # Every category: features
 
-New features that work the same for every category: what each one is for, its rules and what is pending. The ones of a single category have their own file, such as [games](games.md). [ROADMAP.md](../../ROADMAP.md) says in which iteration each one was made. Spanish mirror: [docs/es/features/general.md](../es/features/general.md).
+New features that work the same for every category: what each one is for, its rules and what is pending. The ones of a single category have their own file, such as [games](games.md) and [manga](manga.md). [ROADMAP.md](../../ROADMAP.md) says in which iteration each one was made. Spanish mirror: [docs/es/features/general.md](../es/features/general.md).
 
 Each feature has: goal, status, rules, data and pending. A feature is only built after the user approves it.
 
@@ -53,7 +53,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 **Rules**
 - It opens from the chart button in the title bar of Home.
 - Each category shows how many items are completed and how much was played, watched or read. A completed item without progress counts as finished.
-- The items completed each year cover the last 8 years. The ones without a finish date cannot be counted, and the screen says how many they are.
+- The items completed each year cover the last 8 years. The ones without a finish date cannot be counted. The screen says how many they are, and Assign years gives them one (see section 7).
 - The scores are the ones that the app shows: only completed or dropped items.
 
 **Data**
@@ -124,3 +124,48 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 
 **Pending**
 - [ ] Test on the phone (items 34 and 35 of the README checklist).
+
+## 7. Years
+
+**Goal.** Say in which year something was finished, even long ago and without remembering the day, and for many items at once.
+
+**Status.** Implemented (iteration 2V), not yet tested on the phone.
+
+**Rules**
+- A finish date can be only a year, such as 2014. The app never invents a day.
+- Stats > Assign years: the user chooses a year, taps the covers of what they finished in it, and saves them together. Undo is there until the next choice.
+- It shows the completed items without a finish date. The ones released closest to that year go first, and the ones without a release year go last. What was released or started after that year is hidden, and the screen says how many they are.
+- What already has that year appears at the top. Tapping one opens its details, and so does holding any cover.
+- In the details, Finished asks for only the year or the exact date.
+- When something is added as Completed, the preview offers its year.
+- The year is the first time. Repeats will have their own iteration.
+- The volumes of a manga are left out: the manga has the year.
+
+**Data**
+- Nothing new is stored: `finishedAt` also accepts four digits (export version 7). The rules are in `src/lib/years.ts`.
+
+**Pending**
+- [ ] Test on the phone (items 40 and 41 of the README checklist).
+
+## 8. Episodes
+
+**Goal.** Know exactly which was the last episode watched, in an anime or a series.
+
+**Status.** Implemented (iteration 2W), not yet tested on the phone.
+
+**Rules**
+- Episodes, in the details of an anime or a series, is a list with only the number, the title and a check. There are no covers or other data.
+- The check is the progress of the item. Tapping episode 5 marks 1 to 5, and tapping a marked one leaves it and the next ones without a check. That is why single episodes cannot be skipped.
+- It does not change the status: completing something is still a decision of the user.
+- Series are divided by season, without the specials. The list opens at the first episode that is not watched.
+- Without titles, the list has only the numbers, up to the total of the item. Without a total, the user types it in the details.
+- The list is saved on the phone, so it also works without a connection. A complete anime is not requested again. The rest is requested when its list is opened, after 1 day for an anime and 7 for a series.
+
+**Data**
+- `episodes`: the saved list (migration 8). It comes from the catalogs, so it is not exported and does not count as a change of the item. It is deleted when the data of the catalog is refreshed.
+- The titles of a series come from TMDB, and the ones of an anime from Kitsu, which knows the ids of AniList. Only that id is sent. The rules are in `src/lib/episodes.ts`.
+
+**Pending**
+- [ ] Test on the phone (item 39 of the README checklist).
+- [ ] Read the terms of Kitsu: its documentation could not be read automatically.
+- Some anime have no titles, or not all of them.
