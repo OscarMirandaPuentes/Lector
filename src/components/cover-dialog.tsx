@@ -1,22 +1,20 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 
-import { IconSize, Radius, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Spacing } from '@/constants/theme';
 
 import { ItemCover } from './item-cover';
-import { AppText } from './ui/app-text';
 import { Dialog } from './ui/dialog';
-import { Icon, type IconName } from './ui/icon';
+import { DialogOptions } from './ui/dialog-options';
+import type { IconName } from './ui/icon';
 import { TextButton } from './ui/text-button';
 
 export type CoverOrigin = 'camera' | 'gallery';
 export type CoverChoice = { id: string; title: string; coverUrl: string };
 
-const OPTIONS: { origin: CoverOrigin | 'item'; icon: IconName; label: string }[] = [
+const ORIGINS: { origin: CoverOrigin; icon: IconName; label: string }[] = [
   { origin: 'camera', icon: 'camera-outline', label: 'Take photo' },
   { origin: 'gallery', icon: 'images-outline', label: 'Gallery' },
-  { origin: 'item', icon: 'albums-outline', label: 'From an item' },
 ];
 
 const CHOICE_WIDTH = 80;
@@ -36,7 +34,6 @@ type CoverDialogProps = {
 
 // Asks where the new cover of an item or of a group comes from.
 export function CoverDialog({ title, onClose, onChoose, choices = [], onChooseItem, onReset }: CoverDialogProps) {
-  const { colors } = useTheme();
   const window = useWindowDimensions();
   const [showItems, setShowItems] = useState(false);
 
@@ -64,29 +61,21 @@ export function CoverDialog({ title, onClose, onChoose, choices = [], onChooseIt
 
   return (
     <Dialog title={title} onClose={onClose}>
-      <View style={styles.options}>
-        {OPTIONS.filter(({ origin }) => origin !== 'item' || choices.length > 0).map(({ origin, icon, label }) => (
-          <Pressable
-            key={origin}
-            accessibilityRole="button"
-            onPress={() => {
-              if (origin === 'item') {
-                setShowItems(true);
-                return;
-              }
+      <DialogOptions
+        options={[
+          ...ORIGINS.map(({ origin, icon, label }) => ({
+            icon,
+            label,
+            onPress: () => {
               onClose();
               onChoose(origin);
-            }}
-            style={({ pressed }) => [
-              styles.option,
-              { backgroundColor: colors.background, borderColor: colors.border },
-              pressed && styles.pressed,
-            ]}>
-            <Icon name={icon} color={colors.accent} size={IconSize.option} />
-            <AppText style={styles.label}>{label}</AppText>
-          </Pressable>
-        ))}
-      </View>
+            },
+          })),
+          ...(choices.length > 0
+            ? [{ icon: 'albums-outline', label: 'From an item', onPress: () => setShowItems(true) } as const]
+            : []),
+        ]}
+      />
       {onReset && (
         <TextButton
           variant="plain"
@@ -102,23 +91,6 @@ export function CoverDialog({ title, onClose, onChoose, choices = [], onChooseIt
 }
 
 const styles = StyleSheet.create({
-  options: {
-    flexDirection: 'row',
-    gap: Spacing.md,
-  },
-  option: {
-    flex: 1,
-    aspectRatio: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.sm,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderRadius: Radius.md,
-  },
-  label: {
-    fontWeight: '600',
-    textAlign: 'center',
-  },
   choices: {
     flexDirection: 'row',
     flexWrap: 'wrap',
