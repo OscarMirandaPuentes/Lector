@@ -215,6 +215,16 @@ export function isCalendarDate(value: unknown): value is string {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+// What is remembered about something old may be only the year it was finished.
+export function isFinishDate(value: unknown): value is string {
+  return isCalendarDate(value) || (typeof value === 'string' && /^(19|20)\d{2}$/.test(value));
+}
+
+// The last day that a finish date can mean: "2014" is until 31 December.
+export function lastDayOf(value: string): string {
+  return value.length === 4 ? `${value}-12-31` : value;
+}
+
 // Dates are stored as text and the calendar uses Date objects in the phone's time zone.
 // Noon keeps the same day even where the clock changes at midnight.
 export function dateFromText(value: string): Date {
@@ -234,9 +244,10 @@ export function todayDate(now: Date = new Date()): string {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-// "2026-12-28" becomes "28 Dec 2026".
+// "2026-12-28" becomes "28 Dec 2026". Only a year stays as it is.
 export function formatDate(value: string): string {
   const [year, month, day] = value.split('-').map(Number);
+  if (month === undefined) return value;
   return `${day} ${MONTHS[month - 1]} ${year}`;
 }
 

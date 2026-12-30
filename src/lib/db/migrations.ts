@@ -93,6 +93,16 @@ const MIGRATIONS: string[] = [
   ALTER TABLE items ADD COLUMN group_order INTEGER;
   ALTER TABLE items ADD COLUMN group_cover_url TEXT;
   `,
+  // 7: volumes of a manga. The index finds the manga of each volume.
+  `
+  ALTER TABLE items ADD COLUMN volume INTEGER;
+  ALTER TABLE items ADD COLUMN volumes_total INTEGER;
+  CREATE INDEX ix_items_group ON items (group_id) WHERE group_id IS NOT NULL;
+  `,
+  // 8: list of episodes, as JSON (see lib/episodes.ts). Only in this phone: it is not exported.
+  `
+  ALTER TABLE items ADD COLUMN episodes TEXT;
+  `,
 ];
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {

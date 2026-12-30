@@ -32,6 +32,8 @@ const item = makeItem({
   groupTitle: 'Group',
   groupOrder: 2,
   groupCoverUrl: 'https://example.com/group.jpg',
+  volume: 3,
+  volumesTotal: 16,
   steamAppId: '620',
   achievements: 12,
   achievementsTotal: 50,
@@ -41,7 +43,7 @@ const game = makeItem({ type: 'game', title: 'Monster Hunter: World', source: 'i
 describe('buildExport / parseExport', () => {
   it('round trip without data loss', () => {
     const file = buildExport([item], new Date('2026-12-09T16:00:00.000Z'));
-    expect(file).toMatchObject({ app: 'lector', schemaVersion: 6, exportedAt: '2026-12-09T16:00:00.000Z' });
+    expect(file).toMatchObject({ app: 'lector', schemaVersion: 7, exportedAt: '2026-12-09T16:00:00.000Z' });
     expect(parseExport(JSON.stringify(file))).toEqual([item]);
   });
 
@@ -73,7 +75,7 @@ describe('buildExport / parseExport', () => {
   });
 
   it('accepts version 1 files and fills in the new fields', () => {
-    const { status, format, progress, progressTotal, rating, startedAt, finishedAt, owned, groupId, groupTitle, groupOrder, groupCoverUrl, steamAppId, achievements, achievementsTotal, ...v1Item } = item;
+    const { status, format, progress, progressTotal, rating, startedAt, finishedAt, owned, groupId, groupTitle, groupOrder, groupCoverUrl, volume, volumesTotal, steamAppId, achievements, achievementsTotal, ...v1Item } = item;
     const file = { ...buildExport([]), schemaVersion: 1, items: [v1Item] };
     expect(parseExport(JSON.stringify(file))).toEqual([
       makeItem({ ...v1Item, status: null, progress: null, rating: null, startedAt: null, finishedAt: null, owned: true }),
@@ -86,6 +88,17 @@ describe('buildExport / parseExport', () => {
     expect(parseExport(JSON.stringify(file))).toEqual([
       { ...item, steamAppId: null, achievements: null, achievementsTotal: null },
     ]);
+  });
+
+  it('accepts version 6 files, which have no volumes', () => {
+    const { volume, volumesTotal, ...v6Item } = item;
+    const file = { ...buildExport([]), schemaVersion: 6, items: [v6Item] };
+    expect(parseExport(JSON.stringify(file))).toEqual([{ ...item, volume: null, volumesTotal: null }]);
+  });
+
+  it('keeps a finish date that is only a year, and nothing else can be one', () => {
+    const file = buildExport([{ ...item, startedAt: '2014', finishedAt: '2014' }]);
+    expect(parseExport(JSON.stringify(file))).toMatchObject([{ startedAt: null, finishedAt: '2014' }]);
   });
 
   it('accepts version 5 files, where a group has no order and no cover', () => {

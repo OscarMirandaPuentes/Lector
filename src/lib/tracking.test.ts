@@ -7,6 +7,8 @@ import {
   dateToText,
   formatDate,
   isCalendarDate,
+  isFinishDate,
+  lastDayOf,
   parseProgress,
   progressToText,
   scoreLevel,
@@ -95,6 +97,9 @@ describe('dates', () => {
     expect(isCalendarDate('2026-12-28')).toBe(true);
     expect(isCalendarDate('2026-02-30')).toBe(false);
     expect(isCalendarDate('28/12/2026')).toBe(false);
+    expect(isCalendarDate('2014')).toBe(false);
+    expect(['2026-12-28', '2014', '201', '3014', '2014-05'].map(isFinishDate)).toEqual([true, true, false, false, false]);
+    expect(['2014', '2014-05-01'].map(lastDayOf)).toEqual(['2014-12-31', '2014-05-01']);
   });
 
   it('gives today in local time', () => {
@@ -111,6 +116,7 @@ describe('dates', () => {
   it('shows a date with the name of the month', () => {
     expect(formatDate('2026-12-28')).toBe('28 Dec 2026');
     expect(formatDate('2026-01-05')).toBe('5 Jan 2026');
+    expect(formatDate('2014')).toBe('2014');
   });
 });
 

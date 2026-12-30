@@ -50,6 +50,8 @@ type ItemRow = {
   group_title: string | null;
   group_order: number | null;
   group_cover_url: string | null;
+  volume: number | null;
+  volumes_total: number | null;
   steam_app_id: string | null;
   achievements: number | null;
   achievements_total: number | null;
@@ -61,8 +63,8 @@ type ItemRow = {
 const COLUMNS =
   'id, type, barcode, title, subtitle, creators, publisher, platforms, platform, release_year, page_count, ' +
   'language, description, cover_url, source, source_id, condition, notes, status, format, progress, progress_total, rating, ' +
-  'started_at, finished_at, owned, group_id, group_title, group_order, group_cover_url, steam_app_id, achievements, ' +
-  'achievements_total, created_at, updated_at, deleted_at';
+  'started_at, finished_at, owned, group_id, group_title, group_order, group_cover_url, volume, volumes_total, ' +
+  'steam_app_id, achievements, achievements_total, created_at, updated_at, deleted_at';
 
 function parseTextList(value: string): string[] {
   try {
@@ -105,6 +107,8 @@ function fromRow(row: ItemRow): Item {
     groupTitle: row.group_title,
     groupOrder: row.group_order,
     groupCoverUrl: row.group_cover_url,
+    volume: row.volume,
+    volumesTotal: row.volumes_total,
     steamAppId: row.steam_app_id,
     achievements: row.achievements,
     achievementsTotal: row.achievements_total,
@@ -151,6 +155,8 @@ function insertParams(item: Item, rawJson: string | null, fetchedAt: string | nu
     item.groupTitle,
     item.groupOrder,
     item.groupCoverUrl,
+    item.volume,
+    item.volumesTotal,
     item.steamAppId,
     item.achievements,
     item.achievementsTotal,
@@ -185,7 +191,8 @@ async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
        platform = ?, release_year = ?, page_count = ?, language = ?, description = ?, cover_url = ?, source = ?, source_id = ?,
        condition = ?, notes = ?, status = ?, format = ?, progress = ?, progress_total = ?, rating = ?,
        started_at = ?, finished_at = ?, owned = ?, group_id = ?, group_title = ?, group_order = ?,
-       group_cover_url = ?, steam_app_id = ?, achievements = ?, achievements_total = ?, created_at = ?, updated_at = ?, deleted_at = ?, search_text = ?
+       group_cover_url = ?, volume = ?, volumes_total = ?, steam_app_id = ?, achievements = ?, achievements_total = ?,
+       created_at = ?, updated_at = ?, deleted_at = ?, search_text = ?
      WHERE id = ?`,
     [
       item.type,
@@ -217,6 +224,8 @@ async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
       item.groupTitle,
       item.groupOrder,
       item.groupCoverUrl,
+      item.volume,
+      item.volumesTotal,
       item.steamAppId,
       item.achievements,
       item.achievementsTotal,
@@ -304,8 +313,24 @@ export async function markFetched(db: SQLiteDatabase, id: string): Promise<void>
   await db.runAsync('UPDATE items SET fetched_at = ? WHERE id = ?', [nowIso(), id]);
 }
 
+// The list of episodes of an item, as text. It is only a copy of what the catalog says, so updated_at stays.
+export async function getEpisodesText(db: SQLiteDatabase, id: string): Promise<string | null> {
+  const row = await db.getFirstAsync<{ episodes: string | null }>('SELECT episodes FROM items WHERE id = ?', [id]);
+  return row?.episodes ?? null;
+}
+
+export async function saveEpisodesText(db: SQLiteDatabase, id: string, text: string | null): Promise<void> {
+  await db.runAsync('UPDATE items SET episodes = ? WHERE id = ?', [text, id]);
+}
+
 function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+// A book whose group has a manga is one of its volumes. "manga" can be narrowed with another condition.
+function isVolume(condition = ''): string {
+  return `(items.type = 'book' AND EXISTS (SELECT 1 FROM items AS manga WHERE manga.type = 'manga'
+    AND manga.group_id = items.group_id AND manga.deleted_at IS NULL ${condition}))`;
 }
 
 export type ItemFilter = {
@@ -313,6 +338,8 @@ export type ItemFilter = {
   // 'none' selects the backlog: the items without a status.
   status?: ItemStatus | 'none' | null;
   search?: string;
+  // The volumes of a manga have its type and its status, so they are found with it and not among the books.
+  followSeries?: boolean;
   // The newest ones, up to this number.
   limit?: number;
 };
@@ -321,16 +348,21 @@ export type ItemFilter = {
 // The search ignores case and accents (see lib/text.ts).
 export async function listItems(db: SQLiteDatabase, filter: ItemFilter = {}): Promise<Item[]> {
   const conditions = ['deleted_at IS NULL'];
-  const params: (string | number)[] = [];
+  const params: (string | number | null)[] = [];
   if (filter.type) {
-    conditions.push('type = ?');
+    const withVolumes = filter.type === 'manga' ? `OR ${isVolume()}` : `AND NOT ${isVolume()}`;
+    conditions.push(`(type = ? ${filter.followSeries ? withVolumes : ''})`);
     params.push(filter.type);
   }
-  if (filter.status === 'none') {
-    conditions.push('status IS NULL');
-  } else if (filter.status) {
-    conditions.push('status = ?');
-    params.push(filter.status);
+  if (filter.status) {
+    const status = filter.status === 'none' ? null : filter.status;
+    if (filter.followSeries) {
+      conditions.push(`((status IS ? AND NOT ${isVolume()}) OR ${isVolume('AND manga.status IS ?')})`);
+      params.push(status, status);
+    } else {
+      conditions.push('status IS ?');
+      params.push(status);
+    }
   }
   const term = foldText((filter.search ?? '').trim());
   if (term) {
@@ -381,9 +413,10 @@ export async function getLastManualItem(db: SQLiteDatabase, type: ItemType): Pro
 
 export type TypeCounts = Record<ItemType, number>;
 
+// A manga counts once, whatever its volumes.
 export async function countActiveByType(db: SQLiteDatabase): Promise<TypeCounts> {
   const rows = await db.getAllAsync<{ type: string; total: number }>(
-    'SELECT type, COUNT(*) AS total FROM items WHERE deleted_at IS NULL GROUP BY type',
+    `SELECT type, COUNT(*) AS total FROM items WHERE deleted_at IS NULL AND NOT ${isVolume()} GROUP BY type`,
   );
   const counts: TypeCounts = { book: 0, game: 0, anime: 0, manga: 0, series: 0, movie: 0 };
   for (const type of ITEM_TYPES) counts[type] = rows.find((row) => row.type === type)?.total ?? 0;
@@ -423,6 +456,8 @@ export async function insertItem(db: SQLiteDatabase, input: NewItemInput): Promi
     groupTitle: input.groupTitle ?? null,
     groupOrder: input.groupOrder ?? null,
     groupCoverUrl: input.groupCoverUrl ?? null,
+    volume: input.volume ?? null,
+    volumesTotal: input.volumesTotal ?? null,
     steamAppId: input.steamAppId ?? null,
     achievements: input.achievements ?? null,
     achievementsTotal: input.achievementsTotal ?? null,

@@ -28,11 +28,11 @@ describe('migrations', () => {
   it('keeps the books of a version 1 database and marks them as owned', async () => {
     const db = await openMigrated();
     // Goes back to version 1: removes what the later migrations added.
-    await db.execAsync('DROP INDEX ux_items_active_source');
+    await db.execAsync('DROP INDEX ux_items_active_source; DROP INDEX ix_items_group');
     for (const column of [
       'status', 'format', 'progress', 'progress_total', 'rating', 'started_at', 'finished_at', 'owned', 'fetched_at',
       'group_id', 'group_title', 'steam_app_id', 'achievements', 'achievements_total', 'platforms',
-      'group_order', 'group_cover_url',
+      'group_order', 'group_cover_url', 'volume', 'volumes_total', 'episodes',
     ]) {
       await db.execAsync(`ALTER TABLE items DROP COLUMN ${column}`);
     }
@@ -60,7 +60,8 @@ describe('migrations', () => {
 
     const db = await openMigrated();
     await db.execAsync(`ALTER TABLE items DROP COLUMN platforms; ALTER TABLE items DROP COLUMN group_order;
-      ALTER TABLE items DROP COLUMN group_cover_url; PRAGMA user_version = 4;`);
+      ALTER TABLE items DROP COLUMN group_cover_url; DROP INDEX ix_items_group; ALTER TABLE items DROP COLUMN volume;
+      ALTER TABLE items DROP COLUMN volumes_total; ALTER TABLE items DROP COLUMN episodes; PRAGMA user_version = 4;`);
     for (const item of old) {
       await db.runAsync(
         `INSERT INTO items (id, type, title, source, platform, steam_app_id, owned, created_at, updated_at)
@@ -95,6 +96,8 @@ describe('items', () => {
       groupTitle: 'Angel Beats!',
       groupOrder: 2,
       groupCoverUrl: 'https://example.com/group.jpg',
+      volume: 3,
+      volumesTotal: 16,
       steamAppId: '620',
       achievements: 12,
       achievementsTotal: 50,
@@ -104,7 +107,7 @@ describe('items', () => {
     expect(await getItemById(db, saved.id)).toEqual(saved);
 
     await updateItem(db, saved.id, { groupOrder: 3, groupCoverUrl: null });
-    expect(await getItemById(db, saved.id)).toMatchObject({ groupOrder: 3, groupCoverUrl: null, steamAppId: '620' });
+    expect(await getItemById(db, saved.id)).toMatchObject({ groupOrder: 3, groupCoverUrl: null, volume: 3, volumesTotal: 16, steamAppId: '620' });
     await updateItem(db, saved.id, { status: 'completed', progress: 13, owned: true, achievements: 13, platforms: ['nintendo'] });
     expect(await getItemById(db, saved.id)).toMatchObject({ status: 'completed', progress: 13, owned: true, rating: 100, achievements: 13, achievementsTotal: 50, platforms: ['nintendo'], platform: 'Xbox' });
   });
@@ -125,6 +128,34 @@ describe('items', () => {
 
     await softDeleteItem(db, movie.id);
     expect(await countActiveByType(db)).toEqual({ book: 0, game: 2, anime: 0, manga: 0, series: 0, movie: 0 });
+  });
+
+  it('finds the volumes of a manga with it, and not among the books', async () => {
+    const db = await openMigrated();
+    const add = (type: 'book' | 'manga', title: string, extra = {}) =>
+      insertItem(db, { type, barcode: null, title, source: 'manual', groupId: 'g', ...extra });
+    const manga = await add('manga', 'Dimension W', { status: 'completed' });
+    await add('book', 'Dimension W 1', { volume: 1 });
+    await add('book', 'Dimension W 2', { volume: 2, status: 'in_progress' });
+    await add('book', 'Dune', { groupId: 'saga', status: 'completed' });
+    await add('book', 'Emma', { groupId: null });
+    const titles = async (filter: Parameters<typeof listItems>[1]) =>
+      (await listItems(db, { ...filter, followSeries: true })).map((item) => item.title).sort();
+
+    const series = ['Dimension W', 'Dimension W 1', 'Dimension W 2'];
+    expect(await titles({ type: 'manga' })).toEqual(series);
+    expect(await titles({ type: 'book' })).toEqual(['Dune', 'Emma']);
+    expect(await titles({ status: 'completed' })).toEqual([...series, 'Dune']);
+    expect(await titles({ status: 'none' })).toEqual(['Emma']);
+    expect(await titles({ status: 'in_progress' })).toEqual([]);
+    expect(await titles({ type: 'manga', status: 'completed', search: 'w 2' })).toEqual(['Dimension W 2']);
+    // Home reads the volumes as books of their own.
+    expect(await listItems(db, { status: 'in_progress' })).toHaveLength(1);
+    expect(await countActiveByType(db)).toMatchObject({ manga: 1, book: 2 });
+
+    await softDeleteItem(db, manga.id);
+    expect(await titles({ type: 'book' })).toHaveLength(4);
+    expect(await countActiveByType(db)).toMatchObject({ manga: 0, book: 4 });
   });
 
   it('finds the active games of some Steam apps, whatever their source is', async () => {

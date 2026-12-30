@@ -48,7 +48,7 @@ export type Item = {
   progressTotal: number | null;
   // 0 to 100.
   rating: number | null;
-  // Calendar dates (YYYY-MM-DD), without a time zone.
+  // Calendar dates (YYYY-MM-DD), without a time zone. The finish date can also be only a year (YYYY).
   startedAt: string | null;
   finishedAt: string | null;
   owned: boolean;
@@ -59,6 +59,10 @@ export type Item = {
   groupOrder: number | null;
   // Cover that the user chose for the group; like groupTitle, every member has it. Null: the first cover.
   groupCoverUrl: string | null;
+  // Books only. Its number in the series, known once it is in a group (see lib/volumes.ts).
+  volume: number | null;
+  // Manga only. How many volumes it has. Null: unknown, or it is still being published.
+  volumesTotal: number | null;
   // Games only. The Steam app of a game from another source; for a Steam game, sourceId already has it.
   steamAppId: string | null;
   // Unlocked achievements and how many the game has. Null: unknown, or the game has none.
@@ -83,11 +87,14 @@ export type ItemPatch = Partial<
     Item,
     | 'source'
     | 'sourceId'
+    | 'barcode'
     | 'title'
     | 'subtitle'
     | 'creators'
     | 'publisher'
     | 'releaseYear'
+    | 'pageCount'
+    | 'language'
     | 'coverUrl'
     | 'description'
     | 'platforms'
@@ -106,6 +113,8 @@ export type ItemPatch = Partial<
     | 'groupTitle'
     | 'groupOrder'
     | 'groupCoverUrl'
+    | 'volume'
+    | 'volumesTotal'
     | 'steamAppId'
     | 'achievements'
     | 'achievementsTotal'
