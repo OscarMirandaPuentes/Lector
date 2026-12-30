@@ -41,6 +41,12 @@ describe('validateManualInput', () => {
     expect(result.ok && result.item).toMatchObject({ platforms: ['playstation'], platform: 'Xbox', owned: true });
   });
 
+  it('keeps the format of a physical copy, which is always owned', () => {
+    const input = { ...EMPTY_MANUAL_INPUT, title: 'Alien', physical: ['dvd' as const, 'disc' as const] };
+    const result = validateManualInput('movie', input);
+    expect(result.ok && result.item).toMatchObject({ physical: ['dvd'], owned: true });
+  });
+
   it('ignores fields that the type does not have', () => {
     const input = { ...EMPTY_MANUAL_INPUT, title: 'Alien', isbn: 'bad', total: 'bad', platforms: ['steam' as const] };
     const result = validateManualInput('movie', input);

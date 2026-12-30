@@ -12,7 +12,7 @@ import { fetchAniListCounts } from '@/lib/lookup/anilist';
 import { searchCovers, type FoundCover } from '@/lib/lookup/books';
 import { numberVolumes, parseVolume, seriesKeys } from '@/lib/series';
 import { titleKey, titleWords } from '@/lib/text';
-import type { Item, ItemPatch, NewItemInput } from '@/lib/types';
+import type { Item, ItemPatch, NewItemInput, PhysicalFormat } from '@/lib/types';
 
 export const MAX_VOLUMES = 999;
 
@@ -115,7 +115,7 @@ export function findPlaceholder(items: Item[], entry: NewItemInput): Item | null
 
 const FILLED = [
   'barcode', 'subtitle', 'creators', 'publisher', 'releaseYear', 'pageCount', 'language', 'description', 'coverUrl',
-  'status', 'progress', 'startedAt', 'finishedAt',
+  'physical', 'status', 'progress', 'startedAt', 'finishedAt',
 ] as const satisfies (keyof ItemPatch)[];
 
 const isEmpty = (value: unknown) => value === null || value === undefined || (Array.isArray(value) && value.length === 0);
@@ -165,8 +165,14 @@ export function describeMissing(books: Item[], total: number | null): string | n
   return ranges.length === 0 ? null : ranges.map(([from, to]) => (from === to ? from : `${from}-${to}`)).join(', ');
 }
 
+// The format of the last volume, to propose the same one for the next ones. Null: that volume is not physical.
+export function lastFormat(books: Item[]): PhysicalFormat | null {
+  const last = books.reduce<Item | null>((found, book) => ((book.volume ?? -1) > (found?.volume ?? -1) ? book : found), null);
+  return last?.physical[0] ?? null;
+}
+
 // Changes to mark some numbers as owned. "books" are the volumes that the user already has.
-export function planVolumes(manga: Item, books: Item[], numbers: number[]): ImportPlan {
+export function planVolumes(manga: Item, books: Item[], numbers: number[], format: PhysicalFormat | null): ImportPlan {
   const isGrouped = manga.groupId !== null && !isSeparated(manga);
   const groupId = isGrouped && manga.groupId ? manga.groupId : volumesGroupId(manga.title);
   const groupTitle = (isGrouped && manga.groupTitle) || manga.title;
@@ -183,6 +189,7 @@ export function planVolumes(manga: Item, books: Item[], numbers: number[]): Impo
         title: `${named?.name ?? manga.title} ${volume}`,
         creators: manga.creators,
         publisher: numbered.find((book) => book.publisher)?.publisher ?? null,
+        physical: format ? [format] : [],
         source: 'manual',
         groupId,
         groupTitle,

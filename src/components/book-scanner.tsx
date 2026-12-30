@@ -142,7 +142,7 @@ export function BookScanner() {
             onOpen={(id) => router.push({ pathname: '/item/[id]', params: { id } })}
             onAddManually={(isbn) => {
               dismiss();
-              router.push({ pathname: '/item/new', params: { type: 'book', isbn } });
+              router.push({ pathname: '/item/new', params: { type: 'book', isbn, scanned: '1' } });
             }}
             onRetry={(isbn) => void processCode(isbn)}
           />

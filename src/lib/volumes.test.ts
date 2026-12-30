@@ -12,6 +12,7 @@ import {
   describeMissing,
   groupVolumes,
   hasOwnData,
+  lastFormat,
   listVolumes,
   matchCovers,
   planVolumes,
@@ -106,16 +107,23 @@ describe('list of volumes', () => {
   it('creates only the ones that the user does not have, with the name of their edition', () => {
     const series = manga('Shingeki no Kyojin', { creators: ['Hajime Isayama'] });
     const owned = [book('Ataque a los titanes 1', { volume: 1, publisher: 'Panini' })];
-    const plan = planVolumes(series, owned, [1, 2]);
+    const plan = planVolumes(series, owned, [1, 2], 'paperback');
     expect(plan.add).toMatchObject([
-      { type: 'book', title: 'Ataque a los titanes 2', volume: 2, publisher: 'Panini', creators: ['Hajime Isayama'], groupId: 'volumes:shingekinokyojin' },
+      { type: 'book', title: 'Ataque a los titanes 2', volume: 2, publisher: 'Panini', physical: ['paperback'], creators: ['Hajime Isayama'], groupId: 'volumes:shingekinokyojin' },
     ]);
     expect(plan.update).toEqual([{ item: series, patch: { groupId: 'volumes:shingekinokyojin', groupTitle: 'Shingeki no Kyojin' } }]);
     const grouped = { ...series, groupId: 'manual:1', groupTitle: 'Titanes', groupCoverUrl: 'g.jpg' };
-    expect(planVolumes(grouped, [], [1])).toMatchObject({
-      add: [{ title: 'Shingeki no Kyojin 1', groupId: 'manual:1', groupTitle: 'Titanes', groupCoverUrl: 'g.jpg' }],
+    expect(planVolumes(grouped, [], [1], null)).toMatchObject({
+      add: [{ title: 'Shingeki no Kyojin 1', physical: [], groupId: 'manual:1', groupTitle: 'Titanes', groupCoverUrl: 'g.jpg' }],
       update: [],
     });
+  });
+
+  it('proposes the format of the last volume', () => {
+    const volume = (number: number | null, physical: Item['physical']) => book(`v${number}`, { volume: number, physical });
+    expect(lastFormat([])).toBeNull();
+    expect(lastFormat([volume(10, ['hardcover']), volume(2, ['paperback']), volume(null, ['print'])])).toBe('hardcover');
+    expect(lastFormat([volume(1, ['paperback']), volume(2, [])])).toBeNull();
   });
 
   it('knows which ones have something to lose', () => {
@@ -171,19 +179,19 @@ describe('saving in a series', () => {
   it('fills in a volume that was marked by hand, and can undo it', async () => {
     const db = await openMigrated();
     const { item } = await saveInSeries(db, series);
-    const plan = planVolumes(item, [], [1]);
+    const plan = planVolumes(item, [], [1], null);
     await updateItem(db, item.id, plan.update[0].patch);
     const placeholder = await insertItem(db, plan.add[0]);
     await updateItem(db, placeholder.id, { notes: 'Gift', coverUrl: 'mine' });
 
-    const data = { barcode: '9780316272186', pageCount: 208, coverUrl: 'theirs' };
+    const data = { barcode: '9780316272186', pageCount: 208, coverUrl: 'theirs', physical: ['print' as const] };
     const saved = await saveInSeries(db, entry('DIMENSION W 01', data));
     expect(saved).toMatchObject({ group: 'Dimension W', item: { id: placeholder.id, title: 'Dimension W 1' } });
-    expect(await getItemById(db, placeholder.id)).toMatchObject({ barcode: '9780316272186', pageCount: 208, notes: 'Gift', coverUrl: 'mine', source: 'google_books' });
+    expect(await getItemById(db, placeholder.id)).toMatchObject({ barcode: '9780316272186', pageCount: 208, notes: 'Gift', coverUrl: 'mine', physical: ['print'], source: 'google_books' });
     expect(await listItems(db, { type: 'book' })).toHaveLength(1);
 
     await undoSave(db, saved);
-    expect(await getItemById(db, placeholder.id)).toMatchObject({ barcode: null, pageCount: null, notes: 'Gift', source: 'manual', sourceId: null, deletedAt: null });
+    expect(await getItemById(db, placeholder.id)).toMatchObject({ barcode: null, pageCount: null, notes: 'Gift', physical: [], source: 'manual', sourceId: null, deletedAt: null });
 
     // Another edition of a volume that has its ISBN is another book.
     await saveInSeries(db, entry('Dimension W 1', data));

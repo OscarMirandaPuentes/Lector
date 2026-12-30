@@ -5,6 +5,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native
 
 import { takeCoverPhoto } from '@/components/cover-photo';
 import { ItemCover } from '@/components/item-cover';
+import { PhysicalPicker } from '@/components/physical-picker';
 import { PlatformPicker } from '@/components/platform-picker';
 import { AppText } from '@/components/ui/app-text';
 import { Banner } from '@/components/ui/banner';
@@ -15,6 +16,7 @@ import { Spacing } from '@/constants/theme';
 import { getLastManualItem } from '@/lib/db/items';
 import { createManualItem } from '@/lib/manual';
 import { EMPTY_MANUAL_INPUT, MANUAL_FIELDS, type ManualErrors, type ManualItemInput } from '@/lib/manual-input';
+import { toggledFormat } from '@/lib/physical';
 import { toggled } from '@/lib/platforms';
 import { draftFromPrevious } from '@/lib/series';
 import { FORMAT_LABEL, ITEM_FORMATS, ITEM_TYPES, STATUS_CHOICES, TYPE_LABEL } from '@/lib/tracking';
@@ -25,15 +27,20 @@ const FORMATS: Choice<ItemFormat | null>[] = [
   ...ITEM_FORMATS.map((format) => ({ value: format, label: FORMAT_LABEL[format] })),
 ];
 
-type TextKey = Exclude<keyof ManualItemInput, 'format' | 'status' | 'platforms'>;
+type TextKey = Exclude<keyof ManualItemInput, 'format' | 'status' | 'platforms' | 'physical'>;
 
 // Manual entry for any type. For books, it suggests the next volume of the last manually added book.
 export default function NewItemScreen() {
   const db = useSQLiteContext();
-  const params = useLocalSearchParams<{ type?: string; isbn?: string }>();
+  const params = useLocalSearchParams<{ type?: string; isbn?: string; scanned?: string }>();
   const type = ITEM_TYPES.find((itemType) => itemType === params.type) ?? 'book';
   const fields = MANUAL_FIELDS[type];
-  const [form, setForm] = useState<ManualItemInput>({ ...EMPTY_MANUAL_INPUT, isbn: params.isbn ?? '' });
+  const [form, setForm] = useState<ManualItemInput>({
+    ...EMPTY_MANUAL_INPUT,
+    isbn: params.isbn ?? '',
+    // The scanner read its barcode, but no catalog has it.
+    physical: params.scanned ? ['print'] : [],
+  });
   const [template, setTemplate] = useState<Item | null>(null);
   const [coverUri, setCoverUri] = useState<string | null>(null);
   const [coverError, setCoverError] = useState<string | null>(null);
@@ -141,6 +148,13 @@ export default function NewItemScreen() {
             />
           </>
         )}
+        <PhysicalPicker
+          type={type}
+          value={form.physical}
+          onToggle={(format) =>
+            setForm((current) => ({ ...current, physical: toggledFormat(type, current.physical, format) }))
+          }
+        />
         {fields.creator && (
           <TextField label={fields.creator} value={form.creator} onChangeText={setField('creator')} />
         )}

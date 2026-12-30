@@ -32,7 +32,7 @@ function answer(status: number, body: unknown = {}) {
   fetchMock.mockResolvedValueOnce({ status, ok: status < 400, json: async () => body });
 }
 
-const NO_CHOICES = { status: null, platforms: [] };
+const NO_CHOICES = { status: null, platforms: [], physical: [] };
 const alien: NewItemInput = { type: 'movie', barcode: null, title: 'Alien', source: 'tmdb', sourceId: '348' };
 
 describe('searchCatalog', () => {
@@ -99,7 +99,7 @@ describe('adding a result', () => {
     expect(await addFromCatalog(db, series, NO_CHOICES)).toEqual({ kind: 'duplicate', item: saved.item });
 
     const game: NewItemInput = { type: 'game', barcode: null, title: 'Hades', source: 'igdb', sourceId: '1', platforms: ['steam'] };
-    expect(await addFromCatalog(db, game, { status: null, platforms: ['nintendo'] })).toMatchObject({
+    expect(await addFromCatalog(db, game, { ...NO_CHOICES, platforms: ['nintendo'] })).toMatchObject({
       item: { status: null, startedAt: null, platforms: ['nintendo'], owned: true },
     });
     expect(fetchMock).not.toHaveBeenCalled();
@@ -111,6 +111,13 @@ describe('adding a result', () => {
     expect(await addFromCatalog(db, alien, { ...choices, status: 'completed' })).toMatchObject({ item: { finishedAt: '1999', startedAt: null } });
     const other = { ...alien, title: 'Aliens', sourceId: '679' };
     expect(await addFromCatalog(db, other, { ...choices, status: 'planned' })).toMatchObject({ item: { finishedAt: null } });
+  });
+
+  it('owns what has a physical copy, and never guesses one', async () => {
+    const db = await openMigrated();
+    expect(await addFromCatalog(db, alien, { ...NO_CHOICES, physical: ['bluray'] })).toMatchObject({ item: { physical: ['bluray'], owned: true } });
+    const other = { ...alien, title: 'Aliens', sourceId: '679' };
+    expect(await addFromCatalog(db, other, NO_CHOICES)).toMatchObject({ item: { physical: [], owned: false } });
   });
 
   it('warns about a title that came from another source', async () => {

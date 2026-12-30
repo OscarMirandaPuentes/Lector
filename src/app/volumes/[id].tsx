@@ -8,6 +8,7 @@ import { ITEM_ROW_HEIGHT } from '@/components/item-row';
 import { AppText } from '@/components/ui/app-text';
 import { IconButton } from '@/components/ui/icon-button';
 import { ProgressLine } from '@/components/ui/progress-line';
+import { Select, type Choice } from '@/components/ui/select';
 import { SavedField } from '@/components/ui/saved-field';
 import { TextButton } from '@/components/ui/text-button';
 import { TextField } from '@/components/ui/text-field';
@@ -16,12 +17,14 @@ import { useTheme } from '@/hooks/use-theme';
 import { applyImport, getItemById, listGroup, softDeleteItem, updateItem } from '@/lib/db/items';
 import { pendingSaves } from '@/lib/db/save-queue';
 import { countVolumes, isSeparated, volumesLabel } from '@/lib/groups';
+import { PHYSICAL_FORMATS, PHYSICAL_LABEL } from '@/lib/physical';
 import { parseTotal } from '@/lib/tracking';
-import type { Item } from '@/lib/types';
+import type { Item, PhysicalFormat } from '@/lib/types';
 import {
   coverPatches,
   groupVolumes,
   hasOwnData,
+  lastFormat,
   listVolumes,
   MAX_VOLUMES,
   planVolumes,
@@ -31,6 +34,11 @@ import {
 } from '@/lib/volumes';
 
 const COVER_WIDTH = 48;
+
+const FORMATS: Choice<PhysicalFormat | null>[] = [
+  { value: null, label: 'Not physical' },
+  ...PHYSICAL_FORMATS.book.map((format) => ({ value: format, label: PHYSICAL_LABEL[format] })),
+];
 
 type Series = { manga: Item; books: Item[] };
 
@@ -44,6 +52,8 @@ export default function VolumesScreen() {
   const [from, setFrom] = useState('1');
   // Null while the user has not typed it: the total of the manga.
   const [typedTo, setTypedTo] = useState<string | null>(null);
+  // What the volumes added here are. Undefined while the user has not chosen it: the same as the last volume.
+  const [chosenFormat, setChosenFormat] = useState<PhysicalFormat | null | undefined>(undefined);
   const [rangeError, setRangeError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   // After a search, the volumes that still have no cover were not found.
@@ -114,10 +124,13 @@ export default function VolumesScreen() {
   const add = useCallback(
     async (numbers: number[]) => {
       setNotice(null);
-      await change(({ manga, books }) => applyImport(db, planVolumes(manga, books, numbers)));
+      await change(({ manga, books }) => {
+        const format = chosenFormat === undefined ? lastFormat(books) : chosenFormat;
+        return applyImport(db, planVolumes(manga, books, numbers, format));
+      });
       await findCovers();
     },
-    [change, db, findCovers],
+    [change, chosenFormat, db, findCovers],
   );
 
   const toggle = useCallback(
@@ -205,6 +218,12 @@ export default function VolumesScreen() {
               {rangeError}
             </AppText>
           )}
+          <Select
+            label="New volumes are"
+            options={FORMATS}
+            value={chosenFormat === undefined ? lastFormat(books) : chosenFormat}
+            onChange={setChosenFormat}
+          />
           <SavedField
             key={`total-${total}`}
             label="Volumes in the series"

@@ -54,6 +54,8 @@ const styles = StyleSheet.create({
   panel: {
     width: '100%',
     maxWidth: MAX_WIDTH,
+    // When the content is too tall for the screen, its scroll view gives up the space.
+    flexShrink: 1,
     gap: Spacing.sm,
     padding: Spacing.lg,
     paddingTop: Spacing.sm,

@@ -10,6 +10,7 @@ import type { CoverOrigin } from '@/components/cover-dialog';
 import { pickCoverPhoto, takeCoverPhoto } from '@/components/cover-photo';
 import { DetailBar, useDetailBarHeight, type DetailBarLook } from '@/components/detail-bar';
 import { FinishField } from '@/components/finish-field';
+import { PhysicalPicker } from '@/components/physical-picker';
 import { PlatformPicker } from '@/components/platform-picker';
 import { ScoreButton } from '@/components/score-button';
 import { StatusPill } from '@/components/status-pill';
@@ -28,6 +29,7 @@ import { pendingSaves } from '@/lib/db/save-queue';
 import { hasEpisodes } from '@/lib/episodes';
 import { countVolumes, isSeparated, leavePatch, splitVolumes, volumesLabel } from '@/lib/groups';
 import { groupAnime } from '@/lib/import/anime-groups';
+import { togglePhysical } from '@/lib/physical';
 import { togglePlatform } from '@/lib/platforms';
 import {
   canScore,
@@ -315,6 +317,7 @@ export default function ItemScreen() {
         {item.type === 'game' && (
           <PlatformPicker value={item.platforms} onToggle={(platform) => save(togglePlatform(item, platform))} />
         )}
+        <PhysicalPicker type={item.type} value={item.physical} onToggle={(format) => save(togglePhysical(item, format))} />
 
         <View style={styles.row}>
           <View style={styles.flex}>

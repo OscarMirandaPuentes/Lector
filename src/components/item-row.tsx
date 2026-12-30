@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { groupType, summarizeGroup, type ItemGroup } from '@/lib/groups';
+import { physicalLabel } from '@/lib/physical';
 import {
   FORMAT_LABEL,
   isSetAside,
@@ -51,6 +52,7 @@ export const ItemRow = memo(function ItemRow({ item, showType, onPress, ...selec
       details={join([
         showType ? TYPE_LABEL[item.type] : null,
         item.format && FORMAT_LABEL[item.format],
+        physicalLabel(item.physical),
         item.creators.join(', '),
         item.releaseYear?.toString(),
       ])}

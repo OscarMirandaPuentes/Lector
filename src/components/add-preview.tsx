@@ -4,12 +4,14 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { Spacing } from '@/constants/theme';
 import { completeEntry, findKnown, type AddChoices, type KnownItem } from '@/lib/catalog';
+import { toggledFormat } from '@/lib/physical';
 import { toggled } from '@/lib/platforms';
 import { FORMAT_LABEL, formatTotal, STATUS_CHOICES, todayDate, TYPE_LABEL } from '@/lib/tracking';
-import type { ItemStatus, NewItemInput } from '@/lib/types';
+import type { ItemStatus, NewItemInput, PhysicalFormat } from '@/lib/types';
 import { yearChoices } from '@/lib/years';
 
 import { ItemCover } from './item-cover';
+import { PhysicalPicker } from './physical-picker';
 import { PlatformPicker } from './platform-picker';
 import { AppText } from './ui/app-text';
 import { Banner } from './ui/banner';
@@ -18,7 +20,7 @@ import { Select } from './ui/select';
 import { TextButton } from './ui/text-button';
 
 const COVER_WIDTH = 96;
-// Part of the screen for what scrolls, so the choices and the button are always visible.
+// Part of the screen for what scrolls. It gets less if the choices need the space, so the button is always visible.
 const SCROLL_PART = 0.4;
 
 type AddPreviewProps = {
@@ -41,6 +43,8 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
   // Only for something completed: the year it was finished.
   const [finishedAt, setFinishedAt] = useState<string | null>(null);
   const [platforms, setPlatforms] = useState(entry.platforms ?? []);
+  // Never guessed: a catalog does not know what the user has.
+  const [physical, setPhysical] = useState<PhysicalFormat[]>([]);
   const [adding, setAdding] = useState(false);
   const isOpen = useRef(true);
 
@@ -63,7 +67,7 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
     setAdding(true);
     const complete = await request;
     // Closing the panel while it waits cancels it.
-    if (isOpen.current) await onAdd(complete, { status, platforms, finishedAt });
+    if (isOpen.current) await onAdd(complete, { status, platforms, physical, finishedAt });
   };
 
   const facts = [TYPE_LABEL[details.type], details.format && FORMAT_LABEL[details.format], details.releaseYear]
@@ -111,24 +115,35 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
       </ScrollView>
       {known?.kind !== 'same' && (
         <View style={styles.choices}>
-          <Select label="Status" options={STATUS_CHOICES} value={status} onChange={setStatus} />
-          {status === 'completed' && (
-            <Select
-              label="Finished"
-              options={[
-                { value: null, label: 'Not set' },
-                ...yearChoices(todayDate(), details.releaseYear).map((year) => ({ value: year, label: year })),
-              ]}
-              value={finishedAt}
-              onChange={setFinishedAt}
-            />
-          )}
+          <View style={styles.row}>
+            <View style={styles.flex}>
+              <Select label="Status" options={STATUS_CHOICES} value={status} onChange={setStatus} />
+            </View>
+            {status === 'completed' && (
+              <View style={styles.flex}>
+                <Select
+                  label="Finished"
+                  options={[
+                    { value: null, label: 'Not set' },
+                    ...yearChoices(todayDate(), details.releaseYear).map((year) => ({ value: year, label: year })),
+                  ]}
+                  value={finishedAt}
+                  onChange={setFinishedAt}
+                />
+              </View>
+            )}
+          </View>
           {entry.type === 'game' && (
             <PlatformPicker
               value={platforms}
               onToggle={(platform) => setPlatforms((current) => toggled(current, platform))}
             />
           )}
+          <PhysicalPicker
+            type={entry.type}
+            value={physical}
+            onToggle={(format) => setPhysical((current) => toggledFormat(entry.type, current, format))}
+          />
           <TextButton
             variant="primary"
             label={known ? 'Add anyway' : 'Add'}
@@ -153,6 +168,13 @@ const styles = StyleSheet.create({
   facts: {
     flex: 1,
     gap: Spacing.xs,
+  },
+  row: {
+    flexDirection: 'row',
+    gap: Spacing.sm,
+  },
+  flex: {
+    flex: 1,
   },
   choices: {
     gap: Spacing.md,

@@ -2,8 +2,9 @@
 // Pure functions, tested in manual-input.test.ts.
 
 import { toIsbn13 } from '@/lib/isbn';
+import { cleanPhysical } from '@/lib/physical';
 import { hasProgressTotal, ownedByDefault, parseTotal } from '@/lib/tracking';
-import type { GamePlatform, ItemFormat, ItemStatus, ItemType, NewItemInput } from '@/lib/types';
+import type { GamePlatform, ItemFormat, ItemStatus, ItemType, NewItemInput, PhysicalFormat } from '@/lib/types';
 
 export type ManualItemInput = {
   isbn: string;
@@ -13,6 +14,7 @@ export type ManualItemInput = {
   platforms: GamePlatform[];
   // For the platforms that are not in the list.
   platform: string;
+  physical: PhysicalFormat[];
   year: string;
   total: string;
   format: ItemFormat | null;
@@ -26,6 +28,7 @@ export const EMPTY_MANUAL_INPUT: ManualItemInput = {
   publisher: '',
   platforms: [],
   platform: '',
+  physical: [],
   year: '',
   total: '',
   format: null,
@@ -73,6 +76,7 @@ export function validateManualInput(type: ItemType, input: ManualItemInput): Man
 
   const creator = fields.creator ? input.creator.trim() : '';
   const isCompleted = input.status === 'completed';
+  const physical = cleanPhysical(type, input.physical);
   return {
     ok: true,
     item: {
@@ -83,6 +87,7 @@ export function validateManualInput(type: ItemType, input: ManualItemInput): Man
       publisher: (fields.publisher && input.publisher.trim()) || null,
       platforms: fields.platforms ? input.platforms : [],
       platform: (fields.platforms && input.platform.trim()) || null,
+      physical,
       releaseYear: year,
       // Books keep their total as the page count, like the ones that come from the APIs.
       pageCount: type === 'book' ? total.value : null,
@@ -90,7 +95,7 @@ export function validateManualInput(type: ItemType, input: ManualItemInput): Man
       progress: isCompleted && hasProgressTotal(type) ? total.value : null,
       format: fields.format ? input.format : null,
       status: input.status,
-      owned: ownedByDefault(type),
+      owned: ownedByDefault(type) || physical.length > 0,
       source: 'manual',
     },
   };

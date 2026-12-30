@@ -37,7 +37,8 @@ export async function registerBook(
   if (result.status === 'error') return { kind: 'error', isbn, reason: result.reason };
 
   try {
-    return { kind: 'saved', ...(await saveInSeries(db, bookToNewItem(result.book))) };
+    // The user has it in their hands. The barcode does not say which cover it has.
+    return { kind: 'saved', ...(await saveInSeries(db, { ...bookToNewItem(result.book), physical: ['print'] })) };
   } catch (error) {
     // Another save with the same ISBN won the race (unique index): report it as a duplicate.
     const again = await findActiveByBarcode(db, isbn);
