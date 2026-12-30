@@ -17,6 +17,7 @@ import {
   filterItems,
   listDecades,
   listFinishYears,
+  listPhysical,
   MISSING_CHOICES,
   NO_FILTERS,
   parseFilters,
@@ -70,6 +71,9 @@ export default function FiltersScreen() {
     };
   }, [items]);
 
+  // Here the volumes count: they are the physical copies of a manga.
+  const physical = useMemo(() => listPhysical(items?.all ?? [], filters), [filters, items]);
+
   const change = (patch: Partial<CollectionFilters>) => setFilters((current) => ({ ...current, ...patch }));
 
   const show = () => {
@@ -122,6 +126,14 @@ export default function FiltersScreen() {
             options={PLATFORM_CHOICES}
             value={filters.platforms}
             onToggle={(platform) => change({ platforms: toggleChoice(filters.platforms, platform) })}
+          />
+        )}
+        {physical.length > 0 && (
+          <Chips
+            label="Physical copy"
+            options={physical}
+            value={filters.physical}
+            onToggle={(format) => change({ physical: toggleChoice(filters.physical, format) })}
           />
         )}
         {decades.length > 0 && (

@@ -7,16 +7,18 @@ import { CATEGORY_TILE_HEIGHT, CategoryTile } from '@/components/category-tile';
 import { CoverTile } from '@/components/cover-tile';
 import { FilterButton } from '@/components/filter-button';
 import { GroupRow, ITEM_ROW_HEIGHT, ItemRow } from '@/components/item-row';
+import { PhysicalDialog } from '@/components/physical-dialog';
 import { SelectionBar } from '@/components/selection-bar';
 import { AppText } from '@/components/ui/app-text';
 import { Banner } from '@/components/ui/banner';
+import type { IconName } from '@/components/ui/icon';
 import { IconButton } from '@/components/ui/icon-button';
 import { Select, type Choice } from '@/components/ui/select';
 import { TextButton } from '@/components/ui/text-button';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { buildCategories } from '@/lib/categories';
-import { listItems, restoreItems, softDeleteItems } from '@/lib/db/items';
+import { applyImport, listItems, restoreItems, softDeleteItems } from '@/lib/db/items';
 import { getItemsView, getSortOrder, saveItemsView, type ItemsView } from '@/lib/db/preferences';
 import { pendingSaves } from '@/lib/db/save-queue';
 import {
@@ -31,9 +33,11 @@ import {
   type StatusChoice,
 } from '@/lib/filters';
 import { buildEntries, membersOf, splitVolumes, summarizeGroup, type CollectionEntry } from '@/lib/groups';
+import type { ImportUpdate } from '@/lib/import/plan';
+import { physicalUpdates } from '@/lib/physical';
 import { describeDeletion } from '@/lib/selection';
 import { ITEM_TYPES, scoreOfItem, STATUS_CHOICES, TYPE_PLURAL_LABEL } from '@/lib/tracking';
-import type { Item, ItemType } from '@/lib/types';
+import type { Item, ItemType, PhysicalFormat } from '@/lib/types';
 
 const SEARCH_DELAY_MS = 200;
 const COVER_MIN_WIDTH = 104;
@@ -44,6 +48,8 @@ const CATEGORY_COLUMNS = 2;
 type TypeFilter = ItemType | 'all' | null;
 type StatusFilter = StatusChoice | 'any' | null;
 type CollectionView = ItemsView | 'categories';
+// What was done to several items at once, and how to undo it.
+type Done = { title: string; icon: IconName; undo: () => Promise<void> };
 
 const STATUS_OPTIONS: Choice<StatusFilter>[] = [
   { value: 'any', label: 'Any status', shortLabel: 'Status' },
@@ -59,6 +65,8 @@ const VIEW_OPTIONS: Choice<CollectionView>[] = [
 const openAdd = () => router.navigate('/add');
 const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
 const openGroup = (id: string) => router.push({ pathname: '/group/[id]', params: { id } });
+
+const countItems = (count: number) => `${count} ${count === 1 ? 'item' : 'items'}`;
 
 // What a droplist shows for the choices of its filter.
 function onlyChoice<T, All>(choices: T[], all: All): T | All | null {
@@ -84,8 +92,9 @@ export default function CollectionScreen() {
   const [library, setLibrary] = useState<{ all: Item[]; matches: Item[] } | null>(null);
   // Chosen items, by id. Null: the user is not choosing.
   const [selection, setSelection] = useState<ReadonlyMap<string, Item> | null>(null);
-  // Ids of the last ones that were deleted together, to undo it.
-  const [deleted, setDeleted] = useState<string[] | null>(null);
+  // Choosing the physical format of the chosen items.
+  const [isMarking, setIsMarking] = useState(false);
+  const [done, setDone] = useState<Done | null>(null);
   // The Group items screen and the page of filters send a new value each time that the user finishes there.
   const params = useLocalSearchParams<{ grouped?: string; applied?: string; filters?: string; sort?: string }>();
   const [lastGrouped, setLastGrouped] = useState(params.grouped);
@@ -137,7 +146,7 @@ export default function CollectionScreen() {
   );
 
   // Undo is only offered until the user leaves the tab.
-  useFocusEffect(useCallback(() => () => setDeleted(null), []));
+  useFocusEffect(useCallback(() => () => setDone(null), []));
 
   const openCategories = useCallback(() => {
     setFilters((current) => withTypes(current, []));
@@ -197,7 +206,7 @@ export default function CollectionScreen() {
   // Starts choosing with nothing chosen.
   const startSelection = useCallback(() => {
     setShowCategories(false);
-    setDeleted(null);
+    setDone(null);
     setSelection(new Map());
   }, []);
   // Chooses or leaves out an item, or a whole group. It also starts the mode (long press).
@@ -206,7 +215,7 @@ export default function CollectionScreen() {
       const entry = entries.find((candidate) => candidate.key === key);
       if (!entry) return;
       const members = membersOf(entry);
-      setDeleted(null);
+      setDone(null);
       setSelection((current) => {
         const next = new Map(current);
         const isChosen = members.every((item) => next.has(item.id));
@@ -250,7 +259,7 @@ export default function CollectionScreen() {
         ) : itemCount ? (
           <View style={styles.headerRight}>
             <AppText variant="small" tone="muted">
-              {`${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
+              {countItems(itemCount)}
             </AppText>
             <IconButton icon="checkbox-outline" accessibilityLabel="Select items" onPress={startSelection} />
           </View>
@@ -261,24 +270,24 @@ export default function CollectionScreen() {
   // The categories of the whole collection, without the search and the filters.
   const usedTypes = useMemo(() => new Set(buildCategories(library?.all ?? []).map((category) => category.type)), [library]);
 
-  const undoDelete = async (ids: string[]) => {
+  const undo = async (action: Done) => {
     try {
-      await restoreItems(db, ids);
-      setDeleted(null);
+      await action.undo();
+      setDone(null);
       setLibrary(await load());
     } catch {
-      Alert.alert('Not restored', 'One of these items may already be in your collection again.');
+      Alert.alert('Not undone', 'One of the deleted items may already be in your collection again.');
     }
   };
 
-  const deletedBanner = deleted && (
+  const doneBanner = done && (
     <View style={styles.notice}>
       <Banner
-        title={`${deleted.length} ${deleted.length === 1 ? 'item' : 'items'} deleted`}
-        icon="trash-outline"
+        title={done.title}
+        icon={done.icon}
         iconTone="muted"
-        actions={[{ label: 'Undo', onPress: () => void undoDelete(deleted) }]}
-        onDismiss={() => setDeleted(null)}
+        actions={[{ label: 'Undo', onPress: () => void undo(done) }]}
+        onDismiss={() => setDone(null)}
       />
     </View>
   );
@@ -293,7 +302,7 @@ export default function CollectionScreen() {
           </AppText>
           <TextButton variant="primary" icon="add-outline" label="Add" onPress={openAdd} />
         </View>
-        {deletedBanner}
+        {doneBanner}
       </View>
     );
   }
@@ -319,7 +328,9 @@ export default function CollectionScreen() {
   const categoryWidth = Math.floor((contentWidth - Spacing.sm * (CATEGORY_COLUMNS - 1)) / CATEGORY_COLUMNS);
   const categoryRow = CATEGORY_TILE_HEIGHT + Spacing.sm;
 
-  const chosen = [...(selection?.values() ?? [])];
+  // As they are now: another screen may have changed one after it was chosen.
+  const current = new Map(selection ? library?.all.map((item) => [item.id, item]) : []);
+  const chosen = [...(selection?.values() ?? [])].map((item) => current.get(item.id) ?? item);
   const selectionOf = (entry: CollectionEntry) => ({
     onLongPress: toggle,
     selected: selection ? membersOf(entry).every((item) => selection.has(item.id)) : undefined,
@@ -332,7 +343,7 @@ export default function CollectionScreen() {
       await pendingSaves();
       await softDeleteItems(db, ids);
       setSelection(null);
-      setDeleted(ids);
+      setDone({ title: `${countItems(ids.length)} deleted`, icon: 'trash-outline', undo: () => restoreItems(db, ids) });
       setLibrary(await load());
     } catch {
       Alert.alert('Not deleted', 'The items could not be deleted. Try again.');
@@ -345,6 +356,24 @@ export default function CollectionScreen() {
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => void deleteChosen() },
     ]);
+  };
+
+  const markChosen = async (before: PhysicalFormat[], after: PhysicalFormat[]) => {
+    setIsMarking(false);
+    const save = (update: ImportUpdate[]) => applyImport(db, { add: [], update, unchanged: 0, deleted: 0 });
+    try {
+      await pendingSaves();
+      const updates = physicalUpdates(chosen, before, after);
+      await save(updates);
+      setSelection(null);
+      if (updates.length > 0) {
+        const previous = updates.map(({ item }) => ({ item, patch: { physical: item.physical, owned: item.owned } }));
+        setDone({ title: `${countItems(updates.length)} changed`, icon: 'library-outline', undo: () => save(previous) });
+      }
+      setLibrary(await load());
+    } catch {
+      Alert.alert('Not saved', 'The items could not be changed. Try again.');
+    }
   };
 
   const groupChosen = () =>
@@ -489,8 +518,22 @@ export default function CollectionScreen() {
           getItemLayout={(_, index) => ({ length: ITEM_ROW_HEIGHT, offset: ITEM_ROW_HEIGHT * index, index })}
         />
       ) : null}
-      {deletedBanner}
-      {selection && <SelectionBar chosen={chosen} onGroup={groupChosen} onDelete={confirmDelete} />}
+      {doneBanner}
+      {selection && (
+        <SelectionBar
+          chosen={chosen}
+          onGroup={groupChosen}
+          onPhysical={() => setIsMarking(true)}
+          onDelete={confirmDelete}
+        />
+      )}
+      {isMarking && (
+        <PhysicalDialog
+          items={chosen}
+          onClose={() => setIsMarking(false)}
+          onSave={(before, after) => void markChosen(before, after)}
+        />
+      )}
     </View>
   );
 }

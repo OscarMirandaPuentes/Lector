@@ -1,6 +1,6 @@
 import { makeItem } from '@/lib/__fixtures__/item';
 
-import { canGroup, describeDeletion } from './selection';
+import { canGroup, describeDeletion, describeLimits } from './selection';
 
 const item = (title: string, overrides = {}) => makeItem({ id: title, title, ...overrides });
 const all = (items: { id: string }[]) => new Set(items.map(({ id }) => id));
@@ -11,6 +11,18 @@ describe('canGroup', () => {
     expect(canGroup([item('Dune')])).toBe(true);
     expect(canGroup([item('Dune'), item('Vagabond', { type: 'manga' })])).toBe(true);
     expect(canGroup([item('Dune'), item('Alien', { type: 'movie' })])).toBe(false);
+  });
+});
+
+describe('describeLimits', () => {
+  it('says why something is not available', () => {
+    const [book, movie, series, manga] = (['book', 'movie', 'series', 'manga'] as const).map((type) => item(type, { type }));
+    expect(describeLimits([])).toContain('Tap the items');
+    expect(describeLimits([book])).toBeNull();
+    expect(describeLimits([manga, book])).toBeNull();
+    expect(describeLimits([movie, series])).toContain('can be grouped');
+    expect(describeLimits([movie, book])).toContain('no physical format in common');
+    expect(describeLimits([manga])).toContain('its volumes');
   });
 });
 

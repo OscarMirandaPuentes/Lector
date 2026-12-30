@@ -2,9 +2,10 @@
 // Inside one kind of filter, any of the choices is enough; an item has to pass all the kinds. An empty one hides nothing.
 
 import { groupType, membersOf, splitVolumes, summarizeGroup, type CollectionEntry } from '@/lib/groups';
+import { PHYSICAL_FORMATS, PHYSICAL_LABEL } from '@/lib/physical';
 import { GAME_PLATFORMS, PLATFORM_LABEL, STEAM_FAMILY } from '@/lib/platforms';
 import { canScore, scoreOfItem } from '@/lib/tracking';
-import type { GamePlatform, Item, ItemStatus, ItemType } from '@/lib/types';
+import type { GamePlatform, Item, ItemStatus, ItemType, PhysicalFormat } from '@/lib/types';
 import { yearOf } from '@/lib/years';
 
 // 'none' is the Backlog.
@@ -13,6 +14,8 @@ export type StatusChoice = ItemStatus | 'none';
 export type ScoreChoice = '9-10' | '7-8' | '4-6' | '1-3' | 'none';
 // 'other': only the text of "Other platform". 'none': the game says nothing about where it was bought.
 export type PlatformChoice = GamePlatform | 'family' | 'other' | 'none';
+// 'none': it is not physical.
+export type PhysicalChoice = PhysicalFormat | 'any' | 'none';
 export type MissingChoice = 'cover' | 'finish';
 
 export type CollectionFilters = {
@@ -20,6 +23,7 @@ export type CollectionFilters = {
   statuses: StatusChoice[];
   scores: ScoreChoice[];
   platforms: PlatformChoice[];
+  physical: PhysicalChoice[];
   // First year of each one: 1990, 2000...
   decades: number[];
   // Year in which it was finished.
@@ -32,6 +36,7 @@ export const NO_FILTERS: CollectionFilters = {
   statuses: [],
   scores: [],
   platforms: [],
+  physical: [],
   decades: [],
   finished: null,
   missing: [],
@@ -84,9 +89,32 @@ export function canFilterPlatforms(types: ItemType[]): boolean {
   return types.length === 0 || types.includes('game');
 }
 
+// Formats that these categories can have. A manga has the ones of its volumes.
+function formatsOf(types: ItemType[]): PhysicalFormat[] {
+  const chosen = types.length > 0 ? types : (Object.keys(PHYSICAL_FORMATS) as ItemType[]);
+  return [...new Set(chosen.flatMap((type) => PHYSICAL_FORMATS[type === 'manga' ? 'book' : type]))];
+}
+
+// Formats to offer: only the ones that exist in the collection. Empty if nothing in it is physical.
+export function listPhysical(items: Item[], { types, physical }: CollectionFilters): { value: PhysicalChoice; label: string }[] {
+  const used = formatsOf(types).filter((format) => physical.includes(format) || items.some((item) => item.physical.includes(format)));
+  if (used.length === 0 && physical.length === 0) return [];
+  return [
+    { value: 'any', label: 'Any format' },
+    ...used.map((format) => ({ value: format, label: PHYSICAL_LABEL[format] })),
+    { value: 'none', label: 'Not physical' },
+  ];
+}
+
 // Another choice of categories. What no longer applies to them is dropped, so no hidden filter leaves the list empty.
 export function withTypes(filters: CollectionFilters, types: ItemType[]): CollectionFilters {
-  return { ...filters, types, platforms: canFilterPlatforms(types) ? filters.platforms : [] };
+  const formats: PhysicalChoice[] = ['any', 'none', ...formatsOf(types)];
+  return {
+    ...filters,
+    types,
+    platforms: canFilterPlatforms(types) ? filters.platforms : [],
+    physical: filters.physical.filter((choice) => formats.includes(choice)),
+  };
 }
 
 // How many kinds of filters are in use.
@@ -140,14 +168,21 @@ function lacks(item: Item, choice: MissingChoice): boolean {
   return choice === 'cover' ? !item.coverUrl : item.status === 'completed' && item.finishedAt === null;
 }
 
-function passes(item: Item, filters: CollectionFilters): boolean {
-  const { types, statuses, scores, platforms, decades, finished, missing } = filters;
+function hasFormat(formats: PhysicalFormat[], choice: PhysicalChoice): boolean {
+  if (choice === 'any') return formats.length > 0;
+  return choice === 'none' ? formats.length === 0 : formats.includes(choice);
+}
+
+// "formats" are the ones of the item or, for a manga, the ones of its volumes.
+function passes(item: Item, formats: PhysicalFormat[], filters: CollectionFilters): boolean {
+  const { types, statuses, scores, platforms, physical, decades, finished, missing } = filters;
   const any = <T>(choices: T[], matches: (choice: T) => boolean) => choices.length === 0 || choices.some(matches);
   return (
     any(types, (type) => item.type === type) &&
     any(statuses, (status) => (item.status ?? 'none') === status) &&
     any(scores, (choice) => hasScore(item, choice)) &&
     any(platforms, (choice) => platformsOf(item).includes(choice)) &&
+    any(physical, (choice) => hasFormat(formats, choice)) &&
     any(decades, (decade) => item.releaseYear !== null && decadeOf(item.releaseYear) === decade) &&
     (finished === null || yearOf(item.finishedAt) === finished) &&
     any(missing, (choice) => lacks(item, choice))
@@ -158,11 +193,14 @@ function passes(item: Item, filters: CollectionFilters): boolean {
 // the filters, even if the search only found the volume.
 export function filterItems(matches: Item[], all: Item[], filters: CollectionFilters): Item[] {
   if (countActive(filters) === 0) return matches;
-  const volumes = new Set(splitVolumes(all).volumes.map((item) => item.id));
-  const series = new Set(
-    all.filter((item) => item.type === 'manga' && item.groupId && passes(item, filters)).map((item) => item.groupId),
-  );
-  return matches.filter((item) => (volumes.has(item.id) ? series.has(item.groupId) : passes(item, filters)));
+  const books = splitVolumes(all).volumes;
+  const volumes = new Set(books.map((item) => item.id));
+  const seriesFormats = new Map<string | null, PhysicalFormat[]>();
+  for (const { groupId, physical } of books) seriesFormats.set(groupId, [...(seriesFormats.get(groupId) ?? []), ...physical]);
+  const isShown = (item: Item) =>
+    passes(item, item.type === 'manga' ? (seriesFormats.get(item.groupId) ?? []) : item.physical, filters);
+  const series = new Set(all.filter((item) => item.type === 'manga' && item.groupId && isShown(item)).map((item) => item.groupId));
+  return matches.filter((item) => (volumes.has(item.id) ? series.has(item.groupId) : isShown(item)));
 }
 
 // What the order looks at. A group goes by its own title and score, and by the latest of its dates.

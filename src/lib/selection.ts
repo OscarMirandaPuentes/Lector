@@ -1,10 +1,23 @@
 // What can be done with the items chosen in the Collection. Pure functions, tested in selection.test.ts.
 
 import { canShareGroup } from '@/lib/groups';
+import { sharedFormats } from '@/lib/physical';
 import type { Item } from '@/lib/types';
 
 export function canGroup(chosen: Item[]): boolean {
   return chosen.length > 0 && chosen.every((item) => canShareGroup(chosen[0].type, item.type));
+}
+
+// Why some of the actions are not available. Null if all of them are.
+export function describeLimits(chosen: Item[]): string | null {
+  if (chosen.length === 0) return 'Tap the items to choose them.';
+  const isMarkable = sharedFormats(chosen).length > 0;
+  if (!canGroup(chosen)) {
+    return isMarkable
+      ? 'Only items of the same category can be grouped.'
+      : 'These categories cannot be grouped, and have no physical format in common.';
+  }
+  return isMarkable ? null : 'The physical copies of a manga are its volumes.';
 }
 
 const TITLES_SHOWN = 3;

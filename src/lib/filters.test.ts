@@ -7,6 +7,7 @@ import {
   filterItems,
   listDecades,
   listFinishYears,
+  listPhysical,
   NO_FILTERS,
   parseFilters,
   parseSort,
@@ -53,6 +54,22 @@ describe('filterItems', () => {
     expect(titlesOf(items, { scores: ['7-8', '1-3'] })).toEqual(['Seven', 'One']);
     expect(titlesOf(items, { scores: ['4-6'] })).toEqual([]);
     expect(titlesOf(items, { scores: ['none'] })).toEqual(['Unrated']);
+  });
+
+  it('filters by the format of the physical copy, and a manga has the ones of its volumes', () => {
+    const items = [
+      item('Alien', { type: 'movie', physical: ['dvd', 'bluray'] }),
+      item('Dune', { physical: ['hardcover'] }),
+      item('Hades', { type: 'game' }),
+      item('Vagabond', { type: 'manga', groupId: 'g' }),
+      item('Vagabond 1', { groupId: 'g', volume: 1, physical: ['paperback'] }),
+      item('Vagabond 2', { groupId: 'g', volume: 2 }),
+      item('Berserk', { type: 'manga' }),
+    ];
+    expect(titlesOf(items, { physical: ['bluray', 'hardcover'] })).toEqual(['Alien', 'Dune']);
+    expect(titlesOf(items, { physical: ['any'] })).toEqual(['Alien', 'Dune', 'Vagabond', 'Vagabond 1', 'Vagabond 2']);
+    expect(titlesOf(items, { physical: ['none'] })).toEqual(['Hades', 'Berserk']);
+    expect(titlesOf(items, { types: ['manga'], physical: ['paperback'] })).toEqual(['Vagabond', 'Vagabond 1', 'Vagabond 2']);
   });
 
   it('filters the games by platform', () => {
@@ -135,6 +152,21 @@ describe('choices', () => {
     expect(withTypes(filters, ['game', 'book'])).toMatchObject({ types: ['game', 'book'], platforms: ['steam'] });
     expect(withTypes(filters, [])).toMatchObject({ platforms: ['steam'] });
     expect(withTypes(filters, ['book'])).toMatchObject({ platforms: [] });
+    const physical: CollectionFilters = { ...NO_FILTERS, physical: ['paperback', 'dvd', 'none'] };
+    expect(withTypes(physical, ['manga']).physical).toEqual(['paperback', 'none']);
+    expect(withTypes(physical, ['anime', 'game']).physical).toEqual(['dvd', 'none']);
+    expect(withTypes(physical, []).physical).toEqual(['paperback', 'dvd', 'none']);
+  });
+
+  it('offers only the formats of the collection, for the chosen categories', () => {
+    const items = [item('Dune', { physical: ['print'] }), item('Alien', { type: 'movie', physical: ['dvd', 'bluray'] }), item('Hades', { type: 'game' })];
+    const offered = (filters: Partial<CollectionFilters>, from = items) => listPhysical(from, { ...NO_FILTERS, ...filters }).map(({ value }) => value);
+    expect(offered({})).toEqual(['any', 'print', 'dvd', 'bluray', 'none']);
+    expect(offered({ types: ['series'] })).toEqual(['any', 'dvd', 'bluray', 'none']);
+    expect(offered({ types: ['game'] })).toEqual([]);
+    // What is in use can always be taken out.
+    expect(offered({ types: ['game'], physical: ['none'] })).toEqual(['any', 'none']);
+    expect(offered({ physical: ['4k'] }, [])).toEqual(['any', '4k', 'none']);
   });
 
   it('counts each kind of filter once', () => {
