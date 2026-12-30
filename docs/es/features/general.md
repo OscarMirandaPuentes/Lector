@@ -171,3 +171,23 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - [ ] Probar en el teléfono (punto 39 de la lista del README).
 - [ ] Leer los términos de Kitsu: su documentación no se pudo leer automáticamente.
 - Algunos anime no tienen títulos, o no todos.
+
+## 9. Exportar al teléfono
+
+**Objetivo.** Guardar un respaldo de la colección en el teléfono, sin pasar por otra app.
+
+**Estado.** Implementada (iteración 2X), aún sin probar en el teléfono.
+
+**Reglas**
+- Settings > Export collection pregunta qué hacer con el archivo: Save to phone o Share.
+- Save to phone abre el selector de carpetas de Android, que empieza en Documents. El usuario elige la carpeta cada vez, y la pantalla dice dónde quedó el archivo.
+- Android no deja que una app use la carpeta principal de Downloads ni la raíz del almacenamiento. Cualquier otra carpeta sirve, también una nueva creada desde el selector.
+- No se reemplaza nada: si ya hay un archivo con el mismo nombre, Android le agrega un número al nuevo.
+- Cerrar el selector no hace nada. Si el archivo no se puede escribir, se borra, para que un archivo incompleto nunca parezca un respaldo.
+- Import collection lee el archivo desde la misma carpeta.
+
+**Datos**
+- El mismo JSON en las dos opciones, con la fecha del teléfono en su nombre. Las fotos de portada no viajan en él. El código está en `src/lib/export-file.ts`.
+
+**Pendiente**
+- [ ] Probar en el teléfono (punto 42 de la lista del README).

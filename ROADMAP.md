@@ -47,6 +47,7 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [x] 2U Volumes of a manga: each volume is an item that joins its manga by itself, and counts under Manga. A list by number says which ones the user has ("12 of 16 volumes"), and volumes can be added by range, with their covers. Export version 7. See [manga](docs/features/manga.md).
 - [x] 2V Years: choose a year and tap what was completed in it. A finish date can be only a year.
 - [x] 2W Episodes of anime and series: a list with number, title and check, which sets the progress.
+- [x] 2X Export to the phone: the exported collection can be saved in a folder of the phone, besides sharing it. Version 1.3.0.
 - [ ] 2Q Year recap (after 2V, which gives it its data).
 - [ ] 2R Activity history.
 - [ ] 2S Repeats: each time something is replayed, reread or rewatched.
@@ -99,7 +100,7 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [ ] Back up the signing key (`local/android/`).
 - [x] Install the APK and use it on the phone.
 - [ ] Install a new version over the old one and check that the data stays (item 24 of the README checklist).
-- [ ] Measure the next build. The first two took 27.5 and 28.9 minutes; since then the `android` folder is kept and Gradle has 4 GB instead of 2.
+- [x] Measure the next build: version 1.3.0 took 8.8 minutes. The first two took 27.5 and 28.9; since then the `android` folder is kept and Gradle has 4 GB instead of 2.
 
 ### Pending from 2M
 - [ ] Test on the phone (item 25 of the README checklist).
@@ -126,6 +127,9 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 ### Pending from 2W
 - [ ] Test on the phone (item 39 of the README checklist).
 - [ ] Read the terms of Kitsu (its documentation could not be read automatically).
+
+### Pending from 2X
+- [ ] Test on the phone (item 42 of the README checklist).
 
 ### Episodes and volumes in the catalogs (checked on 2026-12-30)
 The study behind 2U and 2W.

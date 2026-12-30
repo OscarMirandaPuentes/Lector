@@ -88,6 +88,7 @@ Para pasar la colección desde Expo Go, usar allí Settings > Export collection 
 39. Abrir un anime y una serie y tocar Episodes: cada episodio tiene su número, título y visto, y una serie se divide por temporada. Tocar un episodio: se marcan él y los anteriores, y la ficha muestra el mismo progreso. Tocarlo de nuevo: ya no está marcado. Con el modo avión activado, una lista que ya se abrió conserva sus títulos.
 40. En Stats, tocar Assign years, ir a 2014, tocar varias portadas y tocar "Set 2014". Probar Undo, y guardarlas otra vez. Lo que se estrenó después de 2014 no está en la lista. Cambiar la categoría, y mantener presionada una portada para abrir su ficha. De vuelta en Stats, hay menos registros sin fecha de fin.
 41. En la ficha de algo completado, tocar Finished y elegir solo el año; después probar la fecha exacta y Clear. En Add, elegir el estado Completed en la vista previa de una película vieja: se puede elegir su año antes de agregarla.
+42. En Settings > Export collection, tocar "Save to phone", elegir Documents (o crear una carpeta ahí) y comprobar que Settings dice dónde está el archivo. Buscarlo con la app de archivos del teléfono, y abrirlo con Import collection. Exportar otra vez y cerrar el selector de carpetas: no pasa nada. Después probar Share.
 
 ## Comandos
 

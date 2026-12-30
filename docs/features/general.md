@@ -169,3 +169,23 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - [ ] Test on the phone (item 39 of the README checklist).
 - [ ] Read the terms of Kitsu: its documentation could not be read automatically.
 - Some anime have no titles, or not all of them.
+
+## 9. Export to the phone
+
+**Goal.** Keep a backup of the collection in the phone, without going through another app.
+
+**Status.** Implemented (iteration 2X), not yet tested on the phone.
+
+**Rules**
+- Settings > Export collection asks what to do with the file: Save to phone or Share.
+- Save to phone opens the folder picker of Android, starting in Documents. The user chooses the folder each time, and the screen says where the file was saved.
+- Android does not let an app use the main Downloads folder or the top of the storage. Any other folder works, also a new one created from the picker.
+- Nothing is replaced: if there is already a file with the same name, Android adds a number to the new one.
+- Closing the picker does nothing. If the file cannot be written, it is deleted, so an incomplete file never looks like a backup.
+- Import collection reads the file from the same folder.
+
+**Data**
+- The same JSON for both options, with the date of the phone in its name. Cover photos do not travel in it. The code is in `src/lib/export-file.ts`.
+
+**Pending**
+- [ ] Test on the phone (item 42 of the README checklist).

@@ -86,6 +86,7 @@ To move the collection from Expo Go, use Settings > Export collection there and 
 39. Open an anime and a series and tap Episodes: each one has its number, title and check, and a series is divided by season. Tap an episode: it and the ones before it are marked, and the details show the same progress. Tap it again: it is no longer marked. With airplane mode on, a list that you already opened still has its titles.
 40. In Stats, tap Assign years, go to 2014, tap several covers and tap "Set 2014". Try Undo, and save them again. What came out after 2014 is not in the list. Change the category, and hold a cover to open its details. Back in Stats, there are fewer items without a finish date.
 41. In the details of something completed, tap Finished and choose only the year; then try the exact date and Clear. In Add, choose the status Completed in the preview of an old movie: you can choose its year before adding it.
+42. In Settings > Export collection, tap "Save to phone", choose Documents (or create a folder there) and check that Settings says where the file is. Find it with the files app of the phone, and open it with Import collection. Export again and close the folder picker: nothing happens. Then try Share.
 
 ## Commands
 

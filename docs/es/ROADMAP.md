@@ -49,6 +49,7 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [x] 2U Tomos de un manga: cada tomo es un registro que entra solo en su manga, y cuenta en Manga. Una lista por número dice cuáles tiene el usuario ("12 of 16 volumes"), y se pueden agregar tomos por rango, con sus portadas. Versión 7 de la exportación. Ver [manga](features/manga.md).
 - [x] 2V Años: elegir un año y tocar lo que se completó en él. Una fecha de fin puede ser solo un año.
 - [x] 2W Episodios de anime y series: una lista con número, título y visto, que cambia el progreso.
+- [x] 2X Exportar al teléfono: la colección exportada se puede guardar en una carpeta del teléfono, además de compartirla. Versión 1.3.0.
 - [ ] 2Q Resumen del año (después de 2V, que le da sus datos).
 - [ ] 2R Historial de actividad.
 - [ ] 2S Repeticiones: cada vez que algo se vuelve a jugar, leer o ver.
@@ -101,7 +102,7 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [ ] Hacer un respaldo de la clave de firma (`local/android/`).
 - [x] Instalar el APK y usarlo en el teléfono.
 - [ ] Instalar una versión nueva encima de la anterior y comprobar que los datos se conservan (punto 24 de la lista del README).
-- [ ] Medir la próxima compilación. Las dos primeras tardaron 27.5 y 28.9 minutos; desde entonces se conserva la carpeta `android` y Gradle tiene 4 GB en vez de 2.
+- [x] Medir la próxima compilación: la versión 1.3.0 tardó 8.8 minutos. Las dos primeras tardaron 27.5 y 28.9; desde entonces se conserva la carpeta `android` y Gradle tiene 4 GB en vez de 2.
 
 ### Pendiente de 2M
 - [ ] Probar en el teléfono (punto 25 de la lista del README).
@@ -128,6 +129,9 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 ### Pendiente de 2W
 - [ ] Probar en el teléfono (punto 39 de la lista del README).
 - [ ] Leer los términos de Kitsu (su documentación no se pudo leer automáticamente).
+
+### Pendiente de 2X
+- [ ] Probar en el teléfono (punto 42 de la lista del README).
 
 ### Episodios y tomos en los catálogos (revisado el 2026-12-30)
 El estudio en el que se basan 2U y 2W.
