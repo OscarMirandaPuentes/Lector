@@ -93,3 +93,9 @@ export const FloatingButtonSize = 56;
 
 // Side of the platform logos in the detail screen of a game.
 export const PlatformLogoSize = 24;
+
+// Height of the options that can be chosen several at once. Their touch area reaches TouchSize.
+export const ChipHeight = 36;
+
+// Diameter of the number over the button of the filters.
+export const CountBadgeSize = 18;

@@ -27,6 +27,8 @@ type SelectProps<T> = {
   // Small text and no label, for several fields in one row.
   compact?: boolean;
   placeholder?: string;
+  // Shown for a value that is not in the options but is not empty either, such as several at once.
+  summary?: string;
   // Replaces the default field, for example with a score badge.
   children?: ReactNode;
 };
@@ -44,6 +46,7 @@ export function Select<T extends string | number | null>({
   hideLabel = false,
   compact = false,
   placeholder = 'Choose',
+  summary,
   children,
 }: SelectProps<T>) {
   const { colors } = useTheme();
@@ -66,7 +69,7 @@ export function Select<T extends string | number | null>({
       <Pressable
         ref={fieldRef}
         accessibilityRole="combobox"
-        accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
+        accessibilityLabel={`${label}: ${selected?.label ?? summary ?? placeholder}`}
         accessibilityState={{ expanded: anchor !== null }}
         onPress={open}
         style={({ pressed }) => [
@@ -81,10 +84,10 @@ export function Select<T extends string | number | null>({
           <>
             <AppText
               variant={compact ? 'small' : 'body'}
-              tone={selected ? 'default' : 'muted'}
+              tone={selected || summary ? 'default' : 'muted'}
               numberOfLines={1}
               style={styles.flex}>
-              {(compact && selected?.shortLabel) || (selected?.label ?? placeholder)}
+              {(compact && selected?.shortLabel) || (selected?.label ?? summary ?? placeholder)}
             </AppText>
             <Icon name="chevron-down-outline" color={colors.textMuted} />
           </>
