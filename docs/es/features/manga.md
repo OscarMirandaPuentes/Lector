@@ -23,6 +23,7 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - Lo que el usuario saca de un grupo no se vuelve a agrupar solo.
 - "Volumes I have", en la ficha de un manga y en su grupo, tiene una fila por número con un visto. El visto significa que el usuario tiene el tomo. Si ya lo leyó lo dice el estado en la ficha del tomo.
 - Un rango, como del 1 al 16, se agrega de una vez. Un tomo sin ISBN toma el autor del manga y la editorial del último tomo.
+- "New volumes are" dice el formato de los tomos que se agregan ahí, y propone el del último tomo. Ver [copias físicas](general.md#13-copias-físicas).
 - Escanear un tomo que se marcó a mano llena sus datos vacíos en lugar de agregarlo otra vez, y Undo lo deja como estaba.
 - Quitar el visto borra el tomo. Antes pregunta si el tomo tiene un estado, una nota, un ISBN o una foto.
 - El total viene de AniList, que solo lo sabe cuando el manga terminó. El usuario puede corregirlo, porque una edición puede tener otro total. Sin un total, hay una fila más después del último tomo.

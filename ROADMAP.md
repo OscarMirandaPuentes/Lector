@@ -49,7 +49,7 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [x] 2W Episodes of anime and series: a list with number, title and check, which sets the progress.
 - [x] 2X Export to the phone: the exported collection can be saved in a folder of the phone, besides sharing it. Version 1.3.0.
 - [x] 2Y Collection: a mark for each status and gray covers for what is paused or dropped, a page with every filter and the order, and a selection to delete or group several items. Version 1.4.0.
-- [ ] 2Z Physical copies: the format of each one (paperback, disc, Blu-ray...), asked before adding and marked by itself only in scanned books. Approved, after testing 2Y.
+- [x] 2Z Physical copies: the format of each one (paperback, disc, Blu-ray...), asked before adding and marked by itself only in scanned books. It can be filtered, and several items can be marked at once. Export version 8. Version 1.4.1.
 - [ ] 2Q Year recap (after 2V, which gives it its data).
 - [ ] 2R Activity history.
 - [ ] 2S Repeats: each time something is replayed, reread or rewatched.
@@ -135,6 +135,9 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 
 ### Pending from 2Y
 - [ ] Test on the phone (items 12, 17, 18 and 43 to 45 of the README checklist). The computer test cannot show the gray covers of Android.
+
+### Pending from 2Z
+- [ ] Test on the phone (items 46 to 48 of the README checklist).
 
 ### Episodes and volumes in the catalogs (checked on 2026-12-30)
 The study behind 2U and 2W.

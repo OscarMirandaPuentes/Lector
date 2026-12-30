@@ -21,6 +21,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - What the user takes out of a group is not grouped again by itself.
 - "Volumes I have", in the details of a manga and in its group, has one row per number with a check. The check means that the user has the volume. Whether it was read is the status in the details of the volume.
 - A range, such as 1 to 16, is added at once. A volume without an ISBN takes the author of the manga and the publisher of the last volume.
+- "New volumes are" says the format of the volumes that are added there, and proposes the one of the last volume. See [physical copies](general.md#13-physical-copies).
 - Scanning a volume that was marked by hand fills in its empty data instead of adding it again, and Undo leaves it as it was.
 - Removing the check deletes the volume. It asks first if the volume has a status, a note, an ISBN or a photo.
 - The total comes from AniList, which only knows it when the manga has ended. The user can correct it, because an edition may have another total. Without a total, there is one more row after the last volume.

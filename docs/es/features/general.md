@@ -220,12 +220,12 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 
 **Reglas**
 - El botón junto a la búsqueda abre la página de filtros. Ocupa el lugar del botón de agregar, que repetía la pestaña Add. Con filtros en uso, toma el color de acento y dice cuántos tipos hay.
-- La página tiene: orden, categoría, estado, calificación, plataforma de los juegos, década de estreno, año en que se terminó y datos faltantes. Solo ofrece las categorías, décadas y años que existen en la colección.
+- La página tiene: orden, categoría, estado, calificación, plataforma de los juegos, copia física, década de estreno, año en que se terminó y datos faltantes. Solo ofrece las categorías, formatos, décadas y años que existen en la colección.
 - Varias opciones del mismo filtro se suman: Paused y Dropped muestra los dos. Filtros distintos reducen la lista: Games y Paused muestra solo los juegos pausados.
 - El botón de abajo dice cuántos registros habrá. Volver sin tocarlo no cambia nada. Clear quita los filtros y conserva el orden.
 - Las tres listas desplegables de Collection siguen ahí para una categoría o un estado. Con varios, dicen cuántos: "2 statuses".
 - Not rated es lo completado o abandonado sin calificación. Completed without a date es lo mismo que ofrece Assign years.
-- Sin juegos entre las categorías, las plataformas se ocultan y su filtro se quita.
+- Sin juegos entre las categorías, las plataformas se ocultan y su filtro se quita. Lo mismo pasa con los formatos que las categorías elegidas no pueden tener.
 - Los tomos de un manga aparecen cuando su manga pasa los filtros. Los demás grupos muestran solo los registros que pasan.
 - Un grupo se ordena por su propio título, su calificación promedio y sus fechas más recientes. Lo que no tiene calificación o año va al final.
 - Los filtros duran mientras la app está abierta. El orden se recuerda.
@@ -238,7 +238,7 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 
 ## 12. Seleccionar y eliminar varios registros
 
-**Objetivo.** Eliminar muchos registros a la vez, y agruparlos desde el mismo lugar.
+**Objetivo.** Eliminar muchos registros a la vez, y agruparlos o marcar sus copias físicas desde el mismo lugar.
 
 **Estado.** Implementada (iteración 2Y), aún sin probar en el teléfono.
 
@@ -248,10 +248,36 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - Lo elegido sigue elegido cuando cambian la búsqueda o los filtros. La pregunta antes de eliminar dice cuántos no están en pantalla.
 - Elegir un grupo elige los registros que muestra. Con un filtro, los ocultos no se tocan.
 - Group funciona como antes, y solo está disponible para registros de la misma categoría, o un manga con libros.
-- Undo está disponible hasta la siguiente selección o hasta que el usuario sale de la pestaña. Si uno de los registros se volvió a agregar mientras tanto, no se restaura nada.
+- Physical marca el formato de todos ellos (sección 13).
+- Undo, después de eliminar o marcar, está disponible hasta la siguiente selección o hasta que el usuario sale de la pestaña. Si uno de los registros eliminados se volvió a agregar mientras tanto, no se restaura nada.
 
 **Datos**
 - No se guarda nada nuevo: los registros se eliminan como antes, con `deletedAt`. `softDeleteItems` y `restoreItems` están en `src/lib/db/items.ts`, y el texto de la pregunta en `src/lib/selection.ts`.
 
 **Pendiente**
 - [ ] Probar en el teléfono (punto 45 de la lista del README).
+
+## 13. Copias físicas
+
+**Objetivo.** Saber qué hay en el estante y en qué formato, como las películas en Blu-ray o los juegos en cartucho.
+
+**Estado.** Implementada (iteración 2Z), aún sin probar en el teléfono.
+
+**Reglas**
+- Cada categoría tiene sus formatos. Libros y tomos: Printed (impreso), Paperback (tapa blanda) y Hardcover (tapa dura). Juegos: Disc (disco) y Cartridge (cartucho). Películas, series y anime: DVD, Blu-ray y 4K.
+- Un registro puede tener varios. Sin ninguno, no es físico.
+- Printed es un libro cuyo tipo de tapa no se conoce. Elegir Paperback o Hardcover lo reemplaza.
+- Solo un libro escaneado se marca por sí solo, como Printed, porque el código de barras no dice más. Si ningún catálogo tiene el libro escaneado, su formulario se abre con Printed elegido.
+- Para todo lo demás la app pregunta: en la vista previa antes de agregar y en el formulario manual, sin nada elegido. También se pregunta por los libros que se encuentran por título o al escribir su ISBN. Las importaciones de Steam nunca marcan una copia.
+- Algo con una copia física se posee. Quitar su último formato lo deja como propio, porque puede ser digital.
+- Un manga no tiene formato propio: es físico si uno de sus tomos lo es. "Volumes I have" pregunta qué son los tomos nuevos, y propone el formato del último.
+- El formato se cambia en la ficha. En la lista va con los demás datos ("Movie · Blu-ray · 1979"), y las portadas no lo muestran.
+- En una selección, Physical ofrece los formatos que pueden tener todos los registros elegidos. Solo se guarda lo que el usuario cambia: un formato que solo tienen algunos se queda. Printed nunca reemplaza una tapa que ya se conoce.
+- La página de filtros tiene Any format, cada formato de la colección y Not physical.
+
+**Datos**
+- `physical`: una lista, siempre en el mismo orden (migración 9, versión 8 de la exportación). Las reglas están en `src/lib/physical.ts`.
+- La migración 9 y la importación de archivos hasta la versión 7 marcan como Printed los libros propios con ISBN. La app nunca guardó cómo se agregó un libro, así que uno agregado por título desde Google Books, que también tiene ISBN, queda marcado.
+
+**Pendiente**
+- [ ] Probar en el teléfono (puntos 46 a 48 de la lista del README).

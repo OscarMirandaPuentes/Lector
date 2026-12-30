@@ -69,5 +69,5 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 ## Ideas, not approved
 - Small platform logos in the rows of the Collection list.
 - Logos for Xbox, Epic Games and GOG.
-- Digital or physical copy, for each platform.
+- The platform of each physical copy. Today a game only says that it is on a disc or a cartridge ([physical copies](general.md#13-physical-copies)).
 - Hours for each platform.

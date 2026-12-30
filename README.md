@@ -90,6 +90,9 @@ To move the collection from Expo Go, use Settings > Export collection there and 
 43. In Collection, look at the List and Covers views in the light and dark themes: each item shows its score or the icon of its status, and the Backlog shows nothing. Pause a series: its cover turns gray and its mark is an hourglass, also in its details. Scroll fast through the covers: the gray ones do not slow it down.
 44. Tap the button beside the search and choose Games, Paused and Dropped: the button at the bottom says how many there are. Tap it: the list shows only those, the button shows a 2, and the status droplist says "2 statuses". Try each filter and each order, and Clear. Go back without tapping Show: nothing changes. Close and open the app: the filters are gone and the order stays.
 45. Tap the check button of the title bar, tap All and then Delete: the question says how many items there are and names some of them. Delete them and tap Undo: everything is back. Choose something, change the filter so it is hidden, and tap Delete: the question warns about it; cancel it. Choose a game and a movie: Group is not available.
+46. Scan a book: its details say Printed under "Physical copy". Tap Paperback: it replaces Printed. In Add, search for a movie: the preview asks for its physical copy with nothing chosen. Add it as Blu-ray: the list says "Movie · Blu-ray". In the preview of a game, the Add button is always visible.
+47. In Collection, choose several movies and tap Physical: choose DVD and Save, and then try Undo. Choose a manga with its volumes: the formats are the ones of its volumes. Then, in "Volumes I have", check that "New volumes are" proposes the format of the last volume, and add one.
+48. In the page of filters, choose a format under "Physical copy", and then Not physical. Update from an older version: the books with an ISBN are Printed, and nothing else is marked. Export the collection and import it: the formats are still there.
 
 ## Commands
 

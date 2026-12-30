@@ -218,12 +218,12 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 
 **Rules**
 - The button beside the search opens the page of filters. It takes the place of the add button, which repeated the Add tab. With filters in use, it has the accent color and says how many kinds there are.
-- The page has: order, category, status, score, platform of the games, decade of release, year it was finished and missing data. It only offers the categories, decades and years that exist in the collection.
+- The page has: order, category, status, score, platform of the games, physical copy, decade of release, year it was finished and missing data. It only offers the categories, formats, decades and years that exist in the collection.
 - Several options of the same filter add up: Paused and Dropped shows both. Different filters narrow the list: Games and Paused shows only paused games.
 - The button at the bottom says how many items there will be. Going back without tapping it changes nothing. Clear removes the filters and keeps the order.
 - The three droplists of the Collection are still there for one category or one status. With several, they say how many: "2 statuses".
 - Not rated is what is completed or dropped without a score. Completed without a date is what Assign years also offers.
-- Without games among the categories, the platforms are hidden and their filter is removed.
+- Without games among the categories, the platforms are hidden and their filter is removed. The same happens with the formats that the chosen categories cannot have.
 - The volumes of a manga appear when their manga passes the filters. The other groups show only the items that pass.
 - A group is ordered by its own title, its average score and its latest dates. What has no score or no year goes last.
 - The filters last while the app is open. The order is remembered.
@@ -236,7 +236,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 
 ## 12. Select and delete several items
 
-**Goal.** Delete many items at once, and group them from the same place.
+**Goal.** Delete many items at once, and group them or mark their physical copies from the same place.
 
 **Status.** Implemented (iteration 2Y), not yet tested on the phone.
 
@@ -246,10 +246,36 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - What was chosen stays chosen when the search or the filters change. The question before deleting says how many of them are not on the screen.
 - Choosing a group chooses the items that it shows. With a filter, the hidden ones are not touched.
 - Group works as before, and it is only available for items of the same category, or a manga with books.
-- Undo is there until the next selection or until the user leaves the tab. If one of the items was added again meanwhile, nothing is restored.
+- Physical marks the format of all of them (section 13).
+- Undo, after deleting or marking, is there until the next selection or until the user leaves the tab. If one of the deleted items was added again meanwhile, nothing is restored.
 
 **Data**
 - Nothing new is stored: items are deleted like before, with `deletedAt`. `softDeleteItems` and `restoreItems` are in `src/lib/db/items.ts`, and the text of the question in `src/lib/selection.ts`.
 
 **Pending**
 - [ ] Test on the phone (item 45 of the README checklist).
+
+## 13. Physical copies
+
+**Goal.** Know what is on the shelf and in which format, such as the movies on Blu-ray or the games on a cartridge.
+
+**Status.** Implemented (iteration 2Z), not yet tested on the phone.
+
+**Rules**
+- Each category has its formats. Books and volumes: Printed, Paperback and Hardcover. Games: Disc and Cartridge. Movies, series and anime: DVD, Blu-ray and 4K.
+- An item can have several. Without any, it is not physical.
+- Printed is a book whose kind of cover is unknown. Choosing Paperback or Hardcover replaces it.
+- Only a scanned book is marked by itself, as Printed, because the barcode does not say more. If no catalog has the scanned book, its form opens with Printed chosen.
+- For everything else the app asks: in the preview before adding and in the manual form, with nothing chosen. Books found by title or by typing their ISBN are asked too. The imports from Steam never mark a copy.
+- Something with a physical copy is owned. Removing its last format leaves it as owned, because it can be digital.
+- A manga has no format of its own: it is physical if one of its volumes is. "Volumes I have" asks what the new volumes are, and proposes the format of the last one.
+- The format is changed in the details. In the list it goes with the other facts ("Movie · Blu-ray · 1979"), and the covers do not show it.
+- In a selection, Physical offers the formats that all the chosen items can have. Only what the user changes is saved: a format that only some of them have stays. Printed never replaces a cover that is already known.
+- The page of filters has Any format, each format of the collection and Not physical.
+
+**Data**
+- `physical`: a list, always in the same order (migration 9, export version 8). The rules are in `src/lib/physical.ts`.
+- Migration 9 and the import of files up to version 7 mark the owned books with an ISBN as Printed. The app never stored how a book was added, so a book added by title from Google Books, which also has an ISBN, is marked too.
+
+**Pending**
+- [ ] Test on the phone (items 46 to 48 of the README checklist).
