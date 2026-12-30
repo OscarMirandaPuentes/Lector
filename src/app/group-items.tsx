@@ -10,7 +10,9 @@ import { AppText } from '@/components/ui/app-text';
 import { TextButton } from '@/components/ui/text-button';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
+import { deleteLocalCover } from '@/lib/covers';
 import { applyImport, getItemById, listItems } from '@/lib/db/items';
+import { unusedGroupCovers } from '@/lib/groups';
 import { draftGroup, planManualGroup, suggestGroupName, type GroupDraft } from '@/lib/manual-groups';
 import { FORMAT_LABEL } from '@/lib/tracking';
 import type { Item } from '@/lib/types';
@@ -90,6 +92,7 @@ export default function GroupItemsScreen() {
     try {
       const result = planManualGroup(draft, checked, name.trim(), `manual:${randomUUID()}`);
       await applyImport(db, result.plan);
+      unusedGroupCovers(draft.members, result.plan.update).forEach(deleteLocalCover);
       // Closes the screen of the previous group, if it was open, and ends the choice in the Collection.
       router.dismissTo({ pathname: '/collection', params: { grouped: String(Date.now()) } });
       if (result.groupId) router.push({ pathname: '/group/[id]', params: { id: result.groupId } });

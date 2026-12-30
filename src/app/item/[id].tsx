@@ -5,7 +5,8 @@ import { useCallback, useState } from 'react';
 import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CoverBackdrop } from '@/components/cover-backdrop';
-import { CoverButton, type CoverOrigin } from '@/components/cover-button';
+import { CoverButton } from '@/components/cover-button';
+import type { CoverOrigin } from '@/components/cover-dialog';
 import { pickCoverPhoto, takeCoverPhoto } from '@/components/cover-photo';
 import { DetailBar, useDetailBarHeight, type DetailBarLook } from '@/components/detail-bar';
 import { PlatformPicker } from '@/components/platform-picker';
