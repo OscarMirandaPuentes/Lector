@@ -1,5 +1,5 @@
 import Constants from 'expo-constants';
-import { File, Paths } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
@@ -8,11 +8,14 @@ import { useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '@/components/ui/app-text';
+import { Dialog } from '@/components/ui/dialog';
+import { DialogOptions } from '@/components/ui/dialog-options';
 import { ListRow } from '@/components/ui/list-row';
 import { Spacing } from '@/constants/theme';
 import { GOOGLE_BOOKS_API_KEY } from '@/lib/config';
 import { deleteAllLocalCovers, withoutMissingCovers } from '@/lib/covers';
 import { eraseAllItems, exportAllItems, importItems } from '@/lib/db/items';
+import { saveToPhone, writeToCache } from '@/lib/export-file';
 import { buildExport, ExportFormatError, parseExport } from '@/lib/sync/format';
 
 type Status = { tone: 'muted' | 'danger'; text: string } | null;
@@ -30,25 +33,31 @@ export default function SettingsScreen() {
   const db = useSQLiteContext();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<Status>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
-  const exportCollection = async () => {
+  const saveCollection = async (text: string) => {
+    const path = await saveToPhone(text);
+    if (path) setStatus({ tone: 'muted', text: `Saved: ${path}` });
+  };
+
+  const shareCollection = async (text: string) => {
+    if (!(await Sharing.isAvailableAsync())) {
+      setStatus({ tone: 'danger', text: 'Sharing is not available on this device.' });
+      return;
+    }
+    await Sharing.shareAsync(await writeToCache(text), {
+      mimeType: 'application/json',
+      UTI: 'public.json',
+      dialogTitle: 'Export collection',
+    });
+  };
+
+  const exportCollection = async (send: (text: string) => Promise<void>) => {
+    setIsExporting(false);
     setBusy(true);
     setStatus(null);
     try {
-      if (!(await Sharing.isAvailableAsync())) {
-        setStatus({ tone: 'danger', text: 'Sharing is not available on this device.' });
-        return;
-      }
-      const items = await exportAllItems(db);
-      const date = new Date().toISOString().slice(0, 10);
-      const file = new File(Paths.cache, `lector-collection-${date}.json`);
-      file.create({ overwrite: true });
-      await file.write(JSON.stringify(buildExport(items), null, 2));
-      await Sharing.shareAsync(file.uri, {
-        mimeType: 'application/json',
-        UTI: 'public.json',
-        dialogTitle: 'Export collection',
-      });
+      await send(JSON.stringify(buildExport(await exportAllItems(db)), null, 2));
     } catch (error) {
       setStatus({ tone: 'danger', text: describeError('Could not export the collection.', error) });
     } finally {
@@ -130,7 +139,7 @@ export default function SettingsScreen() {
         <ListRow
           icon="share-outline"
           label="Export collection"
-          onPress={() => void exportCollection()}
+          onPress={() => setIsExporting(true)}
           disabled={busy}
           showChevron={false}
         />
@@ -157,6 +166,16 @@ export default function SettingsScreen() {
           The JSON file includes your whole collection. Importing it merges its content into the current one without
           creating duplicates.
         </AppText>
+        {isExporting && (
+          <Dialog title="Export collection" onClose={() => setIsExporting(false)}>
+            <DialogOptions
+              options={[
+                { icon: 'folder-outline', label: 'Save to phone', onPress: () => void exportCollection(saveCollection) },
+                { icon: 'share-outline', label: 'Share', onPress: () => void exportCollection(shareCollection) },
+              ]}
+            />
+          </Dialog>
+        )}
       </View>
 
       <View style={styles.section}>
