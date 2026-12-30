@@ -13,6 +13,7 @@ export function makeItem(overrides: Partial<Item> = {}): Item {
     publisher: null,
     platforms: [],
     platform: null,
+    physical: [],
     releaseYear: null,
     pageCount: null,
     language: null,

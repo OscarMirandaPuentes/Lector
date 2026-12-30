@@ -4,6 +4,7 @@ import { randomUUID } from 'expo-crypto';
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import type { ImportPlan } from '@/lib/import/plan';
+import { cleanPhysical } from '@/lib/physical';
 import { cleanPlatforms } from '@/lib/platforms';
 import { planMerge } from '@/lib/sync/merge';
 import { buildSearchText, foldText, titleKey } from '@/lib/text';
@@ -28,6 +29,7 @@ type ItemRow = {
   publisher: string | null;
   platforms: string;
   platform: string | null;
+  physical: string;
   release_year: number | null;
   page_count: number | null;
   language: string | null;
@@ -60,7 +62,7 @@ type ItemRow = {
 };
 
 const COLUMNS =
-  'id, type, barcode, title, subtitle, creators, publisher, platforms, platform, release_year, page_count, ' +
+  'id, type, barcode, title, subtitle, creators, publisher, platforms, platform, physical, release_year, page_count, ' +
   'language, description, cover_url, source, source_id, condition, notes, status, format, progress, progress_total, rating, ' +
   'started_at, finished_at, owned, group_id, group_title, group_order, group_cover_url, volume, volumes_total, ' +
   'steam_app_id, achievements, achievements_total, created_at, updated_at, deleted_at';
@@ -85,6 +87,7 @@ function fromRow(row: ItemRow): Item {
     publisher: row.publisher,
     platforms: cleanPlatforms(parseTextList(row.platforms)),
     platform: row.platform,
+    physical: cleanPhysical(row.type as ItemType, parseTextList(row.physical)),
     releaseYear: row.release_year,
     pageCount: row.page_count,
     language: row.language,
@@ -133,6 +136,7 @@ function insertParams(item: Item, rawJson: string | null, fetchedAt: string | nu
     item.publisher,
     JSON.stringify(item.platforms),
     item.platform,
+    JSON.stringify(item.physical),
     item.releaseYear,
     item.pageCount,
     item.language,
@@ -187,7 +191,7 @@ async function insertRow(
 async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
   await db.runAsync(
     `UPDATE items SET type = ?, barcode = ?, title = ?, subtitle = ?, creators = ?, publisher = ?, platforms = ?,
-       platform = ?, release_year = ?, page_count = ?, language = ?, description = ?, cover_url = ?, source = ?, source_id = ?,
+       platform = ?, physical = ?, release_year = ?, page_count = ?, language = ?, description = ?, cover_url = ?, source = ?, source_id = ?,
        condition = ?, notes = ?, status = ?, format = ?, progress = ?, progress_total = ?, rating = ?,
        started_at = ?, finished_at = ?, owned = ?, group_id = ?, group_title = ?, group_order = ?,
        group_cover_url = ?, volume = ?, volumes_total = ?, steam_app_id = ?, achievements = ?, achievements_total = ?,
@@ -202,6 +206,7 @@ async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
       item.publisher,
       JSON.stringify(item.platforms),
       item.platform,
+      JSON.stringify(item.physical),
       item.releaseYear,
       item.pageCount,
       item.language,
@@ -415,6 +420,7 @@ export async function insertItem(db: SQLiteDatabase, input: NewItemInput): Promi
     publisher: input.publisher ?? null,
     platforms: input.platforms ?? [],
     platform: input.platform ?? null,
+    physical: input.physical ?? [],
     releaseYear: input.releaseYear ?? null,
     pageCount: input.pageCount ?? null,
     language: input.language ?? null,

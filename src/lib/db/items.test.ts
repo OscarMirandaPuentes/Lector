@@ -2,6 +2,7 @@
 
 import { openMigrated } from '@/lib/__fixtures__/database';
 import { makeItem } from '@/lib/__fixtures__/item';
+import { convertOldPhysical } from '@/lib/physical';
 import { convertOldPlatform, PLATFORM_NAMES } from '@/lib/platforms';
 
 import {
@@ -33,7 +34,7 @@ describe('migrations', () => {
     for (const column of [
       'status', 'format', 'progress', 'progress_total', 'rating', 'started_at', 'finished_at', 'owned', 'fetched_at',
       'group_id', 'group_title', 'steam_app_id', 'achievements', 'achievements_total', 'platforms',
-      'group_order', 'group_cover_url', 'volume', 'volumes_total', 'episodes',
+      'group_order', 'group_cover_url', 'volume', 'volumes_total', 'episodes', 'physical',
     ]) {
       await db.execAsync(`ALTER TABLE items DROP COLUMN ${column}`);
     }
@@ -42,7 +43,9 @@ describe('migrations', () => {
       VALUES ('old', 'book', '9780307474728', 'Dune', 'manual', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')`);
 
     await migrateDbIfNeeded(db);
-    expect(await getItemById(db, 'old')).toEqual(makeItem({ id: 'old', barcode: '9780307474728', title: 'Dune' }));
+    expect(await getItemById(db, 'old')).toEqual(
+      makeItem({ id: 'old', barcode: '9780307474728', title: 'Dune', physical: ['print'] }),
+    );
   });
 
   it('turns the platform text of a version 4 database into marks, like the import of an old file', async () => {
@@ -62,7 +65,8 @@ describe('migrations', () => {
     const db = await openMigrated();
     await db.execAsync(`ALTER TABLE items DROP COLUMN platforms; ALTER TABLE items DROP COLUMN group_order;
       ALTER TABLE items DROP COLUMN group_cover_url; DROP INDEX ix_items_group; ALTER TABLE items DROP COLUMN volume;
-      ALTER TABLE items DROP COLUMN volumes_total; ALTER TABLE items DROP COLUMN episodes; PRAGMA user_version = 4;`);
+      ALTER TABLE items DROP COLUMN volumes_total; ALTER TABLE items DROP COLUMN episodes; ALTER TABLE items DROP COLUMN physical;
+      PRAGMA user_version = 4;`);
     for (const item of old) {
       await db.runAsync(
         `INSERT INTO items (id, type, title, source, platform, steam_app_id, owned, created_at, updated_at)
@@ -73,6 +77,22 @@ describe('migrations', () => {
 
     await migrateDbIfNeeded(db);
     for (const item of old) expect(await getItemById(db, item.id)).toEqual({ ...item, ...convertOldPlatform(item) });
+  });
+
+  it('marks the books with an ISBN of a version 8 database as printed, like the import of an old file', async () => {
+    const db = await openMigrated();
+    const old = [
+      makeItem({ id: 'scanned', barcode: '9780307474728' }),
+      makeItem({ id: 'by hand' }),
+      makeItem({ id: 'borrowed', barcode: '9780441013593', owned: false }),
+      makeItem({ id: 'game', type: 'game' }),
+    ];
+    await importItems(db, old);
+    await db.execAsync('ALTER TABLE items DROP COLUMN physical; PRAGMA user_version = 8;');
+
+    await migrateDbIfNeeded(db);
+    for (const item of old) expect(await getItemById(db, item.id)).toEqual({ ...item, physical: convertOldPhysical(item) });
+    expect(convertOldPhysical(old[0])).toEqual(['print']);
   });
 });
 

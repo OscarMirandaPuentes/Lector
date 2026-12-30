@@ -17,6 +17,8 @@ export type ItemStatus = 'planned' | 'in_progress' | 'completed' | 'paused' | 'd
 export type ItemFormat = 'tv' | 'movie' | 'ova' | 'ona' | 'special';
 // Only used by games (see lib/platforms.ts).
 export type GamePlatform = 'steam' | 'playstation' | 'nintendo';
+// Each type has its own ones (see lib/physical.ts).
+export type PhysicalFormat = 'print' | 'paperback' | 'hardcover' | 'disc' | 'cartridge' | 'dvd' | 'bluray' | '4k';
 
 // Item as it is stored, exported and synced.
 // Timestamps are ISO 8601 in UTC. A non-null deletedAt means the item is soft-deleted.
@@ -31,6 +33,8 @@ export type Item = {
   // Games only. Where the user bought it, and a text for the platforms that are not in the list.
   platforms: GamePlatform[];
   platform: string | null;
+  // Formats of the copies on the shelf. Empty: it is not physical.
+  physical: PhysicalFormat[];
   releaseYear: number | null;
   pageCount: number | null;
   language: string | null;
@@ -99,6 +103,7 @@ export type ItemPatch = Partial<
     | 'description'
     | 'platforms'
     | 'platform'
+    | 'physical'
     | 'condition'
     | 'notes'
     | 'status'

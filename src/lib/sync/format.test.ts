@@ -33,6 +33,7 @@ const item = makeItem({
   groupOrder: 2,
   groupCoverUrl: 'https://example.com/group.jpg',
   volume: 3,
+  physical: ['hardcover'],
   volumesTotal: 16,
   steamAppId: '620',
   achievements: 12,
@@ -43,7 +44,7 @@ const game = makeItem({ type: 'game', title: 'Monster Hunter: World', source: 'i
 describe('buildExport / parseExport', () => {
   it('round trip without data loss', () => {
     const file = buildExport([item], new Date('2026-12-09T16:00:00.000Z'));
-    expect(file).toMatchObject({ app: 'lector', schemaVersion: 7, exportedAt: '2026-12-09T16:00:00.000Z' });
+    expect(file).toMatchObject({ app: 'lector', schemaVersion: 8, exportedAt: '2026-12-09T16:00:00.000Z' });
     expect(parseExport(JSON.stringify(file))).toEqual([item]);
   });
 
@@ -75,10 +76,10 @@ describe('buildExport / parseExport', () => {
   });
 
   it('accepts version 1 files and fills in the new fields', () => {
-    const { status, format, progress, progressTotal, rating, startedAt, finishedAt, owned, groupId, groupTitle, groupOrder, groupCoverUrl, volume, volumesTotal, steamAppId, achievements, achievementsTotal, ...v1Item } = item;
+    const { status, format, progress, progressTotal, rating, startedAt, finishedAt, owned, groupId, groupTitle, groupOrder, groupCoverUrl, volume, volumesTotal, physical, steamAppId, achievements, achievementsTotal, ...v1Item } = item;
     const file = { ...buildExport([]), schemaVersion: 1, items: [v1Item] };
     expect(parseExport(JSON.stringify(file))).toEqual([
-      makeItem({ ...v1Item, status: null, progress: null, rating: null, startedAt: null, finishedAt: null, owned: true }),
+      makeItem({ ...v1Item, status: null, progress: null, rating: null, startedAt: null, finishedAt: null, owned: true, physical: ['print'] }),
     ]);
   });
 
@@ -94,6 +95,19 @@ describe('buildExport / parseExport', () => {
     const { volume, volumesTotal, ...v6Item } = item;
     const file = { ...buildExport([]), schemaVersion: 6, items: [v6Item] };
     expect(parseExport(JSON.stringify(file))).toEqual([{ ...item, volume: null, volumesTotal: null }]);
+  });
+
+  it('accepts version 7 files, where only the books with an ISBN become physical', () => {
+    const { physical, ...v7Item } = { ...item, owned: true };
+    const { physical: none, ...v7Game } = game;
+    const items = [v7Item, { ...v7Item, barcode: null }, { ...v7Item, owned: false }, v7Game];
+    const file = { ...buildExport([]), schemaVersion: 7, items };
+    expect(parseExport(JSON.stringify(file)).map((parsed) => parsed.physical)).toEqual([['print'], [], [], []]);
+  });
+
+  it('drops the formats that the type cannot have', () => {
+    const file = { ...buildExport([]), items: [{ ...game, physical: ['cartridge', 'dvd', 'other', 'disc'] }] };
+    expect(parseExport(JSON.stringify(file))).toMatchObject([{ physical: ['disc', 'cartridge'] }]);
   });
 
   it('keeps a finish date that is only a year, and nothing else can be one', () => {

@@ -1,6 +1,7 @@
 // Export file format. It is also the future sync format
 // for Google Drive: if it changes, raise EXPORT_SCHEMA_VERSION (CLAUDE.md).
 
+import { cleanPhysical, convertOldPhysical } from '@/lib/physical';
 import { cleanPlatforms, convertOldPlatform } from '@/lib/platforms';
 import { isCalendarDate, isFinishDate, ITEM_FORMATS, ITEM_STATUSES, ITEM_TYPES } from '@/lib/tracking';
 import type { Item, ItemCondition, ItemSource } from '@/lib/types';
@@ -8,9 +9,10 @@ import type { Item, ItemCondition, ItemSource } from '@/lib/types';
 // 1: books only. 2: adds status, format, progress, rating, dates and ownership for every type.
 // 3: adds groups. 4: adds Steam achievements. 5: adds the platforms of a game. 6: adds the order and cover of a group.
 // 7: adds the volumes of a manga, and the finish date can be only a year.
-export const EXPORT_SCHEMA_VERSION = 7;
+// 8: adds the formats of the physical copies.
+export const EXPORT_SCHEMA_VERSION = 8;
 // Older files are still accepted: the fields they lack get their default value.
-const SUPPORTED_VERSIONS: unknown[] = [1, 2, 3, 4, 5, 6, EXPORT_SCHEMA_VERSION];
+const SUPPORTED_VERSIONS: unknown[] = [1, 2, 3, 4, 5, 6, 7, EXPORT_SCHEMA_VERSION];
 
 export type ExportFile = {
   app: 'lector';
@@ -72,11 +74,12 @@ function parseItem(value: unknown): Item | null {
   const platform = str(v.platform);
   const owned = typeof v.owned === 'boolean' ? v.owned : true;
   const steamAppId = str(v.steamAppId);
+  const barcode = str(v.barcode);
 
   return {
     id,
     type,
-    barcode: str(v.barcode),
+    barcode,
     title,
     subtitle: str(v.subtitle),
     creators: Array.isArray(v.creators) ? v.creators.filter((c): c is string => typeof c === 'string') : [],
@@ -84,6 +87,7 @@ function parseItem(value: unknown): Item | null {
     ...(Array.isArray(v.platforms)
       ? { platforms: cleanPlatforms(v.platforms), platform }
       : convertOldPlatform({ type, owned, source, steamAppId, platform })),
+    physical: Array.isArray(v.physical) ? cleanPhysical(type, v.physical) : convertOldPhysical({ type, owned, barcode }),
     releaseYear: num(v.releaseYear),
     pageCount: num(v.pageCount),
     language: str(v.language),

@@ -103,6 +103,12 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE items ADD COLUMN episodes TEXT;
   `,
+  // 9: formats of the physical copies, as a JSON list. A book with an ISBN was most likely scanned, like
+  // convertOldPhysical in lib/physical.ts. updated_at stays: the user changed nothing.
+  `
+  ALTER TABLE items ADD COLUMN physical TEXT NOT NULL DEFAULT '[]';
+  UPDATE items SET physical = '["print"]' WHERE type = 'book' AND owned = 1 AND barcode IS NOT NULL;
+  `,
 ];
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
