@@ -102,3 +102,25 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 **Pending**
 - [ ] Test on the phone (items 1, 4, 8, 10, 30, 31 and 33 of the README checklist).
 - [ ] Open Library answers with works, not editions: a book added from there by title has no ISBN, and scanning it later adds it again.
+
+## 6. Order and cover of a group
+
+**Goal.** See a saga or a collection in the right order, with the cover that represents it.
+
+**Status.** Implemented (iteration 2T), not yet tested on the phone.
+
+**Rules**
+- Items with a number in the title go in ascending order: "Vol. 2" before "Vol. 10", and "Rocky II" before "Rocky III". One title without a number counts as the first one.
+- If two items have the same number, or more than one has none, the order is by release year and then by title, as before.
+- A film saga also follows its numbers: Star Wars Episode IV goes after Episode III.
+- Change order shows the place of each item, and tapping it opens the list of places. The change is saved at once.
+- After the user changes the order, an item that joins the group goes last. Sort automatically goes back to the automatic order.
+- Change cover offers the camera, the gallery or the cover of an item of the group. Without a choice, the cover is the one of the first item that has one.
+- An item that leaves the group forgets its place and the cover of the group.
+
+**Data**
+- `groupOrder` and `groupCoverUrl`, stored in every item of the group (migration 6, export version 6). The rules are in `src/lib/groups.ts`, and the numbers of the titles in `src/lib/text.ts`.
+- Cover photos do not travel inside the export, like the ones of the items.
+
+**Pending**
+- [ ] Test on the phone (items 34 and 35 of the README checklist).

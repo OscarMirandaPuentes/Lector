@@ -42,8 +42,11 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [x] 2M Games shared by the Steam family: the Steam import and the update of Home include the games played without buying them, with hours and achievements. Version 1.1.0.
 - [x] 2N Detail header: the cover is the faded background, with the status as a round button and the score beside it.
 - [x] 2O Home with a large card and rows, a floating button for Steam, and a Stats screen, which replaces the totals of Settings. Backlog replaces "No status". The detail screen no longer shows the condition, the other platform or the source, and Achievements is a simple button.
-- [x] 2P One search for every category, with a preview before adding. The camera opens from a button of the search, books can also be searched by title, and starting something from the Backlog fills in its start date.
-- [ ] 2Q Year recap.
+- [x] 2P One search for every category, with a preview before adding. The camera opens from a button of the search, books can also be searched by title, and starting something from the Backlog fills in its start date. Version 1.2.0.
+- [x] 2T Order and cover of a group: items with a number in the title go in ascending order, the user can change the place of each one, and the group has its own cover, from an item, the camera or the gallery. Export version 6.
+- [ ] 2U Volumes of a manga: each volume is an item that joins its manga by itself, and volumes can be added by range.
+- [ ] 2V Years: choose a year and tap what was completed in it. A finish date can be only a year.
+- [ ] 2Q Year recap (after 2V, which gives it its data).
 - [ ] 2R Activity history.
 - [ ] 2S Repeats: each time something is replayed, reread or rewatched.
 
@@ -109,6 +112,18 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 
 ### Pending from 2P
 - [ ] Test on the phone (items 1, 4, 8, 10 and 30 to 33 of the README checklist).
+
+### Pending from 2T
+- [ ] Test on the phone (items 34 and 35 of the README checklist).
+
+### Episodes and volumes in the catalogs (checked on 2026-12-30)
+Only a study, to decide later how to control exactly which volumes the user has and which episode was the last one.
+- Series: TMDB has everything. The details give the seasons with their number of episodes and the last and next episode; each season gives its episodes with number, title, date, duration and image. It is one request per season.
+- Anime: AniList gives the total of episodes, and for something on air, the number and date of the next one. The titles come from streaming sites and are not complete: of the 50 most popular TV anime, 33 have all of them, 11 some and 6 none.
+- Manga: AniList gives the total of volumes and chapters, but only when the manga has ended: 49 of the 50 most popular ended ones have volumes, and none of the 50 most popular ongoing ones. Dimension W has 16 volumes and 116 chapters. There is no list of volumes.
+- Books: Google Books and Open Library answer for one volume, with its number in the title ("Dimension W, Vol. 2", "DIMENSION W 10"). They do not say how many there are.
+- Others: Kitsu gives the same totals as AniList for Dimension W. MangaDex gives the last volume (29 for Vinland Saga) and the AniList id, but it did not find Dimension W and does not allow using its images directly. Jikan (MyAnimeList) did not answer in two attempts.
+- What is possible: "12 of 16 volumes, missing 4 and 7" with the numbers of 2U and the total of AniList, which the user can correct because an edition may have another total. A list of episodes for series, by season, and for anime, with numbers and with titles when there are any; tapping one sets the progress.
 
 ### Next
 - [ ] Document the new features of the other categories, one file per category in docs/features/ (to be defined with the user).

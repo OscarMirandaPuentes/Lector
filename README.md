@@ -78,6 +78,8 @@ To move the collection from Expo Go, use Settings > Export collection there and 
 31. Tap a result: the preview shows its cover, year, creators and description, and nothing is saved yet. Open the Status list inside the panel: the menu opens next to its field. Close the panel and check that the item is not in Collection. Open it again, choose a status (and the platforms of a game), tap Add and try Undo.
 32. Move something from the Backlog to In progress: its Started date is today. Add something new as In progress: the same happens.
 33. With airplane mode on, search a title: what is in the collection still appears, and each catalog says that there is no connection.
+34. In Collection, group a saga with numbers, such as Dark Souls: its items are in ascending order, and the groups you already had are too. Open the group, tap Change order, tap the number of an item and choose another place: it moves at once. Go back and open the group again: the order was saved. Then use Change order > Sort automatically.
+35. In a group, tap Change cover and try the three options. From an item shows the covers of the group. The Collection shows the new cover in the List and Covers views. With a cover chosen, "Use the automatic cover" goes back to the first one. If you use the photo of an item and then change the cover of that item, the group keeps its own.
 
 ## Commands
 

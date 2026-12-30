@@ -104,3 +104,25 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 **Pendiente**
 - [ ] Probar en el teléfono (puntos 1, 4, 8, 10, 30, 31 y 33 de la lista del README).
 - [ ] Open Library responde con obras, no con ediciones: un libro agregado desde ahí por título no tiene ISBN, y al escanearlo después se agrega otra vez.
+
+## 6. Orden y portada de un grupo
+
+**Objetivo.** Ver una saga o una colección en el orden correcto, con la portada que la representa.
+
+**Estado.** Implementada (iteración 2T), aún sin probar en el teléfono.
+
+**Reglas**
+- Los registros con un número en el título van en orden ascendente: "Vol. 2" antes que "Vol. 10", y "Rocky II" antes que "Rocky III". Un solo título sin número cuenta como el primero.
+- Si dos registros tienen el mismo número, o más de uno no tiene, el orden es por año de estreno y después por título, como antes.
+- Una saga de películas también sigue sus números: Star Wars Episode IV va después de Episode III.
+- Change order muestra el lugar de cada registro, y al tocarlo se abre la lista de lugares. El cambio se guarda enseguida.
+- Después de que el usuario cambia el orden, lo que entra en el grupo va al final. Sort automatically vuelve al orden automático.
+- Change cover ofrece la cámara, la galería o la portada de un registro del grupo. Si no se elige ninguna, la portada es la del primer registro que tenga una.
+- Un registro que sale del grupo olvida su lugar y la portada del grupo.
+
+**Datos**
+- `groupOrder` y `groupCoverUrl`, guardados en todos los registros del grupo (migración 6, versión 6 de la exportación). Las reglas están en `src/lib/groups.ts`, y los números de los títulos en `src/lib/text.ts`.
+- Las fotos de portada no viajan dentro de la exportación, igual que las de los registros.
+
+**Pendiente**
+- [ ] Probar en el teléfono (puntos 34 y 35 de la lista del README).

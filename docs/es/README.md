@@ -80,6 +80,8 @@ Para pasar la colección desde Expo Go, usar allí Settings > Export collection 
 31. Tocar un resultado: la vista previa muestra su portada, año, creadores y descripción, y todavía no se guarda nada. Abrir la lista Status dentro del panel: el menú se abre junto a su campo. Cerrar el panel y comprobar que no está en Collection. Abrirlo de nuevo, elegir un estado (y las plataformas de un juego), tocar Add y probar Undo.
 32. Pasar algo del Backlog a In progress: su fecha Started es la de hoy. Agregar algo nuevo como In progress: pasa lo mismo.
 33. Con el modo avión activado, buscar un título: lo que está en la colección sigue apareciendo, y cada catálogo dice que no hay conexión.
+34. En Collection, agrupar una saga con números, como Dark Souls: sus registros están en orden ascendente, y los grupos que ya existían también. Abrir el grupo, tocar Change order, tocar el número de un registro y elegir otro lugar: se mueve enseguida. Volver y abrir el grupo de nuevo: el orden quedó guardado. Después usar Change order > Sort automatically.
+35. En un grupo, tocar Change cover y probar las tres opciones. From an item muestra las portadas del grupo. Collection muestra la portada nueva en las vistas List y Covers. Con una portada elegida, "Use the automatic cover" vuelve a la primera. Si se usa la foto de un registro y después se cambia la portada de ese registro, el grupo conserva la suya.
 
 ## Comandos
 
