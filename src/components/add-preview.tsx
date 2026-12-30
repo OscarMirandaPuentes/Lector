@@ -5,8 +5,9 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Spacing } from '@/constants/theme';
 import { completeEntry, findKnown, type AddChoices, type KnownItem } from '@/lib/catalog';
 import { toggled } from '@/lib/platforms';
-import { FORMAT_LABEL, formatTotal, STATUS_CHOICES, TYPE_LABEL } from '@/lib/tracking';
+import { FORMAT_LABEL, formatTotal, STATUS_CHOICES, todayDate, TYPE_LABEL } from '@/lib/tracking';
 import type { ItemStatus, NewItemInput } from '@/lib/types';
+import { yearChoices } from '@/lib/years';
 
 import { ItemCover } from './item-cover';
 import { PlatformPicker } from './platform-picker';
@@ -37,6 +38,8 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
   // Undefined until the collection has been checked.
   const [known, setKnown] = useState<KnownItem | null | undefined>(undefined);
   const [status, setStatus] = useState<ItemStatus | null>(null);
+  // Only for something completed: the year it was finished.
+  const [finishedAt, setFinishedAt] = useState<string | null>(null);
   const [platforms, setPlatforms] = useState(entry.platforms ?? []);
   const [adding, setAdding] = useState(false);
   const isOpen = useRef(true);
@@ -60,13 +63,14 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
     setAdding(true);
     const complete = await request;
     // Closing the panel while it waits cancels it.
-    if (isOpen.current) await onAdd(complete, { status, platforms });
+    if (isOpen.current) await onAdd(complete, { status, platforms, finishedAt });
   };
 
   const facts = [TYPE_LABEL[details.type], details.format && FORMAT_LABEL[details.format], details.releaseYear]
     .filter(Boolean)
     .join(' · ');
-  const total = formatTotal(details);
+  const volumes = details.volumesTotal ? `${details.volumesTotal} ${details.volumesTotal === 1 ? 'volume' : 'volumes'}` : null;
+  const total = [formatTotal(details), volumes].filter(Boolean).join(' · ');
 
   return (
     <Dialog title={details.title} onClose={onClose}>
@@ -83,11 +87,11 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
                 {details.creators.join(', ')}
               </AppText>
             )}
-            {total && (
+            {total ? (
               <AppText variant="small" tone="muted">
                 {total}
               </AppText>
-            )}
+            ) : null}
           </View>
         </View>
         {known && (
@@ -108,6 +112,17 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
       {known?.kind !== 'same' && (
         <View style={styles.choices}>
           <Select label="Status" options={STATUS_CHOICES} value={status} onChange={setStatus} />
+          {status === 'completed' && (
+            <Select
+              label="Finished"
+              options={[
+                { value: null, label: 'Not set' },
+                ...yearChoices(todayDate(), details.releaseYear).map((year) => ({ value: year, label: year })),
+              ]}
+              value={finishedAt}
+              onChange={setFinishedAt}
+            />
+          )}
           {entry.type === 'game' && (
             <PlatformPicker
               value={platforms}

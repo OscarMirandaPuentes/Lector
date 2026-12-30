@@ -3,14 +3,13 @@ import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 
 import { Radius, Spacing, TouchSize } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { dateFromText, dateToText, formatDate, todayDate } from '@/lib/tracking';
+import { dateFromText, dateToText, formatDate, lastDayOf, todayDate } from '@/lib/tracking';
 
 import { AppText } from './app-text';
 import { Icon } from './icon';
 
-type DateFieldProps = {
-  label: string;
-  // Calendar dates (YYYY-MM-DD). Null: not set.
+type CalendarOptions = {
+  // Calendar dates (YYYY-MM-DD), or only the year (YYYY). Null: not set.
   value: string | null;
   onChange: (value: string | null) => void;
   // Limits, besides the future, which is never allowed.
@@ -18,28 +17,33 @@ type DateFieldProps = {
   maximum?: string | null;
 };
 
-// Field that opens the calendar of the phone. Its Clear button empties a date that is already set.
-export function DateField({ label, value, onChange, minimum = null, maximum = null }: DateFieldProps) {
+// Opens the calendar of the phone. Its Clear button empties a date that is already set.
+export function openCalendar({ value, onChange, minimum = null, maximum = null }: CalendarOptions) {
+  Keyboard.dismiss();
+  const today = todayDate();
+  const earliest = (date: string) => (date < today ? date : today);
+  const latest = maximum ? earliest(lastDayOf(maximum)) : today;
+  DateTimePickerAndroid.open({
+    mode: 'date',
+    display: 'calendar',
+    value: dateFromText(value ? earliest(lastDayOf(value)) : latest),
+    // An older item may have its dates in the wrong order: the calendar rejects a minimum after the maximum.
+    minimumDate: minimum && minimum <= latest ? dateFromText(minimum) : undefined,
+    maximumDate: dateFromText(latest),
+    neutralButton: value ? { label: 'Clear' } : undefined,
+    onValueChange: (_, date) => onChange(dateToText(date)),
+    onNeutralButtonPress: () => onChange(null),
+  });
+}
+
+export function DateField({ label, ...calendar }: CalendarOptions & { label: string }) {
+  return <DateBox label={label} value={calendar.value} onPress={() => openCalendar(calendar)} />;
+}
+
+// Only the field: what it opens depends on the date.
+export function DateBox({ label, value, onPress }: { label: string; value: string | null; onPress: () => void }) {
   const { colors } = useTheme();
   const text = value ? formatDate(value) : 'Not set';
-
-  const open = () => {
-    Keyboard.dismiss();
-    const today = todayDate();
-    const latest = maximum && maximum < today ? maximum : today;
-    DateTimePickerAndroid.open({
-      mode: 'date',
-      display: 'calendar',
-      value: dateFromText(value ?? latest),
-      // An older item may have its dates in the wrong order: the calendar rejects a minimum after the maximum.
-      minimumDate: minimum && minimum <= latest ? dateFromText(minimum) : undefined,
-      maximumDate: dateFromText(latest),
-      neutralButton: value ? { label: 'Clear' } : undefined,
-      onValueChange: (_, date) => onChange(dateToText(date)),
-      onNeutralButtonPress: () => onChange(null),
-    });
-  };
-
   return (
     <View style={styles.wrapper}>
       <AppText variant="small" tone="muted">
@@ -48,7 +52,7 @@ export function DateField({ label, value, onChange, minimum = null, maximum = nu
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${text}`}
-        onPress={open}
+        onPress={onPress}
         style={({ pressed }) => [
           styles.field,
           { backgroundColor: colors.surface, borderColor: colors.border },

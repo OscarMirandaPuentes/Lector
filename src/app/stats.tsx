@@ -77,6 +77,9 @@ export default function StatsScreen() {
             {leftOut.join(', ')}.
           </AppText>
         )}
+        {stats.completed > 0 && (
+          <TextButton icon="calendar-outline" label="Assign years" onPress={() => router.push('/years')} />
+        )}
       </View>
 
       <View style={styles.section}>
