@@ -9,6 +9,7 @@ import { CoverButton } from '@/components/cover-button';
 import type { CoverOrigin } from '@/components/cover-dialog';
 import { pickCoverPhoto, takeCoverPhoto } from '@/components/cover-photo';
 import { DetailBar, useDetailBarHeight, type DetailBarLook } from '@/components/detail-bar';
+import { FinishField } from '@/components/finish-field';
 import { PlatformPicker } from '@/components/platform-picker';
 import { ScoreButton } from '@/components/score-button';
 import { StatusPill } from '@/components/status-pill';
@@ -24,7 +25,8 @@ import { useTheme } from '@/hooks/use-theme';
 import { deleteLocalCover, storeCoverPhoto } from '@/lib/covers';
 import { getItemById, listGroup, softDeleteItem, updateItem } from '@/lib/db/items';
 import { pendingSaves } from '@/lib/db/save-queue';
-import { isSeparated, leavePatch } from '@/lib/groups';
+import { hasEpisodes } from '@/lib/episodes';
+import { countVolumes, isSeparated, leavePatch, splitVolumes, volumesLabel } from '@/lib/groups';
 import { groupAnime } from '@/lib/import/anime-groups';
 import { togglePlatform } from '@/lib/platforms';
 import {
@@ -44,6 +46,7 @@ import {
   type FieldResult,
 } from '@/lib/tracking';
 import type { Item, ItemPatch } from '@/lib/types';
+import { groupVolumes, MAX_VOLUMES } from '@/lib/volumes';
 
 // Height of the cover behind the header: relative to the width of the screen, with a limit for wide screens.
 const BACKDROP_RATIO = 1.1;
@@ -59,7 +62,8 @@ export default function ItemScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [item, setItem] = useState<Item | null | undefined>(undefined);
   // Items of its group, including this one.
-  const [groupSize, setGroupSize] = useState(0);
+  const [group, setGroup] = useState<Item[]>([]);
+  const groupSize = group.length;
   // The title went under the bar, so the bar shows it.
   const [isScrolled, setIsScrolled] = useState(false);
   const saveItem = useItemSaver();
@@ -67,12 +71,15 @@ export default function ItemScreen() {
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      void getItemById(db, id).then(async (found) => {
-        const size = found?.groupId ? (await listGroup(db, found.groupId)).length : 0;
-        if (!active) return;
-        setItem(found && !found.deletedAt ? found : null);
-        setGroupSize(size);
-      });
+      // Another screen may have just changed it, such as the one of its episodes.
+      void pendingSaves()
+        .then(() => getItemById(db, id))
+        .then(async (found) => {
+          const members = found?.groupId ? await listGroup(db, found.groupId) : [];
+          if (!active) return;
+          setItem(found && !found.deletedAt ? found : null);
+          setGroup(members);
+        });
       return () => {
         active = false;
       };
@@ -126,27 +133,31 @@ export default function ItemScreen() {
     }
   };
 
+  const isAnime = item.type === 'anime';
   const separate = () => {
     save(leavePatch(item));
-    setGroupSize(0);
+    setGroup([]);
   };
 
-  // Undoes "Separate from group": looks for its seasons again.
+  // Undoes "Separate from group": looks for its seasons or its volumes again.
   const joinGroup = async () => {
     const previous: ItemPatch = { groupId: item.groupId, groupTitle: item.groupTitle };
     try {
       await pendingSaves();
       const free = await updateItem(db, item.id, { groupId: null, groupTitle: null });
       if (!free) return;
-      const title = await groupAnime(db, free);
+      const title = isAnime ? await groupAnime(db, free) : (await groupVolumes(db, free)).group;
       const updated = await getItemById(db, item.id);
       if (!updated) return;
       setItem(updated);
-      setGroupSize(updated.groupId ? (await listGroup(db, updated.groupId)).length : 0);
-      if (!title) Alert.alert('No other seasons', 'A new season will join this one when you add it.');
+      setGroup(updated.groupId ? await listGroup(db, updated.groupId) : []);
+      if (!title) {
+        const [some, one] = isAnime ? ['seasons', 'season'] : ['volumes', 'volume'];
+        Alert.alert(`No other ${some}`, `A new ${one} will join this one when you add it.`);
+      }
     } catch {
       await updateItem(db, item.id, previous);
-      Alert.alert('Not grouped', 'AniList did not respond. Try again later.');
+      Alert.alert('Not grouped', isAnime ? 'AniList did not respond. Try again later.' : 'Try again.');
     }
   };
 
@@ -174,6 +185,12 @@ export default function ItemScreen() {
   ].filter(Boolean);
   const unit = PROGRESS_UNIT[item.type];
   const total = progressTotalOf(item);
+  const volumes = item.type === 'manga' ? countVolumes(splitVolumes(group).volumes) : 0;
+  const saveVolume = (text: string): string | null => {
+    const result = parseTotal(text);
+    if (result.ok && (result.value ?? 0) > MAX_VOLUMES) return `Up to ${MAX_VOLUMES}.`;
+    return saveParsed(result, (volume) => ({ volume }));
+  };
   const hasCover = item.coverUrl !== null;
   const backdropHeight = Math.round(
     Math.min(window.width * (hasCover ? BACKDROP_RATIO : EMPTY_BACKDROP_RATIO), window.height * BACKDROP_MAX_PART),
@@ -259,6 +276,34 @@ export default function ItemScreen() {
           </View>
         )}
 
+        {item.type === 'book' && groupSize > 1 && (
+          <SavedField
+            key={`volume-${item.volume}`}
+            label="Volume"
+            initialValue={item.volume === null ? '' : String(item.volume)}
+            placeholder="Number in its series"
+            keyboardType="number-pad"
+            maxLength={3}
+            onSave={saveVolume}
+          />
+        )}
+
+        {item.type === 'manga' && (
+          <TextButton
+            icon="library-outline"
+            label={volumes > 0 || item.volumesTotal ? `I have ${volumesLabel(volumes, item.volumesTotal)}` : 'Volumes I have'}
+            onPress={() => router.push({ pathname: '/volumes/[id]', params: { id: item.id } })}
+          />
+        )}
+
+        {hasEpisodes(item) && (
+          <TextButton
+            icon="list-outline"
+            label="Episodes"
+            onPress={() => router.push({ pathname: '/episodes/[id]', params: { id: item.id } })}
+          />
+        )}
+
         {steamAppIdOf(item) !== null && (
           <TextButton
             icon="trophy-outline"
@@ -281,12 +326,7 @@ export default function ItemScreen() {
             />
           </View>
           <View style={styles.flex}>
-            <DateField
-              label="Finished"
-              value={item.finishedAt}
-              minimum={item.startedAt}
-              onChange={(finishedAt) => save({ finishedAt })}
-            />
+            <FinishField item={item} onChange={(finishedAt) => save({ finishedAt })} />
           </View>
         </View>
 
@@ -339,7 +379,7 @@ export default function ItemScreen() {
           {isSeparated(item) && (
             <ListRow
               icon="layers-outline"
-              label="Group with its seasons"
+              label={isAnime ? 'Group with its seasons' : 'Group with its volumes'}
               onPress={() => void joinGroup()}
               showChevron={false}
             />

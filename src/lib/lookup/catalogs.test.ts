@@ -2,8 +2,9 @@ import type { HttpOptions } from '@/lib/http';
 
 import anime from './__fixtures__/anilist-anime.json';
 import manga from './__fixtures__/anilist-manga.json';
-import { fetchAnimeLinks, searchAniList, searchAniListAll } from './anilist';
+import { fetchAniListCounts, fetchAnimeLinks, searchAniList, searchAniListAll } from './anilist';
 import { htmlToText } from './common';
+import { fetchEpisodeTitles } from './kitsu';
 import { igdbQuery, isTokenFresh, parseIgdbGame, requestIgdbToken } from './igdb';
 import { fetchTmdbDetails, searchTmdb, searchTmdbAll } from './tmdb';
 
@@ -69,6 +70,7 @@ describe('AniList', () => {
       subtitle: null,
       creators: ['Tatsuki Fujimoto'],
       progressTotal: 232,
+      volumesTotal: null,
       format: null,
     });
   });
@@ -80,9 +82,55 @@ describe('AniList', () => {
     expect(entries.map((entry) => entry.type)).toEqual([...Array(3).fill('anime'), ...Array(3).fill('manga')]);
   });
 
+  it('knows how many episodes were shown, and the volumes of a finished manga', async () => {
+    const counts = (Media: unknown) => fetchAniListCounts('1', fakeFetcher({ data: { Media } }).fetcher);
+    expect(await counts({ episodes: null, volumes: null, nextAiringEpisode: { episode: 1151 } })).toEqual({ episodes: 1150, volumes: null });
+    expect(await counts({ episodes: 12, volumes: null, nextAiringEpisode: { episode: 5 } })).toEqual({ episodes: 12, volumes: null });
+    expect(await counts({ episodes: null, volumes: 16 })).toEqual({ episodes: null, volumes: 16 });
+    expect(await counts({ nextAiringEpisode: { episode: 1 } })).toEqual({ episodes: null, volumes: null });
+    expect(await counts(null)).toEqual({ episodes: null, volumes: null });
+  });
+
   it('returns an empty list if there is no data', async () => {
     expect(await searchAniListAll('x', fakeFetcher({ data: null }).fetcher)).toEqual([]);
     expect(await searchAniList('anime', 'x', fakeFetcher({ data: null }).fetcher)).toEqual([]);
+  });
+});
+
+describe('Kitsu', () => {
+  const kitsu = (count: number) => {
+    const urls: string[] = [];
+    const fetcher = async <T,>(url: string): Promise<T> => {
+      urls.push(url);
+      if (url.includes('/mappings')) return { included: count ? [{ id: '7', type: 'anime' }] : undefined } as T;
+      const offset = Number(url.match(/offset\]=(\d+)/)?.[1]);
+      const numbers = Array.from({ length: Math.min(20, count - offset) }, (_, index) => offset + index + 1);
+      const data = numbers.map((number) => ({ attributes: { number, canonicalTitle: number % 10 === 0 ? `Episode ${number}` : `Title ${number}` } }));
+      return { data, meta: { count } } as T;
+    };
+    return { fetcher, urls };
+  };
+
+  it('reads every page, and leaves out the titles that only repeat the number', async () => {
+    const { fetcher, urls } = kitsu(45);
+    const titles = await fetchEpisodeTitles('21', undefined, fetcher);
+    expect(urls).toHaveLength(4);
+    expect(titles.size).toBe(41);
+    expect([titles.get(1), titles.get(10), titles.get(45)]).toEqual(['Title 1', undefined, 'Title 45']);
+  });
+
+  it('does not ask again for the pages whose titles are known', async () => {
+    const { fetcher, urls } = kitsu(45);
+    const known = new Map(Array.from({ length: 41 }, (_, index) => [index + 1, 'Known'] as const));
+    const titles = await fetchEpisodeTitles('21', known, fetcher);
+    expect(urls).toHaveLength(2);
+    expect([titles.get(1), titles.get(45)]).toEqual(['Known', 'Title 45']);
+  });
+
+  it('has nothing for an anime that it does not know', async () => {
+    const { fetcher, urls } = kitsu(0);
+    expect((await fetchEpisodeTitles('0', undefined, fetcher)).size).toBe(0);
+    expect(urls).toHaveLength(1);
   });
 });
 

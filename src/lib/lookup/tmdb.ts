@@ -107,3 +107,33 @@ export async function fetchTmdbDetails(
     await fetcher<TmdbDetails>(...tmdbRequest(`${PATH[type]}/${encodeURIComponent(id)}`, params, key)),
   );
 }
+
+export type TmdbSeasonsResponse = { seasons?: { season_number?: number; episode_count?: number }[] };
+export type TmdbSeasonResponse = { episodes?: { episode_number?: number; name?: string }[] };
+export type SeasonEpisode = { season: number; number: number; title: string | null };
+
+const SEASONS_AT_ONCE = 5;
+
+// Every episode of a series, in order, with one request per season. The specials (season 0) are left out, like in
+// the number of episodes that TMDB gives.
+export async function fetchTmdbEpisodes(id: string, key: string, fetcher: Fetcher = fetchJson): Promise<SeasonEpisode[]> {
+  const path = `tv/${encodeURIComponent(id)}`;
+  const { seasons = [] } = await fetcher<TmdbSeasonsResponse>(...tmdbRequest(path, {}, key));
+  const numbers = seasons
+    .flatMap(({ season_number: season, episode_count: count }) => (season && count ? season : []))
+    .sort((a, b) => a - b);
+  const episodes: SeasonEpisode[] = [];
+  for (let start = 0; start < numbers.length; start += SEASONS_AT_ONCE) {
+    const batch = await Promise.all(
+      numbers.slice(start, start + SEASONS_AT_ONCE).map(async (season) => {
+        const response = await fetcher<TmdbSeasonResponse>(...tmdbRequest(`${path}/season/${season}`, {}, key));
+        return (response.episodes ?? []).map(({ episode_number: number, name }, index) => {
+          const title = clean(name);
+          return { season, number: number ?? index + 1, title: title && !/^Episode \d+$/i.test(title) ? title : null };
+        });
+      }),
+    );
+    episodes.push(...batch.flat());
+  }
+  return episodes;
+}
