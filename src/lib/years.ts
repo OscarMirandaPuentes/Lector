@@ -13,7 +13,7 @@ export function yearChoices(today: string, releaseYear?: number | null): string[
   return Array.from({ length: last - first + 1 }, (_, index) => String(last - index));
 }
 
-const yearOf = (date: string | null) => (date === null ? null : Number(date.slice(0, 4)));
+export const yearOf = (date: string | null) => (date === null ? null : Number(date.slice(0, 4)));
 
 export type YearItems = {
   // Completed in that year.

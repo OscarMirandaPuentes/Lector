@@ -57,6 +57,10 @@ export type CollectionEntry =
   | { kind: 'item'; key: string; item: Item }
   | { kind: 'group'; key: string; group: ItemGroup };
 
+export function membersOf(entry: CollectionEntry): Item[] {
+  return entry.kind === 'group' ? entry.group.items : [entry.item];
+}
+
 // By the number in the title if it orders all of them ("Rocky", "Rocky II"). Otherwise, oldest first, and the ones of
 // the same year by title. Infinity minus Infinity is not a number, so two items without a year go on to the title.
 function sortByTitle(items: Item[]): Item[] {

@@ -1,0 +1,194 @@
+// Filters and order of the Collection. Pure functions, tested in filters.test.ts.
+// Inside one kind of filter, any of the choices is enough; an item has to pass all the kinds. An empty one hides nothing.
+
+import { groupType, membersOf, splitVolumes, summarizeGroup, type CollectionEntry } from '@/lib/groups';
+import { GAME_PLATFORMS, PLATFORM_LABEL, STEAM_FAMILY } from '@/lib/platforms';
+import { canScore, scoreOfItem } from '@/lib/tracking';
+import type { GamePlatform, Item, ItemStatus, ItemType } from '@/lib/types';
+import { yearOf } from '@/lib/years';
+
+// 'none' is the Backlog.
+export type StatusChoice = ItemStatus | 'none';
+// 'none': it could have a score, and the user has not given it one.
+export type ScoreChoice = '9-10' | '7-8' | '4-6' | '1-3' | 'none';
+// 'other': only the text of "Other platform". 'none': the game says nothing about where it was bought.
+export type PlatformChoice = GamePlatform | 'family' | 'other' | 'none';
+export type MissingChoice = 'cover' | 'finish';
+
+export type CollectionFilters = {
+  types: ItemType[];
+  statuses: StatusChoice[];
+  scores: ScoreChoice[];
+  platforms: PlatformChoice[];
+  // First year of each one: 1990, 2000...
+  decades: number[];
+  // Year in which it was finished.
+  finished: number | null;
+  missing: MissingChoice[];
+};
+
+export const NO_FILTERS: CollectionFilters = {
+  types: [],
+  statuses: [],
+  scores: [],
+  platforms: [],
+  decades: [],
+  finished: null,
+  missing: [],
+};
+
+const SCORE_RANGES: Record<Exclude<ScoreChoice, 'none'>, [number, number]> = {
+  '9-10': [9, 10],
+  '7-8': [7, 8],
+  '4-6': [4, 6],
+  '1-3': [1, 3],
+};
+
+export const SCORE_CHOICES: { value: ScoreChoice; label: string }[] = [
+  { value: '9-10', label: '9 to 10' },
+  { value: '7-8', label: '7 to 8' },
+  { value: '4-6', label: '4 to 6' },
+  { value: '1-3', label: '1 to 3' },
+  { value: 'none', label: 'Not rated' },
+];
+
+export const PLATFORM_CHOICES: { value: PlatformChoice; label: string }[] = [
+  ...GAME_PLATFORMS.map((platform) => ({ value: platform, label: PLATFORM_LABEL[platform] })),
+  { value: 'family', label: STEAM_FAMILY },
+  { value: 'other', label: 'Other' },
+  { value: 'none', label: 'Not set' },
+];
+
+export const MISSING_CHOICES: { value: MissingChoice; label: string }[] = [
+  { value: 'cover', label: 'No cover' },
+  { value: 'finish', label: 'Completed without a date' },
+];
+
+export type SortOrder = 'added' | 'changed' | 'title' | 'released' | 'score';
+
+export const SORT_CHOICES: { value: SortOrder; label: string }[] = [
+  { value: 'added', label: 'Newest in the collection' },
+  { value: 'changed', label: 'Last changed' },
+  { value: 'title', label: 'Title, A to Z' },
+  { value: 'released', label: 'Newest release' },
+  { value: 'score', label: 'Best score' },
+];
+
+// Adds the choice, or takes it out if it was there.
+export function toggleChoice<T>(choices: readonly T[], choice: T): T[] {
+  return choices.includes(choice) ? choices.filter((current) => current !== choice) : [...choices, choice];
+}
+
+// Only games have platforms.
+export function canFilterPlatforms(types: ItemType[]): boolean {
+  return types.length === 0 || types.includes('game');
+}
+
+// Another choice of categories. What no longer applies to them is dropped, so no hidden filter leaves the list empty.
+export function withTypes(filters: CollectionFilters, types: ItemType[]): CollectionFilters {
+  return { ...filters, types, platforms: canFilterPlatforms(types) ? filters.platforms : [] };
+}
+
+// How many kinds of filters are in use.
+export function countActive(filters: CollectionFilters): number {
+  return Object.values(filters).filter((value) => (Array.isArray(value) ? value.length > 0 : value !== null)).length;
+}
+
+// Filters and order travel between the Collection and their page as the text of a route.
+export function parseFilters(text: string | undefined): CollectionFilters {
+  try {
+    return { ...NO_FILTERS, ...(JSON.parse(text ?? '{}') as Partial<CollectionFilters>) };
+  } catch {
+    return NO_FILTERS;
+  }
+}
+
+export function parseSort(text: string | null | undefined): SortOrder {
+  return SORT_CHOICES.find(({ value }) => value === text)?.value ?? 'added';
+}
+
+const decadeOf = (year: number) => Math.floor(year / 10) * 10;
+
+// Years to offer: only the ones that would find something, latest first.
+function descending(years: (number | null)[]): number[] {
+  return [...new Set(years.filter((year) => year !== null))].sort((a, b) => b - a);
+}
+
+export function listDecades(items: Item[]): number[] {
+  return descending(items.map((item) => item.releaseYear && decadeOf(item.releaseYear)));
+}
+
+export function listFinishYears(items: Item[]): number[] {
+  return descending(items.map((item) => yearOf(item.finishedAt)));
+}
+
+function platformsOf(item: Item): PlatformChoice[] {
+  if (item.type !== 'game') return [];
+  const text = item.platform === STEAM_FAMILY ? 'family' : item.platform ? 'other' : null;
+  const known: PlatformChoice[] = text ? [...item.platforms, text] : item.platforms;
+  return known.length > 0 ? known : ['none'];
+}
+
+function hasScore(item: Item, choice: ScoreChoice): boolean {
+  const score = scoreOfItem(item);
+  if (choice === 'none') return canScore(item.status) && score === null;
+  const [lowest, highest] = SCORE_RANGES[choice];
+  return score !== null && score >= lowest && score <= highest;
+}
+
+function lacks(item: Item, choice: MissingChoice): boolean {
+  return choice === 'cover' ? !item.coverUrl : item.status === 'completed' && item.finishedAt === null;
+}
+
+function passes(item: Item, filters: CollectionFilters): boolean {
+  const { types, statuses, scores, platforms, decades, finished, missing } = filters;
+  const any = <T>(choices: T[], matches: (choice: T) => boolean) => choices.length === 0 || choices.some(matches);
+  return (
+    any(types, (type) => item.type === type) &&
+    any(statuses, (status) => (item.status ?? 'none') === status) &&
+    any(scores, (choice) => hasScore(item, choice)) &&
+    any(platforms, (choice) => platformsOf(item).includes(choice)) &&
+    any(decades, (decade) => item.releaseYear !== null && decadeOf(item.releaseYear) === decade) &&
+    (finished === null || yearOf(item.finishedAt) === finished) &&
+    any(missing, (choice) => lacks(item, choice))
+  );
+}
+
+// "matches" are the ones that the search found and "all" every active item: a volume appears when its manga passes
+// the filters, even if the search only found the volume.
+export function filterItems(matches: Item[], all: Item[], filters: CollectionFilters): Item[] {
+  if (countActive(filters) === 0) return matches;
+  const volumes = new Set(splitVolumes(all).volumes.map((item) => item.id));
+  const series = new Set(
+    all.filter((item) => item.type === 'manga' && item.groupId && passes(item, filters)).map((item) => item.groupId),
+  );
+  return matches.filter((item) => (volumes.has(item.id) ? series.has(item.groupId) : passes(item, filters)));
+}
+
+// What the order looks at. A group goes by its own title and score, and by the latest of its dates.
+function sortValue(entry: CollectionEntry, sort: Exclude<SortOrder, 'added' | 'title'>): string | number | null {
+  const members = membersOf(entry);
+  if (sort === 'changed') return members.map((item) => item.updatedAt).sort().at(-1) ?? null;
+  if (sort === 'score') return entry.kind === 'group' ? summarizeGroup(entry.group).score : scoreOfItem(entry.item);
+  // The year of a manga is its own, not the one of its volumes.
+  const type = groupType(members);
+  return descending(members.filter((item) => item.type === type).map((item) => item.releaseYear))[0] ?? null;
+}
+
+// The entries come with the newest first, and that is also the order of the ones that are equal. What has no value goes last.
+export function sortEntries(entries: CollectionEntry[], sort: SortOrder): CollectionEntry[] {
+  if (sort === 'added') return entries;
+  if (sort === 'title') {
+    const titleOf = (entry: CollectionEntry) => (entry.kind === 'group' ? entry.group.title : entry.item.title);
+    return [...entries].sort((a, b) => titleOf(a).localeCompare(titleOf(b), undefined, { numeric: true }));
+  }
+  return entries
+    .map((entry) => ({ entry, value: sortValue(entry, sort) }))
+    .sort((a, b) => {
+      if (a.value === b.value) return 0;
+      if (a.value === null) return 1;
+      if (b.value === null) return -1;
+      return a.value > b.value ? -1 : 1;
+    })
+    .map(({ entry }) => entry);
+}

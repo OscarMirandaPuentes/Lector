@@ -2,6 +2,7 @@
 
 import Storage from 'expo-sqlite/kv-store';
 
+import { parseSort, type SortOrder } from '@/lib/filters';
 import type { SteamRefresh } from '@/lib/home';
 
 export type ItemsView = 'list' | 'covers';
@@ -14,6 +15,16 @@ export async function getItemsView(): Promise<ItemsView> {
 
 export async function saveItemsView(view: ItemsView): Promise<void> {
   await Storage.setItem(ITEMS_VIEW_KEY, view);
+}
+
+const SORT_ORDER_KEY = 'sort-order';
+
+export async function getSortOrder(): Promise<SortOrder> {
+  return parseSort(await Storage.getItem(SORT_ORDER_KEY));
+}
+
+export async function saveSortOrder(sort: SortOrder): Promise<void> {
+  await Storage.setItem(SORT_ORDER_KEY, sort);
 }
 
 const STEAM_REFRESH_KEY = 'steam-refresh';
