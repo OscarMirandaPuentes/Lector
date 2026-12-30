@@ -32,6 +32,7 @@ describe('migrations', () => {
     for (const column of [
       'status', 'format', 'progress', 'progress_total', 'rating', 'started_at', 'finished_at', 'owned', 'fetched_at',
       'group_id', 'group_title', 'steam_app_id', 'achievements', 'achievements_total', 'platforms',
+      'group_order', 'group_cover_url',
     ]) {
       await db.execAsync(`ALTER TABLE items DROP COLUMN ${column}`);
     }
@@ -58,7 +59,8 @@ describe('migrations', () => {
     );
 
     const db = await openMigrated();
-    await db.execAsync('ALTER TABLE items DROP COLUMN platforms; PRAGMA user_version = 4;');
+    await db.execAsync(`ALTER TABLE items DROP COLUMN platforms; ALTER TABLE items DROP COLUMN group_order;
+      ALTER TABLE items DROP COLUMN group_cover_url; PRAGMA user_version = 4;`);
     for (const item of old) {
       await db.runAsync(
         `INSERT INTO items (id, type, title, source, platform, steam_app_id, owned, created_at, updated_at)
@@ -91,6 +93,8 @@ describe('items', () => {
       owned: false,
       groupId: 'anilist:6547',
       groupTitle: 'Angel Beats!',
+      groupOrder: 2,
+      groupCoverUrl: 'https://example.com/group.jpg',
       steamAppId: '620',
       achievements: 12,
       achievementsTotal: 50,
@@ -99,6 +103,8 @@ describe('items', () => {
     });
     expect(await getItemById(db, saved.id)).toEqual(saved);
 
+    await updateItem(db, saved.id, { groupOrder: 3, groupCoverUrl: null });
+    expect(await getItemById(db, saved.id)).toMatchObject({ groupOrder: 3, groupCoverUrl: null, steamAppId: '620' });
     await updateItem(db, saved.id, { status: 'completed', progress: 13, owned: true, achievements: 13, platforms: ['nintendo'] });
     expect(await getItemById(db, saved.id)).toMatchObject({ status: 'completed', progress: 13, owned: true, rating: 100, achievements: 13, achievementsTotal: 50, platforms: ['nintendo'], platform: 'Xbox' });
   });

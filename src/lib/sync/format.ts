@@ -6,10 +6,10 @@ import { isCalendarDate, ITEM_FORMATS, ITEM_STATUSES, ITEM_TYPES } from '@/lib/t
 import type { Item, ItemCondition, ItemSource } from '@/lib/types';
 
 // 1: books only. 2: adds status, format, progress, rating, dates and ownership for every type.
-// 3: adds groups. 4: adds Steam achievements. 5: adds the platforms of a game.
-export const EXPORT_SCHEMA_VERSION = 5;
+// 3: adds groups. 4: adds Steam achievements. 5: adds the platforms of a game. 6: adds the order and cover of a group.
+export const EXPORT_SCHEMA_VERSION = 6;
 // Older files are still accepted: the fields they lack get their default value.
-const SUPPORTED_VERSIONS: unknown[] = [1, 2, 3, 4, EXPORT_SCHEMA_VERSION];
+const SUPPORTED_VERSIONS: unknown[] = [1, 2, 3, 4, 5, EXPORT_SCHEMA_VERSION];
 
 export type ExportFile = {
   app: 'lector';
@@ -102,6 +102,8 @@ function parseItem(value: unknown): Item | null {
     owned,
     groupId: str(v.groupId),
     groupTitle: str(v.groupTitle),
+    groupOrder: count(v.groupOrder),
+    groupCoverUrl: str(v.groupCoverUrl),
     steamAppId,
     achievements: count(v.achievements),
     achievementsTotal: count(v.achievementsTotal),

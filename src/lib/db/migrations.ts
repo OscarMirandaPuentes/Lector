@@ -88,6 +88,11 @@ const MIGRATIONS: string[] = [
     WHERE type = 'game' AND owned = 1 AND (source = 'steam' OR steam_app_id IS NOT NULL)
       AND platforms <> '["steam"]';
   `,
+  // 6: order and cover of a group, chosen by the user.
+  `
+  ALTER TABLE items ADD COLUMN group_order INTEGER;
+  ALTER TABLE items ADD COLUMN group_cover_url TEXT;
+  `,
 ];
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {

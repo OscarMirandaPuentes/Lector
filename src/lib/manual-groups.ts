@@ -2,18 +2,16 @@
 
 import { isSeparated, leavePatch, sortMembers } from '@/lib/groups';
 import type { ImportPlan } from '@/lib/import/plan';
-import { titleWords, type TitleWord } from '@/lib/text';
+import { isPartWord, sharedLength, titleWords, type TitleWord } from '@/lib/text';
 import type { Item } from '@/lib/types';
 
 const ARTICLES = new Set(['the', 'a', 'an', 'el', 'la', 'los', 'las', 'le', 'les']);
 // Too common to say that two titles are related.
 const COMMON_WORDS = new Set([...ARTICLES, 'of', 'and', 'in', 'to', 'no', 'de', 'del', 'y', 's', 'wa', 'ga']);
-// They tell the parts of a series apart, but are not part of its name.
-const PART_WORDS = new Set(['season', 'part', 'episode', 'chapter', 'volume', 'vol', 'cour', 'ova', 'ona', 'movie', 'film', 'special', 'specials']);
 const NUMBER = /^(\d+(st|nd|rd|th)?|[ivx]+)$/;
 
 function isPart(word: string): boolean {
-  return PART_WORDS.has(word) || NUMBER.test(word);
+  return isPartWord(word) || NUMBER.test(word);
 }
 
 function withoutArticle(words: string[]): string[] {
@@ -25,12 +23,6 @@ function nameWords(words: string[]): string[] {
   let end = words.length;
   while (end > 0 && isPart(words[end - 1])) end--;
   return end > 0 ? words.slice(0, end) : words;
-}
-
-function sharedLength(a: string[], b: string[]): number {
-  let length = 0;
-  while (length < a.length && length < b.length && a[length] === b[length]) length++;
-  return length;
 }
 
 // True if both titles start with the same name: the whole name of one of them, or at least two words that
@@ -51,7 +43,7 @@ export function suggestGroupName(titles: string[]): string {
   const keys = (words: TitleWord[]) => words.map(({ key }) => key);
   let length = Math.min(...all.map((words) => sharedLength(keys(first), keys(words))));
   // "Star Wars: Episode" is not a name. Numbers stay, because all the titles have them ("Ranma 1/2").
-  while (length > 0 && length < first.length && (PART_WORDS.has(first[length - 1].key) || COMMON_WORDS.has(first[length - 1].key))) {
+  while (length > 0 && length < first.length && (isPartWord(first[length - 1].key) || COMMON_WORDS.has(first[length - 1].key))) {
     length--;
   }
   if (length === 0) return titles[0];
@@ -102,8 +94,15 @@ export function planManualGroup(
   // Only the groups that were loaded whole can be reused: a similar item may come from another group.
   const groupId = inside.length < 2 ? null : (chooseGroupId(members.filter((item) => checked.has(item.id))) ?? newGroupId);
   if (groupId !== null) {
+    const kept = members.find((item) => item.groupId === groupId && item.groupCoverUrl);
     for (const item of inside) {
-      if (item.groupId !== groupId || item.groupTitle !== title) update.push({ item, patch: { groupId, groupTitle: title } });
+      if (item.groupId !== groupId) {
+        // Its place in the group it leaves means nothing here: it goes after the ones that the user arranged.
+        const groupCoverUrl = kept?.groupCoverUrl ?? null;
+        update.push({ item, patch: { groupId, groupTitle: title, groupOrder: null, groupCoverUrl } });
+      } else if (item.groupTitle !== title) {
+        update.push({ item, patch: { groupTitle: title } });
+      }
     }
   }
   for (const item of members) {

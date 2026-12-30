@@ -40,11 +40,15 @@ export function isLocalCover(uri: string | null): uri is string {
   return uri !== null && uri.startsWith('file:');
 }
 
-// The export only has the path of a cover photo. If the photo is not on this phone, the item is left without a cover.
+// The export only has the path of a cover photo. If the photo is not on this phone, the item or its group is left
+// without a cover.
 export function withoutMissingCovers(items: Item[]): Item[] {
-  return items.map((item) =>
-    isLocalCover(item.coverUrl) && !new File(item.coverUrl).exists ? { ...item, coverUrl: null } : item,
-  );
+  const existing = (uri: string | null) => (isLocalCover(uri) && !new File(uri).exists ? null : uri);
+  return items.map((item) => ({
+    ...item,
+    coverUrl: existing(item.coverUrl),
+    groupCoverUrl: existing(item.groupCoverUrl),
+  }));
 }
 
 // Deletes a local cover that is no longer used. Covers from the internet are ignored.

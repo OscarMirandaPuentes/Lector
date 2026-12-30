@@ -83,7 +83,7 @@ describe('planManualGroup', () => {
     const anime = { type: 'anime', source: 'anilist', sourceId: '7', groupId: 'g', groupTitle: 'Alien' };
     const members = [film('1', anime), film('2', anime), film('3', anime)];
     expect(save({ members, similar: [] }, ['1', '2']).plan.update).toEqual([
-      { item: members[2], patch: { groupId: 'own:3', groupTitle: null } },
+      { item: members[2], patch: { groupId: 'own:3', groupTitle: null, groupOrder: null, groupCoverUrl: null } },
     ]);
   });
 
@@ -91,6 +91,16 @@ describe('planManualGroup', () => {
     const members = [film('1', { groupId: 'g' }), film('2', { groupId: 'g' })];
     const { groupId, plan } = save({ members, similar: [] }, ['1']);
     expect(groupId).toBeNull();
-    expect(plan.update.map(({ patch }) => patch)).toEqual([{ groupId: null, groupTitle: null }, { groupId: null, groupTitle: null }]);
+    const none = { groupId: null, groupTitle: null, groupOrder: null, groupCoverUrl: null };
+    expect(plan.update.map(({ patch }) => patch)).toEqual([none, none]);
+  });
+
+  it('gives the cover of the group to the ones that join, and forgets their old place', () => {
+    const own = { groupId: 'g', groupTitle: 'Alien', groupOrder: 1, groupCoverUrl: 'g.jpg' };
+    const members = [film('1', own), film('2', { ...own, groupOrder: 2 })];
+    const similar = [film('3', { groupId: 'other', groupTitle: 'Other', groupOrder: 1, groupCoverUrl: 'other.jpg' })];
+    expect(save({ members, similar }, ['1', '2', '3']).plan.update).toEqual([
+      { item: similar[0], patch: { groupId: 'g', groupTitle: 'Alien', groupOrder: null, groupCoverUrl: 'g.jpg' } },
+    ]);
   });
 });

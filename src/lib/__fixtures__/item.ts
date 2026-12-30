@@ -32,6 +32,8 @@ export function makeItem(overrides: Partial<Item> = {}): Item {
     owned: true,
     groupId: null,
     groupTitle: null,
+    groupOrder: null,
+    groupCoverUrl: null,
     steamAppId: null,
     achievements: null,
     achievementsTotal: null,

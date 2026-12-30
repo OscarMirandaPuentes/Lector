@@ -55,6 +55,10 @@ export type Item = {
   // Items that share a groupId are shown as one entry (see lib/groups.ts). Null: its group was never looked up.
   groupId: string | null;
   groupTitle: string | null;
+  // Place in the group, from 1, when the user arranged it by hand. Null: the automatic order.
+  groupOrder: number | null;
+  // Cover that the user chose for the group; like groupTitle, every member has it. Null: the first cover.
+  groupCoverUrl: string | null;
   // Games only. The Steam app of a game from another source; for a Steam game, sourceId already has it.
   steamAppId: string | null;
   // Unlocked achievements and how many the game has. Null: unknown, or the game has none.
@@ -100,6 +104,8 @@ export type ItemPatch = Partial<
     | 'owned'
     | 'groupId'
     | 'groupTitle'
+    | 'groupOrder'
+    | 'groupCoverUrl'
     | 'steamAppId'
     | 'achievements'
     | 'achievementsTotal'

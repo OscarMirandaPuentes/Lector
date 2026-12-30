@@ -48,6 +48,8 @@ type ItemRow = {
   owned: number;
   group_id: string | null;
   group_title: string | null;
+  group_order: number | null;
+  group_cover_url: string | null;
   steam_app_id: string | null;
   achievements: number | null;
   achievements_total: number | null;
@@ -59,8 +61,8 @@ type ItemRow = {
 const COLUMNS =
   'id, type, barcode, title, subtitle, creators, publisher, platforms, platform, release_year, page_count, ' +
   'language, description, cover_url, source, source_id, condition, notes, status, format, progress, progress_total, rating, ' +
-  'started_at, finished_at, owned, group_id, group_title, steam_app_id, achievements, achievements_total, ' +
-  'created_at, updated_at, deleted_at';
+  'started_at, finished_at, owned, group_id, group_title, group_order, group_cover_url, steam_app_id, achievements, ' +
+  'achievements_total, created_at, updated_at, deleted_at';
 
 function parseTextList(value: string): string[] {
   try {
@@ -101,6 +103,8 @@ function fromRow(row: ItemRow): Item {
     owned: row.owned === 1,
     groupId: row.group_id,
     groupTitle: row.group_title,
+    groupOrder: row.group_order,
+    groupCoverUrl: row.group_cover_url,
     steamAppId: row.steam_app_id,
     achievements: row.achievements,
     achievementsTotal: row.achievements_total,
@@ -145,6 +149,8 @@ function insertParams(item: Item, rawJson: string | null, fetchedAt: string | nu
     item.owned ? 1 : 0,
     item.groupId,
     item.groupTitle,
+    item.groupOrder,
+    item.groupCoverUrl,
     item.steamAppId,
     item.achievements,
     item.achievementsTotal,
@@ -178,8 +184,8 @@ async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
     `UPDATE items SET type = ?, barcode = ?, title = ?, subtitle = ?, creators = ?, publisher = ?, platforms = ?,
        platform = ?, release_year = ?, page_count = ?, language = ?, description = ?, cover_url = ?, source = ?, source_id = ?,
        condition = ?, notes = ?, status = ?, format = ?, progress = ?, progress_total = ?, rating = ?,
-       started_at = ?, finished_at = ?, owned = ?, group_id = ?, group_title = ?, steam_app_id = ?, achievements = ?,
-       achievements_total = ?, created_at = ?, updated_at = ?, deleted_at = ?, search_text = ?
+       started_at = ?, finished_at = ?, owned = ?, group_id = ?, group_title = ?, group_order = ?,
+       group_cover_url = ?, steam_app_id = ?, achievements = ?, achievements_total = ?, created_at = ?, updated_at = ?, deleted_at = ?, search_text = ?
      WHERE id = ?`,
     [
       item.type,
@@ -209,6 +215,8 @@ async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
       item.owned ? 1 : 0,
       item.groupId,
       item.groupTitle,
+      item.groupOrder,
+      item.groupCoverUrl,
       item.steamAppId,
       item.achievements,
       item.achievementsTotal,
@@ -413,6 +421,8 @@ export async function insertItem(db: SQLiteDatabase, input: NewItemInput): Promi
     owned: input.owned ?? true,
     groupId: input.groupId ?? null,
     groupTitle: input.groupTitle ?? null,
+    groupOrder: input.groupOrder ?? null,
+    groupCoverUrl: input.groupCoverUrl ?? null,
     steamAppId: input.steamAppId ?? null,
     achievements: input.achievements ?? null,
     achievementsTotal: input.achievementsTotal ?? null,

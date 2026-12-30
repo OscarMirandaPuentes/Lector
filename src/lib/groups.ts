@@ -2,10 +2,13 @@
 // a group only exists because several active items share a groupId.
 // Pure functions, tested in groups.test.ts.
 
+import type { ImportUpdate } from '@/lib/import/plan';
+import { titleNumbers } from '@/lib/text';
 import { canScore, progressTotalOf, scoreOf, TYPE_PLURAL_LABEL, type Tracking } from '@/lib/tracking';
 import type { Item, ItemPatch } from '@/lib/types';
 
 const SEPARATED = 'own:';
+const NO_GROUP = { groupId: null, groupTitle: null, groupOrder: null, groupCoverUrl: null } satisfies ItemPatch;
 
 // The group of an AniList chain is identified by its first entry, so every phone finds the same id.
 export function anilistGroupId(rootId: string): string {
@@ -14,25 +17,32 @@ export function anilistGroupId(rootId: string): string {
 
 // An item that the user took out of its group has an id that nobody shares, so it is never grouped again by itself.
 export function separatePatch(item: Item): ItemPatch {
-  return { groupId: `${SEPARATED}${item.id}`, groupTitle: null };
+  return { ...NO_GROUP, groupId: `${SEPARATED}${item.id}` };
 }
 
 // Takes an item out of its group. Only the anime from AniList is grouped by itself, so the rest needs no mark.
 export function leavePatch(item: Item): ItemPatch {
-  return item.type === 'anime' && item.source === 'anilist' ? separatePatch(item) : { groupId: null, groupTitle: null };
+  return item.type === 'anime' && item.source === 'anilist' ? separatePatch(item) : NO_GROUP;
 }
 
 export function isSeparated(item: Item): boolean {
   return item.groupId?.startsWith(SEPARATED) ?? false;
 }
 
-export type ItemGroup = { id: string; title: string; items: Item[] };
+// coverUrl: only the one that the user chose. summarizeGroup has the one to show.
+export type ItemGroup = { id: string; title: string; coverUrl: string | null; items: Item[] };
 export type CollectionEntry =
   | { kind: 'item'; key: string; item: Item }
   | { kind: 'group'; key: string; group: ItemGroup };
 
-// Oldest first. Seasons of the same year are ordered by title ("2nd Season" before "3rd Season").
-export function sortMembers(items: Item[]): Item[] {
+// By the number in the title if it orders all of them ("Rocky", "Rocky II"). Otherwise, oldest first, and the ones of
+// the same year by title. Infinity minus Infinity is not a number, so two items without a year go on to the title.
+function sortAutomatically(items: Item[]): Item[] {
+  const numbers = titleNumbers(items.map((item) => item.title));
+  if (numbers) {
+    const byId = new Map(items.map((item, index) => [item.id, numbers[index]]));
+    return [...items].sort((a, b) => (byId.get(a.id) ?? 0) - (byId.get(b.id) ?? 0));
+  }
   return [...items].sort(
     (a, b) =>
       (a.releaseYear ?? Infinity) - (b.releaseYear ?? Infinity) ||
@@ -40,9 +50,47 @@ export function sortMembers(items: Item[]): Item[] {
   );
 }
 
+// The order that the user arranged goes first. What joined the group later goes after it, in the automatic order.
+export function sortMembers(items: Item[]): Item[] {
+  const arranged = items.filter((item) => item.groupOrder !== null);
+  const rest = items.filter((item) => item.groupOrder === null);
+  return [...arranged.sort((a, b) => (a.groupOrder ?? 0) - (b.groupOrder ?? 0)), ...sortAutomatically(rest)];
+}
+
+// Changes to move an item to another place. "items" are in the order that the user sees, and places start at 0.
+export function moveMember(items: Item[], from: number, to: number): ImportUpdate[] {
+  const next = [...items];
+  next.splice(to, 0, ...next.splice(from, 1));
+  return next.flatMap((item, index) =>
+    item.groupOrder === index + 1 ? [] : [{ item, patch: { groupOrder: index + 1 } }],
+  );
+}
+
+// Changes to go back to the automatic order.
+export function clearOrder(items: Item[]): ImportUpdate[] {
+  return items.flatMap((item) => (item.groupOrder === null ? [] : [{ item, patch: { groupOrder: null } }]));
+}
+
+// Changes to give the group another cover. Null: the automatic one.
+export function coverUpdates(items: Item[], groupCoverUrl: string | null): ImportUpdate[] {
+  return items.flatMap((item) => (item.groupCoverUrl === groupCoverUrl ? [] : [{ item, patch: { groupCoverUrl } }]));
+}
+
+// Covers chosen for a group that nobody uses after these changes. "items" are all the members of their groups.
+export function unusedGroupCovers(items: Item[], updates: ImportUpdate[]): string[] {
+  const patches = new Map(updates.map(({ item, patch }) => [item.id, patch]));
+  const used = new Set(items.map((item) => ({ ...item, ...patches.get(item.id) }).groupCoverUrl));
+  return [...new Set(items.flatMap((item) => item.groupCoverUrl ?? []))].filter((url) => !used.has(url));
+}
+
 export function toGroup(id: string, items: Item[]): ItemGroup {
   const members = sortMembers(items);
-  return { id, title: members.find((item) => item.groupTitle)?.groupTitle ?? members[0].title, items: members };
+  return {
+    id,
+    title: members.find((item) => item.groupTitle)?.groupTitle ?? members[0].title,
+    coverUrl: members.find((item) => item.groupCoverUrl)?.groupCoverUrl ?? null,
+    items: members,
+  };
 }
 
 // One entry per group, in the place of its first item. A group with a single visible item is shown as that item.
@@ -96,14 +144,14 @@ export type GroupSummary = {
   score: number | null;
 };
 
-export function summarizeGroup({ items }: ItemGroup): GroupSummary {
+export function summarizeGroup({ coverUrl, items }: ItemGroup): GroupSummary {
   const years = items.flatMap((item) => item.releaseYear ?? []);
   const [from, to] = [Math.min(...years), Math.max(...years)];
   const tracked = items.some((item) => item.progress !== null);
   const totals = items.map(progressTotalOf);
   const ratings = items.flatMap((item) => (canScore(item.status) ? (item.rating ?? []) : []));
   return {
-    coverUrl: items.find((item) => item.coverUrl)?.coverUrl ?? null,
+    coverUrl: coverUrl ?? items.find((item) => item.coverUrl)?.coverUrl ?? null,
     count: countLabel(items),
     years: years.length === 0 ? null : from === to ? String(from) : `${from}-${to}`,
     status: groupStatus(items),
