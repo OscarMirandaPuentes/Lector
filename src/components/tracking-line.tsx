@@ -12,10 +12,17 @@ type TrackingLineProps = {
   tracking: Tracking;
   achievements?: number | null;
   achievementsTotal?: number | null;
+  // The mark beside the line already has the check.
+  hideCheck?: boolean;
 };
 
 // Status and progress in one line: a bar while something is in progress, and a check once it is completed.
-export function TrackingLine({ tracking, achievements = null, achievementsTotal = null }: TrackingLineProps) {
+export function TrackingLine({
+  tracking,
+  achievements = null,
+  achievementsTotal = null,
+  hideCheck = false,
+}: TrackingLineProps) {
   const { colors } = useTheme();
   const summary = summarizeTracking(tracking);
   const trophies = achievementsTotal ? `${achievements ?? 0}/${achievementsTotal}` : null;
@@ -26,7 +33,7 @@ export function TrackingLine({ tracking, achievements = null, achievementsTotal 
       accessible
       accessibilityLabel={[summary?.spoken, trophies && `${trophies} achievements`].filter(Boolean).join(', ')}
       style={styles.line}>
-      {summary?.completed && <Icon name="checkmark-outline" color={colors.accent} />}
+      {summary?.completed && !hideCheck && <Icon name="checkmark-outline" color={colors.accent} />}
       {text ? (
         <AppText variant="small" tone="muted" numberOfLines={1} style={styles.text}>
           {text}

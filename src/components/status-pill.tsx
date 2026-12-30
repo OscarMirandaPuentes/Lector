@@ -5,17 +5,10 @@ import { useTheme } from '@/hooks/use-theme';
 import { STATUS_CHOICES, statusLabel } from '@/lib/tracking';
 import type { ItemStatus } from '@/lib/types';
 
+import { STATUS_ICON } from './status-badge';
 import { AppText } from './ui/app-text';
-import { Icon, type IconName } from './ui/icon';
+import { Icon } from './ui/icon';
 import { Select } from './ui/select';
-
-const STATUS_ICON: Record<ItemStatus, IconName> = {
-  planned: 'bookmark-outline',
-  in_progress: 'play-outline',
-  completed: 'checkmark-outline',
-  paused: 'pause-outline',
-  dropped: 'close-outline',
-};
 
 type StatusPillProps = {
   status: ItemStatus | null;

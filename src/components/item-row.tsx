@@ -6,6 +6,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { groupType, summarizeGroup, type ItemGroup } from '@/lib/groups';
 import {
   FORMAT_LABEL,
+  isSetAside,
   progressTotalOf,
   scoreOfItem,
   summarizeTracking,
@@ -15,10 +16,10 @@ import {
 import type { Item } from '@/lib/types';
 
 import { ItemCover } from './item-cover';
+import { ItemMark } from './status-badge';
 import { TrackingLine } from './tracking-line';
 import { AppText } from './ui/app-text';
 import { Icon } from './ui/icon';
-import { ScoreBadge } from './ui/score-badge';
 
 const COVER_WIDTH = 48;
 // Fixed row height: lets the list compute positions without measuring (getItemLayout).
@@ -30,9 +31,8 @@ function join(parts: (string | null | undefined)[]): string {
 
 type RowSelection = {
   onLongPress?: (id: string) => void;
-  // Only while the user is choosing items to group: a check takes the place of the score.
+  // Only while the user is choosing items: a check takes the place of the mark.
   selected?: boolean;
-  disabled?: boolean;
 };
 
 type ItemRowProps = {
@@ -117,23 +117,17 @@ function Row({
   onPress,
   onLongPress,
   selected,
-  disabled = false,
 }: RowProps) {
   const { colors } = useTheme();
   const hasTracking = summarizeTracking(tracking) !== null || Boolean(achievementsTotal);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected, disabled }}
-      disabled={disabled}
+      accessibilityState={{ selected }}
       onPress={onPress}
       onLongPress={onLongPress && (() => onLongPress(id))}
-      style={({ pressed }) => [
-        styles.row,
-        { borderBottomColor: colors.border },
-        (pressed || disabled) && styles.dimmed,
-      ]}>
-      <ItemCover uri={coverUrl} width={COVER_WIDTH} recyclingKey={id} />
+      style={({ pressed }) => [styles.row, { borderBottomColor: colors.border }, pressed && styles.pressed]}>
+      <ItemCover uri={coverUrl} width={COVER_WIDTH} recyclingKey={id} muted={isSetAside(tracking.status)} />
       <View style={styles.texts}>
         <AppText numberOfLines={details && hasTracking ? 1 : 2} style={styles.title}>
           {title}
@@ -143,10 +137,15 @@ function Row({
             {details}
           </AppText>
         ) : null}
-        <TrackingLine tracking={tracking} achievements={achievements} achievementsTotal={achievementsTotal} />
+        <TrackingLine
+          tracking={tracking}
+          achievements={achievements}
+          achievementsTotal={achievementsTotal}
+          hideCheck={selected === undefined && score === null}
+        />
       </View>
       {selected === undefined ? (
-        score !== null && <ScoreBadge score={score} size="row" />
+        <ItemMark status={tracking.status} score={score} size="row" />
       ) : (
         <Icon
           name={selected ? 'checkmark-circle-outline' : 'ellipse-outline'}
@@ -173,7 +172,7 @@ const styles = StyleSheet.create({
   title: {
     fontWeight: '600',
   },
-  dimmed: {
+  pressed: {
     opacity: 0.6,
   },
 });

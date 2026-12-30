@@ -139,6 +139,11 @@ export function summarizeTracking({ type, status, progress, progressTotal }: Tra
   };
 }
 
+// Paused or dropped: its cover is shown in gray.
+export function isSetAside(status: Tracking['status']): boolean {
+  return status === 'paused' || status === 'dropped';
+}
+
 // Null if the game was never found on Steam.
 export function steamAppIdOf(item: Item): string | null {
   if (item.type !== 'game') return null;

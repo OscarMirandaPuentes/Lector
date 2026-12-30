@@ -8,6 +8,7 @@ import {
   formatDate,
   isCalendarDate,
   isFinishDate,
+  isSetAside,
   lastDayOf,
   parseProgress,
   progressToText,
@@ -151,6 +152,11 @@ describe('changeStatus', () => {
     expect(withStatus(anime, 'in_progress', today)).toEqual({ ...anime, status: 'in_progress', startedAt: today });
     expect(withStatus(anime, 'completed', today)).toEqual({ ...anime, status: 'completed', progress: 28 });
     expect(withStatus(anime, null, today)).toEqual(anime);
+  });
+
+  it('sets aside only what is paused or dropped', () => {
+    const statuses = [null, 'planned', 'in_progress', 'completed', 'paused', 'dropped', 'mixed'] as const;
+    expect(statuses.filter(isSetAside)).toEqual(['paused', 'dropped']);
   });
 
   it('keeps dates that are already set', () => {
