@@ -191,3 +191,67 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 
 **Pendiente**
 - [ ] Probar en el teléfono (punto 42 de la lista del README).
+
+## 10. Marcas de estado
+
+**Objetivo.** Ver el estado de cualquier registro de un vistazo en Collection, sobre todo en la vista Covers, donde no hay texto.
+
+**Estado.** Implementada (iteración 2Y), aún sin probar en el teléfono.
+
+**Reglas**
+- Cada registro tiene una sola marca, siempre en el mismo lugar: su calificación o, si no tiene, el icono de su estado en un cuadro neutro. Los colores quedan solo para las calificaciones.
+- En progreso es un icono de reproducir, planeado un marcador, pausado un reloj de arena, abandonado una cruz, y completado sin calificación una marca de verificación. El botón de estado de la ficha usa los mismos iconos.
+- Las portadas de lo pausado o abandonado se ven en gris, también con calificación.
+- El Backlog no tiene marca: ahí está la mayoría de los juegos, y una marca en todos no diría nada. Un grupo cuyos registros tienen estados distintos tampoco tiene.
+- En una fila de la lista, la verificación de lo completado aparece una sola vez: en el cuadro o, si la calificación ocupa ese lugar, junto al progreso.
+- Assign years no muestra marcas, porque ahí todo está completado.
+
+**Datos**
+- No se guarda nada nuevo. Las marcas están en `src/components/status-badge.tsx`, e `isSetAside` en `src/lib/tracking.ts` dice qué portadas van en gris.
+
+**Pendiente**
+- [ ] Probar en el teléfono (punto 43 de la lista del README).
+
+## 11. Filtros y orden de Collection
+
+**Objetivo.** Encontrar cualquier parte de la colección, como los juegos pausados de Steam o lo que se terminó en 2014.
+
+**Estado.** Implementada (iteración 2Y), aún sin probar en el teléfono.
+
+**Reglas**
+- El botón junto a la búsqueda abre la página de filtros. Ocupa el lugar del botón de agregar, que repetía la pestaña Add. Con filtros en uso, toma el color de acento y dice cuántos tipos hay.
+- La página tiene: orden, categoría, estado, calificación, plataforma de los juegos, década de estreno, año en que se terminó y datos faltantes. Solo ofrece las categorías, décadas y años que existen en la colección.
+- Varias opciones del mismo filtro se suman: Paused y Dropped muestra los dos. Filtros distintos reducen la lista: Games y Paused muestra solo los juegos pausados.
+- El botón de abajo dice cuántos registros habrá. Volver sin tocarlo no cambia nada. Clear quita los filtros y conserva el orden.
+- Las tres listas desplegables de Collection siguen ahí para una categoría o un estado. Con varios, dicen cuántos: "2 statuses".
+- Not rated es lo completado o abandonado sin calificación. Completed without a date es lo mismo que ofrece Assign years.
+- Sin juegos entre las categorías, las plataformas se ocultan y su filtro se quita.
+- Los tomos de un manga aparecen cuando su manga pasa los filtros. Los demás grupos muestran solo los registros que pasan.
+- Un grupo se ordena por su propio título, su calificación promedio y sus fechas más recientes. Lo que no tiene calificación o año va al final.
+- Los filtros duran mientras la app está abierta. El orden se recuerda.
+
+**Datos**
+- No se guarda nada nuevo en los registros. Las reglas están en `src/lib/filters.ts`, la página en `src/app/filters.tsx`, y el orden se guarda en el teléfono (`src/lib/db/preferences.ts`).
+
+**Pendiente**
+- [ ] Probar en el teléfono (punto 44 de la lista del README).
+
+## 12. Seleccionar y eliminar varios registros
+
+**Objetivo.** Eliminar muchos registros a la vez, y agruparlos desde el mismo lugar.
+
+**Estado.** Implementada (iteración 2Y), aún sin probar en el teléfono.
+
+**Reglas**
+- El botón de verificación en la barra de título, o mantener presionado un registro, empieza la selección. El título dice cuántos hay elegidos.
+- All elige todo lo que está en pantalla, así que sigue la búsqueda y los filtros. Tocarlo otra vez lo quita.
+- Lo elegido sigue elegido cuando cambian la búsqueda o los filtros. La pregunta antes de eliminar dice cuántos no están en pantalla.
+- Elegir un grupo elige los registros que muestra. Con un filtro, los ocultos no se tocan.
+- Group funciona como antes, y solo está disponible para registros de la misma categoría, o un manga con libros.
+- Undo está disponible hasta la siguiente selección o hasta que el usuario sale de la pestaña. Si uno de los registros se volvió a agregar mientras tanto, no se restaura nada.
+
+**Datos**
+- No se guarda nada nuevo: los registros se eliminan como antes, con `deletedAt`. `softDeleteItems` y `restoreItems` están en `src/lib/db/items.ts`, y el texto de la pregunta en `src/lib/selection.ts`.
+
+**Pendiente**
+- [ ] Probar en el teléfono (punto 45 de la lista del README).

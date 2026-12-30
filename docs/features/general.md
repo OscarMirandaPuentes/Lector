@@ -189,3 +189,67 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 
 **Pending**
 - [ ] Test on the phone (item 42 of the README checklist).
+
+## 10. Status marks
+
+**Goal.** See the status of anything at a glance in the Collection, above all in the Covers view, where there is no text.
+
+**Status.** Implemented (iteration 2Y), not yet tested on the phone.
+
+**Rules**
+- Each item has one mark, always in the same place: its score or, without one, the icon of its status in a neutral square. The colors stay only for the scores.
+- In progress is a play icon, planned a bookmark, paused an hourglass, dropped a cross, and completed without a score a check. The status button of the details uses the same icons.
+- The covers of what is paused or dropped are gray, also with a score.
+- The Backlog has no mark: most of the games are there, and a mark in all of them would say nothing. A group whose items have different statuses has none either.
+- In a list row, the check of something completed appears only once: in the square or, if the score takes that place, beside the progress.
+- Assign years shows no marks, because everything there is completed.
+
+**Data**
+- Nothing new is stored. The marks are in `src/components/status-badge.tsx`, and `isSetAside` in `src/lib/tracking.ts` says which covers are gray.
+
+**Pending**
+- [ ] Test on the phone (item 43 of the README checklist).
+
+## 11. Filters and order of the Collection
+
+**Goal.** Find any part of the collection, such as the paused games of Steam or what was finished in 2014.
+
+**Status.** Implemented (iteration 2Y), not yet tested on the phone.
+
+**Rules**
+- The button beside the search opens the page of filters. It takes the place of the add button, which repeated the Add tab. With filters in use, it has the accent color and says how many kinds there are.
+- The page has: order, category, status, score, platform of the games, decade of release, year it was finished and missing data. It only offers the categories, decades and years that exist in the collection.
+- Several options of the same filter add up: Paused and Dropped shows both. Different filters narrow the list: Games and Paused shows only paused games.
+- The button at the bottom says how many items there will be. Going back without tapping it changes nothing. Clear removes the filters and keeps the order.
+- The three droplists of the Collection are still there for one category or one status. With several, they say how many: "2 statuses".
+- Not rated is what is completed or dropped without a score. Completed without a date is what Assign years also offers.
+- Without games among the categories, the platforms are hidden and their filter is removed.
+- The volumes of a manga appear when their manga passes the filters. The other groups show only the items that pass.
+- A group is ordered by its own title, its average score and its latest dates. What has no score or no year goes last.
+- The filters last while the app is open. The order is remembered.
+
+**Data**
+- Nothing new is stored in the items. The rules are in `src/lib/filters.ts`, the page in `src/app/filters.tsx`, and the order is kept on the phone (`src/lib/db/preferences.ts`).
+
+**Pending**
+- [ ] Test on the phone (item 44 of the README checklist).
+
+## 12. Select and delete several items
+
+**Goal.** Delete many items at once, and group them from the same place.
+
+**Status.** Implemented (iteration 2Y), not yet tested on the phone.
+
+**Rules**
+- The check button in the title bar, or holding an item, starts the selection. The title says how many are chosen.
+- All chooses everything on the screen, so it follows the search and the filters. Tapping it again leaves it out.
+- What was chosen stays chosen when the search or the filters change. The question before deleting says how many of them are not on the screen.
+- Choosing a group chooses the items that it shows. With a filter, the hidden ones are not touched.
+- Group works as before, and it is only available for items of the same category, or a manga with books.
+- Undo is there until the next selection or until the user leaves the tab. If one of the items was added again meanwhile, nothing is restored.
+
+**Data**
+- Nothing new is stored: items are deleted like before, with `deletedAt`. `softDeleteItems` and `restoreItems` are in `src/lib/db/items.ts`, and the text of the question in `src/lib/selection.ts`.
+
+**Pending**
+- [ ] Test on the phone (item 45 of the README checklist).

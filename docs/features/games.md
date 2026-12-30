@@ -67,7 +67,6 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - [ ] Test on the phone (item 25 of the README checklist).
 
 ## Ideas, not approved
-- Filter the Collection by platform.
 - Small platform logos in the rows of the Collection list.
 - Logos for Xbox, Epic Games and GOG.
 - Digital or physical copy, for each platform.

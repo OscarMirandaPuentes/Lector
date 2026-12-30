@@ -50,6 +50,8 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [x] 2V Años: elegir un año y tocar lo que se completó en él. Una fecha de fin puede ser solo un año.
 - [x] 2W Episodios de anime y series: una lista con número, título y visto, que cambia el progreso.
 - [x] 2X Exportar al teléfono: la colección exportada se puede guardar en una carpeta del teléfono, además de compartirla. Versión 1.3.0.
+- [x] 2Y Collection: una marca para cada estado y portadas en gris para lo pausado o abandonado, una página con todos los filtros y el orden, y una selección para eliminar o agrupar varios registros. Versión 1.4.0.
+- [ ] 2Z Copias físicas: el formato de cada una (tapa blanda, disco, Blu-ray...), que se pregunta antes de agregar y solo se marca por sí solo en los libros escaneados. Aprobada, después de probar 2Y.
 - [ ] 2Q Resumen del año (después de 2V, que le da sus datos).
 - [ ] 2R Historial de actividad.
 - [ ] 2S Repeticiones: cada vez que algo se vuelve a jugar, leer o ver.
@@ -132,6 +134,9 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 
 ### Pendiente de 2X
 - [ ] Probar en el teléfono (punto 42 de la lista del README).
+
+### Pendiente de 2Y
+- [ ] Probar en el teléfono (puntos 12, 17, 18 y 43 a 45 de la lista del README). La prueba en el computador no puede mostrar las portadas en gris de Android.
 
 ### Episodios y tomos en los catálogos (revisado el 2026-12-30)
 El estudio en el que se basan 2U y 2W.

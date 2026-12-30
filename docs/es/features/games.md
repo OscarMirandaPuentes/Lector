@@ -69,7 +69,6 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - [ ] Probar en el teléfono (punto 25 de la lista del README).
 
 ## Ideas, sin aprobar
-- Filtrar Collection por plataforma.
 - Logos pequeños de las plataformas en las filas de la lista de Collection.
 - Logos de Xbox, Epic Games y GOG.
 - Copia digital o física, por cada plataforma.
