@@ -120,6 +120,7 @@ export default function SettingsScreen() {
         <ListRow icon="game-controller-outline" label="Import from Steam" onPress={() => router.push('/import-steam')} />
         <ListRow icon="link-outline" label="Match anime with AniList" onPress={() => router.push('/match-anime')} />
         <ListRow icon="layers-outline" label="Group anime seasons" onPress={() => router.push('/group-seasons')} />
+        <ListRow icon="library-outline" label="Group volumes" onPress={() => router.push('/group-volumes')} />
       </View>
 
       <View style={styles.section}>
@@ -192,7 +193,8 @@ export default function SettingsScreen() {
           Lector uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
         </AppText>
         <AppText variant="small" tone="muted" style={styles.note}>
-          Game data from IGDB. Anime and manga data from AniList. Book data from Open Library and Google Books.
+          Game data from IGDB. Anime and manga data from AniList. Titles of anime episodes from Kitsu. Book data from
+          Open Library and Google Books.
         </AppText>
         <AppText variant="small" tone="muted" style={styles.note}>
           The Steam, PlayStation and Nintendo logos are trademarks of their owners.

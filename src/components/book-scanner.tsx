@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { registerBook, type RegisterOutcome } from '@/lib/books';
-import { softDeleteItem } from '@/lib/db/items';
+import { undoSave, type SavedVolume } from '@/lib/volumes';
 
 import { ScanBanner, type ScanState } from './scan-banner';
 import { AppText } from './ui/app-text';
@@ -71,8 +71,8 @@ export function BookScanner() {
   }, []);
 
   const undo = useCallback(
-    async (id: string) => {
-      await softDeleteItem(db, id);
+    async (saved: SavedVolume) => {
+      await undoSave(db, saved);
       dismiss();
     },
     [db, dismiss],
@@ -138,7 +138,7 @@ export function BookScanner() {
           <ScanBanner
             state={state}
             onDismiss={dismiss}
-            onUndo={(id) => void undo(id)}
+            onUndo={(saved) => void undo(saved)}
             onOpen={(id) => router.push({ pathname: '/item/[id]', params: { id } })}
             onAddManually={(isbn) => {
               dismiss();

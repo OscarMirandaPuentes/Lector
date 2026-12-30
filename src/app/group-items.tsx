@@ -12,9 +12,9 @@ import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
 import { deleteLocalCover } from '@/lib/covers';
 import { applyImport, getItemById, listItems } from '@/lib/db/items';
-import { unusedGroupCovers } from '@/lib/groups';
+import { canShareGroup, unusedGroupCovers } from '@/lib/groups';
 import { draftGroup, planManualGroup, suggestGroupName, type GroupDraft } from '@/lib/manual-groups';
-import { FORMAT_LABEL } from '@/lib/tracking';
+import { FORMAT_LABEL, ITEM_TYPES } from '@/lib/tracking';
 import type { Item } from '@/lib/types';
 
 type State = { draft: GroupDraft; checked: ReadonlySet<string>; savedName: string | null };
@@ -28,7 +28,7 @@ function factsOf(item: Item): string[] {
 // Creates a group from the chosen items, or edits the group they are in. Other items with a similar title are offered.
 export default function GroupItemsScreen() {
   const db = useSQLiteContext();
-  // Ids of the chosen items, separated by commas. All of them have the same type.
+  // Ids of the chosen items, separated by commas. All of them can share a group.
   const { ids } = useLocalSearchParams<{ ids: string }>();
   const [state, setState] = useState<State | null | undefined>(undefined);
   // Null while the user has not written a name: the suggestion follows the checked items.
@@ -43,7 +43,9 @@ export default function GroupItemsScreen() {
       const [firstId] = chosen;
       const first = await getItemById(db, firstId);
       if (!first) return null;
-      const draft = draftGroup(await listItems(db, { type: first.type }), chosen);
+      const types = ITEM_TYPES.filter((type) => canShareGroup(type, first.type));
+      const items = (await Promise.all(types.map((type) => listItems(db, { type })))).flat();
+      const draft = draftGroup(items, chosen);
       return {
         draft,
         checked: new Set(draft.members.map((item) => item.id)),

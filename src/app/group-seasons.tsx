@@ -2,25 +2,22 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { CheckRow } from '@/components/check-row';
-import { ITEM_ROW_HEIGHT } from '@/components/item-row';
+import { GroupReview } from '@/components/group-review';
 import { AppText } from '@/components/ui/app-text';
 import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import type { CatalogFailure } from '@/lib/catalog';
 import { applyImport, listItems } from '@/lib/db/items';
-import { summarizeGroup, type ItemGroup } from '@/lib/groups';
 import {
   findAnimeRoots,
   listUngroupedAnime,
-  planGroups,
   proposeGroups,
   type AnimeRoot,
-  type GroupProposal,
 } from '@/lib/import/anime-groups';
+import { planGroups, type GroupProposal } from '@/lib/import/group-proposal';
 
 const FAILURE_TEXT: Record<CatalogFailure, string> = {
   missing_key: 'AniList did not respond.',
@@ -46,8 +43,6 @@ export default function GroupSeasonsScreen() {
   const { colors } = useTheme();
   const [state, setState] = useState<State>({ step: 'searching' });
   const [attempt, setAttempt] = useState(0);
-  const [rejected, setRejected] = useState<ReadonlySet<string>>(new Set());
-  const [saving, setSaving] = useState(false);
   const cancelledRef = useRef(false);
 
   useEffect(() => {
@@ -80,15 +75,7 @@ export default function GroupSeasonsScreen() {
     setAttempt((value) => value + 1);
   };
 
-  const toggle = (groupId: string) =>
-    setRejected((current) => {
-      const next = new Set(current);
-      if (!next.delete(groupId)) next.add(groupId);
-      return next;
-    });
-
-  const save = async (review: Extract<State, { step: 'review' }>) => {
-    setSaving(true);
+  const save = async (review: Extract<State, { step: 'review' }>, rejected: ReadonlySet<string>) => {
     try {
       // Built again with the current data, in case something changed during the review.
       const proposal = proposeGroups(await listItems(db, { type: 'anime' }), review.roots);
@@ -98,37 +85,19 @@ export default function GroupSeasonsScreen() {
       if (!cancelledRef.current) setState({ step: 'message', text, canRetry: false });
     } catch {
       setState({ ...review, notice: 'Nothing was saved. Try again.' });
-    } finally {
-      setSaving(false);
     }
   };
 
   if (state.step === 'review') {
-    const { groups } = state.proposal;
-    const chosen = groups.filter((group) => !rejected.has(group.id)).length;
     return (
-      <>
-        <View style={styles.header}>
-          {state.notice && <AppText tone="danger">{state.notice}</AppText>}
-          <AppText>
-            {groups.length === 0 ? 'No seasons to group yet.' : `${chosen} of ${groups.length} groups selected.`}
-          </AppText>
-          <AppText variant="small" tone="muted">
-            {groups.length === 0
-              ? 'Save to remember it: a new season will then join its group by itself.'
-              : 'Tap a group to leave it out. Each season keeps its own status, progress, score and notes.'}
-          </AppText>
-          <TextButton variant="primary" label="Save" loading={saving} onPress={() => void save(state)} />
-        </View>
-        <FlatList
-          data={groups}
-          keyExtractor={(group) => group.id}
-          renderItem={({ item: group }) => (
-            <ProposalRow group={group} selected={!rejected.has(group.id)} onPress={() => toggle(group.id)} />
-          )}
-          getItemLayout={(_, index) => ({ length: ITEM_ROW_HEIGHT, offset: ITEM_ROW_HEIGHT * index, index })}
-        />
-      </>
+      <GroupReview
+        groups={state.proposal.groups}
+        notice={state.notice}
+        hint="Tap a group to leave it out. Each season keeps its own status, progress, score and notes."
+        emptyTitle="No seasons to group yet."
+        emptyHint="Save to remember it: a new season will then join its group by itself."
+        onSave={(rejected) => save(state, rejected)}
+      />
     );
   }
 
@@ -156,25 +125,7 @@ export default function GroupSeasonsScreen() {
   );
 }
 
-function ProposalRow({ group, selected, onPress }: { group: ItemGroup; selected: boolean; onPress: () => void }) {
-  const { coverUrl, count, years } = summarizeGroup(group);
-  return (
-    <CheckRow
-      id={group.id}
-      title={group.title}
-      coverUrl={coverUrl}
-      details={[[count, years].filter(Boolean).join(' · '), group.items.map((item) => item.title).join(', ')]}
-      selected={selected}
-      onPress={onPress}
-    />
-  );
-}
-
 const styles = StyleSheet.create({
-  header: {
-    padding: Spacing.lg,
-    gap: Spacing.md,
-  },
   message: {
     flex: 1,
     alignItems: 'center',

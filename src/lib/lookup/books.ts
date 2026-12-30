@@ -250,6 +250,32 @@ export async function searchBooks(query: string, options: LookupOptions = {}): P
   return parseOpenLibrarySearch(response).map(bookToNewItem);
 }
 
+export type FoundCover = { title: string; subtitle: string | null; coverUrl: string };
+
+const COVERS_PER_PAGE = 40;
+
+// Every book with this title that has a cover, from both sources: each one lacks some volumes of a series.
+// Fails only if none of them answered.
+export async function searchCovers(title: string, author: string | null, options: LookupOptions = {}): Promise<FoundCover[]> {
+  const fetcher: Fetcher = options.fetcher ?? ((url) => fetchJson(url));
+  const query = [`intitle:"${title}"`, author && `inauthor:${author}`].filter(Boolean).join(' ');
+  const google = (start: number) =>
+    fetcher<GoogleVolumesResponse>(
+      `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&printType=books` +
+        `&maxResults=${COVERS_PER_PAGE}&startIndex=${start}&key=${encodeURIComponent(options.apiKey ?? '')}`,
+    ).then((response) => (response.items ?? []).map((volume) => parseGoogleVolume(null, volume)));
+  const openLibrary = () =>
+    fetcher<OpenLibrarySearchResponse>(
+      `https://openlibrary.org/search.json?title=${encodeURIComponent(title)}&limit=100&fields=key,title,subtitle,cover_i`,
+    ).then(parseOpenLibrarySearch);
+
+  const answers = await Promise.allSettled([...(options.apiKey ? [google(0), google(COVERS_PER_PAGE)] : []), openLibrary()]);
+  const books = answers.flatMap((answer) => (answer.status === 'fulfilled' ? answer.value : []));
+  const failure = answers.find((answer) => answer.status === 'rejected');
+  if (failure && answers.every((answer) => answer.status === 'rejected')) throw failure.reason;
+  return books.flatMap((book) => (book?.coverUrl ? [{ title: book.title, subtitle: book.subtitle, coverUrl: book.coverUrl }] : []));
+}
+
 // Converts the lookup result into the data needed to save the item.
 export function bookToNewItem(book: BookData): NewItemInput {
   return {

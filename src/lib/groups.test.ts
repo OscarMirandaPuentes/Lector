@@ -2,12 +2,16 @@ import { makeItem } from '@/lib/__fixtures__/item';
 
 import {
   buildEntries,
+  canShareGroup,
   clearOrder,
   coverUpdates,
+  groupType,
   isSeparated,
+  leavePatch,
   moveMember,
   separatePatch,
   sortMembers,
+  splitVolumes,
   summarizeGroup,
   toGroup,
   unusedGroupCovers,
@@ -115,5 +119,44 @@ describe('summarizeGroup', () => {
     // All of them in the backlog is an answer.
     expect(summary(film, film).status).toBeNull();
     expect(summary(second, season('x', { status: 'planned' }))).toMatchObject({ status: 'planned', progress: null, score: null });
+  });
+});
+
+describe('a manga with its volumes', () => {
+  const manga = titled('Dimension W', { type: 'manga', status: 'completed', progressTotal: 116, rating: 90, releaseYear: 2011, volumesTotal: 16 });
+  const volume = (number: number | null, overrides = {}) =>
+    titled(`Dimension W, Vol. ${number}`, { volume: number, coverUrl: `${number}.jpg`, releaseYear: 2016, ...overrides });
+
+  it('goes before its volumes, which follow their number', () => {
+    const items = [volume(10), volume(2), titled('Artbook'), manga, volume(1)];
+    expect(sortMembers(items).map((item) => item.volume ?? item.title)).toEqual(['Dimension W', 1, 2, 10, 'Artbook']);
+    expect(groupType(items)).toBe('manga');
+    expect(splitVolumes(items).entries).toEqual([manga]);
+    expect(splitVolumes([volume(1)]).entries).toHaveLength(1);
+  });
+
+  it('is summarized by the manga, with the number of volumes', () => {
+    const summary = (...items: Parameters<typeof toGroup>[1]) => summarizeGroup(toGroup('g', items));
+    // Two editions of the same volume are one.
+    expect(summary(volume(1), manga, volume(2, { status: 'in_progress' }), volume(2, { id: 'other' }))).toEqual({
+      coverUrl: '1.jpg',
+      count: '2 of 16 volumes',
+      years: '2011',
+      status: 'completed',
+      progress: null,
+      progressTotal: 116,
+      score: 9,
+    });
+    expect(summary({ ...manga, volumesTotal: null }, volume(1)).count).toBe('1 volume');
+    expect(summary({ ...manga, volumesTotal: 1 }, volume(1), volume(2)).count).toBe('2 volumes');
+  });
+
+  it('can only be grouped with books', () => {
+    expect(canShareGroup('manga', 'book')).toBe(true);
+    expect(canShareGroup('movie', 'movie')).toBe(true);
+    expect(canShareGroup('manga', 'anime')).toBe(false);
+    // What the app groups by itself is marked when the user takes it out.
+    expect(leavePatch(volume(1)).groupId).toBe('own:Dimension W, Vol. 1');
+    expect(leavePatch(titled('Rocky', { type: 'movie' })).groupId).toBeNull();
   });
 });

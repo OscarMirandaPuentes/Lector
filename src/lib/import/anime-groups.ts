@@ -4,11 +4,11 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { catalogFailureOf, type CatalogFailure } from '@/lib/catalog';
 import { applyImport, listItems } from '@/lib/db/items';
-import { anilistGroupId, isSeparated, separatePatch, sortMembers, toGroup, type ItemGroup } from '@/lib/groups';
+import { anilistGroupId, isSeparated } from '@/lib/groups';
 import { fetchAnimeLinks, type AnimeLinks } from '@/lib/lookup/anilist';
 import type { Item } from '@/lib/types';
 
-import type { ImportPlan, ImportUpdate } from './plan';
+import { toProposal, type GroupProposal } from './group-proposal';
 
 // path: from the entry to the root, both included.
 export type AnimeRoot = { id: string; title: string; path: string[] };
@@ -81,13 +81,6 @@ export async function listUngroupedAnime(db: SQLiteDatabase): Promise<Item[]> {
   return (await listItems(db, { type: 'anime' })).filter(canBeGrouped);
 }
 
-export type GroupProposal = {
-  // Groups that would change, with the items they already have.
-  groups: ItemGroup[];
-  // One per ungrouped item, also for the ones without relatives: a later season will find them.
-  updates: ImportUpdate[];
-};
-
 // The group of its closest prequel in the collection, which the user may have changed by hand. Otherwise, the one of its root.
 // A group that already exists keeps its name.
 function groupFor(items: Item[], root: AnimeRoot): { groupId: string; groupTitle: string } {
@@ -98,32 +91,14 @@ function groupFor(items: Item[], root: AnimeRoot): { groupId: string; groupTitle
   return { groupId, groupTitle: named?.groupTitle ?? root.title };
 }
 
-// "items" are the active anime of the collection.
+// "items" are the active anime of the collection. The ones without relatives also get their group: a later season
+// will find them.
 export function proposeGroups(items: Item[], roots: Map<string, AnimeRoot>): GroupProposal {
   const updates = items.filter(canBeGrouped).flatMap((item) => {
     const root = roots.get(item.sourceId ?? '');
     return root ? [{ item, patch: groupFor(items, root) }] : [];
   });
-  const groups = [...new Set(updates.map(({ patch }) => patch.groupId))].flatMap((groupId) => {
-    const members = [
-      ...items.filter((item) => item.groupId === groupId),
-      ...updates.filter(({ patch }) => patch.groupId === groupId).map(({ item, patch }) => ({ ...item, ...patch })),
-    ];
-    return members.length > 1 ? [toGroup(groupId, sortMembers(members))] : [];
-  });
-  return { groups: groups.sort((a, b) => a.title.localeCompare(b.title)), updates };
-}
-
-// The items of a group that the user rejected are marked as separated, so they are not proposed again.
-export function planGroups({ updates }: GroupProposal, rejected: ReadonlySet<string>): ImportPlan {
-  return {
-    add: [],
-    update: updates.map(({ item, patch }) =>
-      patch.groupId && rejected.has(patch.groupId) ? { item, patch: separatePatch(item) } : { item, patch },
-    ),
-    unchanged: 0,
-    deleted: 0,
-  };
+  return toProposal(items, updates);
 }
 
 // Puts one anime in its group, together with its relatives that have none yet.

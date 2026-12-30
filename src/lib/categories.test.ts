@@ -16,6 +16,15 @@ describe('buildCategories', () => {
     ]);
   });
 
+  it('counts a manga once, whatever its volumes', () => {
+    const items = [
+      makeItem({ type: 'manga', groupId: 'g' }),
+      makeItem({ groupId: 'g', coverUrl: 'volume' }),
+      makeItem({ groupId: 'saga' }),
+    ];
+    expect(buildCategories(items).map(({ type, count }) => [type, count])).toEqual([['book', 1], ['manga', 1]]);
+  });
+
   it('is empty without items', () => {
     expect(buildCategories([])).toEqual([]);
   });

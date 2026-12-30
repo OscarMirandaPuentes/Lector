@@ -2,6 +2,7 @@ import { ActivityIndicator } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
 import type { RegisterOutcome } from '@/lib/books';
+import type { SavedVolume } from '@/lib/volumes';
 
 import { ItemCover } from './item-cover';
 import { Banner } from './ui/banner';
@@ -14,11 +15,18 @@ export type ScanState =
 type ScanBannerProps = {
   state: ScanState;
   onDismiss: () => void;
-  onUndo: (id: string) => void;
+  onUndo: (saved: SavedVolume) => void;
   onOpen: (id: string) => void;
   onAddManually: (isbn: string) => void;
   onRetry: (isbn: string) => void;
 };
+
+// Where the book went. Without its number, the user has to type it in the details.
+function describeSaved({ item, group, previous }: SavedVolume): string {
+  if (group === null) return ['Saved', item.creators.join(', ')].filter(Boolean).join(' · ');
+  if (previous) return `Data added to volume ${item.volume} of ${group}`;
+  return item.volume === null ? `Saved in ${group}. Open it to type its volume.` : `Saved as volume ${item.volume} of ${group}`;
+}
 
 // Turns the scan outcome into a banner with its actions.
 export function ScanBanner({ state, onDismiss, onUndo, onOpen, onAddManually, onRetry }: ScanBannerProps) {
@@ -38,10 +46,10 @@ export function ScanBanner({ state, onDismiss, onUndo, onOpen, onAddManually, on
       return (
         <Banner
           title={outcome.item.title}
-          message={['Saved', outcome.item.creators.join(', ')].filter(Boolean).join(' · ')}
+          message={describeSaved(outcome)}
           leading={<ItemCover uri={outcome.item.coverUrl} width={36} />}
           actions={[
-            { label: 'Undo', onPress: () => onUndo(outcome.item.id) },
+            { label: 'Undo', onPress: () => onUndo(outcome) },
             { label: 'View', onPress: () => onOpen(outcome.item.id) },
           ]}
           onDismiss={onDismiss}

@@ -2,6 +2,7 @@
 
 import { isSeparated, leavePatch, sortMembers } from '@/lib/groups';
 import type { ImportPlan } from '@/lib/import/plan';
+import { numberVolumes } from '@/lib/series';
 import { isPartWord, sharedLength, titleWords, type TitleWord } from '@/lib/text';
 import type { Item } from '@/lib/types';
 
@@ -59,7 +60,7 @@ export type GroupDraft = {
   similar: Item[];
 };
 
-// "items" are the active items of one type.
+// "items" are the active items that can share a group (canShareGroup in lib/groups.ts).
 export function draftGroup(items: Item[], chosenIds: ReadonlySet<string>): GroupDraft {
   const chosen = items.filter((item) => chosenIds.has(item.id));
   const groupIds = new Set(chosen.filter((item) => !isSeparated(item)).flatMap((item) => item.groupId ?? []));
@@ -95,13 +96,15 @@ export function planManualGroup(
   const groupId = inside.length < 2 ? null : (chooseGroupId(members.filter((item) => checked.has(item.id))) ?? newGroupId);
   if (groupId !== null) {
     const kept = members.find((item) => item.groupId === groupId && item.groupCoverUrl);
+    const numbers = numberVolumes(inside);
     for (const item of inside) {
+      const volume = numbers.has(item.id) ? { volume: numbers.get(item.id) } : {};
       if (item.groupId !== groupId) {
         // Its place in the group it leaves means nothing here: it goes after the ones that the user arranged.
         const groupCoverUrl = kept?.groupCoverUrl ?? null;
-        update.push({ item, patch: { groupId, groupTitle: title, groupOrder: null, groupCoverUrl } });
-      } else if (item.groupTitle !== title) {
-        update.push({ item, patch: { groupTitle: title } });
+        update.push({ item, patch: { groupId, groupTitle: title, groupOrder: null, groupCoverUrl, ...volume } });
+      } else if (item.groupTitle !== title || numbers.has(item.id)) {
+        update.push({ item, patch: { groupTitle: title, ...volume } });
       }
     }
   }

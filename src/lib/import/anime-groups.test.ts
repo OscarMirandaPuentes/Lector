@@ -4,7 +4,8 @@ import { separatePatch } from '@/lib/groups';
 import { HttpError } from '@/lib/http';
 import type { AnimeLinks } from '@/lib/lookup/anilist';
 
-import { findAnimeRoots, groupAnime, planGroups, proposeGroups } from './anime-groups';
+import { findAnimeRoots, groupAnime, proposeGroups } from './anime-groups';
+import { planGroups } from './group-proposal';
 
 jest.mock('expo-crypto', () => {
   let next = 0;

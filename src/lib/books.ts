@@ -3,15 +3,16 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { GOOGLE_BOOKS_API_KEY } from '@/lib/config';
-import { findActiveByBarcode, insertItem } from '@/lib/db/items';
+import { findActiveByBarcode } from '@/lib/db/items';
 import { toIsbn13 } from '@/lib/isbn';
 import { bookToNewItem, lookupBook, type BookLookupResult } from '@/lib/lookup/books';
 import type { Item } from '@/lib/types';
+import { saveInSeries, type SavedVolume } from '@/lib/volumes';
 
 export type RegisterOutcome =
   | { kind: 'invalid'; code: string }
   | { kind: 'duplicate'; item: Item }
-  | { kind: 'saved'; item: Item }
+  | ({ kind: 'saved' } & SavedVolume)
   | { kind: 'not_found'; isbn: string }
   | { kind: 'error'; isbn: string; reason: 'network' | 'server' };
 
@@ -36,7 +37,7 @@ export async function registerBook(
   if (result.status === 'error') return { kind: 'error', isbn, reason: result.reason };
 
   try {
-    return { kind: 'saved', item: await insertItem(db, bookToNewItem(result.book)) };
+    return { kind: 'saved', ...(await saveInSeries(db, bookToNewItem(result.book))) };
   } catch (error) {
     // Another save with the same ISBN won the race (unique index): report it as a duplicate.
     const again = await findActiveByBarcode(db, isbn);

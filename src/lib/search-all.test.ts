@@ -119,6 +119,15 @@ describe('the collection in the search', () => {
     expect(await searchCollection(db, 'dune', 'game')).toEqual([]);
   });
 
+  it('does not repeat the volumes of a manga that was found', async () => {
+    const db = await openMigrated();
+    const manga = await insertItem(db, { type: 'manga', barcode: null, title: 'Akira', source: 'manual', groupId: 'g' });
+    const volume = await insertItem(db, { ...dune, title: 'Akira 1', groupId: 'g', volume: 1 });
+    expect(await searchCollection(db, 'akira', null)).toEqual([manga]);
+    expect(await searchCollection(db, 'akira 1', 'manga')).toEqual([volume]);
+    expect(await searchCollection(db, 'akira', 'book')).toEqual([]);
+  });
+
   it('knows which results are already saved', async () => {
     const db = await openMigrated();
     const book = await insertItem(db, dune);

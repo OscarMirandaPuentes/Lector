@@ -18,13 +18,23 @@ import { useItemSaver } from '@/hooks/use-item-saver';
 import { deleteLocalCover, isLocalCover, storeCoverPhoto } from '@/lib/covers';
 import { applyImport, listGroup } from '@/lib/db/items';
 import { pendingSaves } from '@/lib/db/save-queue';
-import { clearOrder, coverUpdates, moveMember, summarizeGroup, toGroup, type ItemGroup } from '@/lib/groups';
+import {
+  clearOrder,
+  coverUpdates,
+  groupType,
+  moveMember,
+  splitVolumes,
+  summarizeGroup,
+  toGroup,
+  type ItemGroup,
+} from '@/lib/groups';
 import type { ImportUpdate } from '@/lib/import/plan';
 import { TYPE_LABEL } from '@/lib/tracking';
+import { describeMissing } from '@/lib/volumes';
 
 const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
 
-// All the items of a group, such as the seasons of an anime. Each one is tracked in its own detail screen.
+// All the items of a group, such as the seasons of an anime or the volumes of a manga. Each one is tracked in its own detail screen.
 export default function GroupScreen() {
   const db = useSQLiteContext();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -119,6 +129,9 @@ export default function GroupScreen() {
 
   const { coverUrl, count, years, status, progress, progressTotal, score } = summarizeGroup(group);
   const isArranged = group.items.some((item) => item.groupOrder !== null);
+  const type = groupType(group.items);
+  const manga = group.items.find((item) => item.type === 'manga');
+  const missing = manga ? describeMissing(splitVolumes(group.items).volumes, manga.volumesTotal) : null;
   return (
     <>
       <FlatList
@@ -148,13 +161,19 @@ export default function GroupScreen() {
               <View style={styles.texts}>
                 <AppText variant="title">{group.title}</AppText>
                 <AppText variant="small" tone="muted">
-                  {[TYPE_LABEL[group.items[0].type], count, years].filter(Boolean).join(' · ')}
+                  {[TYPE_LABEL[type], count, years].filter(Boolean).join(' · ')}
                 </AppText>
-                <TrackingLine tracking={{ type: group.items[0].type, status, progress, progressTotal }} />
+                <TrackingLine tracking={{ type, status, progress, progressTotal }} />
+                {missing && (
+                  <AppText variant="small" tone="muted">
+                    Missing: {missing}
+                  </AppText>
+                )}
                 {score !== null && (
                   <View style={styles.score}>
                     <ScoreBadge score={score} size="detail" />
-                    <AppText tone="muted">Average</AppText>
+                    {/* The score of a manga is its own. */}
+                    {!manga && <AppText tone="muted">Average</AppText>}
                   </View>
                 )}
               </View>
@@ -181,6 +200,13 @@ export default function GroupScreen() {
               </View>
             ) : (
               <>
+                {manga && (
+                  <ListRow
+                    icon="library-outline"
+                    label="Volumes I have"
+                    onPress={() => router.push({ pathname: '/volumes/[id]', params: { id: manga.id } })}
+                  />
+                )}
                 <ListRow
                   icon="create-outline"
                   label="Edit group"

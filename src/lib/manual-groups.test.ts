@@ -79,6 +79,13 @@ describe('planManualGroup', () => {
     expect(plan.update).toHaveLength(2);
   });
 
+  it('accepts a manga with its volumes, and numbers them', () => {
+    const manga = film('m', { type: 'manga', title: 'Vagabond', groupId: 'g', groupTitle: 'Alien' });
+    const volumes = [film('1', { type: 'book', title: 'Vagabond 1', groupId: 'g', groupTitle: 'Alien' }), film('2', { type: 'book', title: 'Vagabond 2' })];
+    const { plan } = save({ members: [manga, volumes[0]], similar: [volumes[1]] }, ['m', '1', '2']);
+    expect(plan.update.map(({ item, patch }) => [item.id, patch.volume])).toEqual([['1', 1], ['2', 2]]);
+  });
+
   it('takes out the unchecked members, and an anime is not grouped again by itself', () => {
     const anime = { type: 'anime', source: 'anilist', sourceId: '7', groupId: 'g', groupTitle: 'Alien' };
     const members = [film('1', anime), film('2', anime), film('3', anime)];

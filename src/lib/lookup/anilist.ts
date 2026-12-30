@@ -15,6 +15,7 @@ type AniListMedia = {
   format?: string | null;
   episodes?: number | null;
   chapters?: number | null;
+  volumes?: number | null;
   startDate?: { year?: number | null };
   description?: string | null;
   coverImage?: { large?: string | null };
@@ -40,6 +41,7 @@ const ENTRY = `fragment entry on Media {
   format
   episodes
   chapters
+  volumes
   startDate { year }
   description(asHtml: false)
   coverImage { large }
@@ -79,6 +81,7 @@ export function parseAniListMedia(type: AniListType, media: AniListMedia): NewIt
     coverUrl: clean(media.coverImage?.large),
     format: type === 'anime' ? (FORMATS[media.format ?? ''] ?? null) : null,
     progressTotal: (type === 'anime' ? media.episodes : media.chapters) || null,
+    volumesTotal: (type === 'manga' && media.volumes) || null,
     source: 'anilist',
     sourceId: String(media.id),
   };
@@ -111,6 +114,28 @@ export async function searchAniListAll(search: string, fetcher: Fetcher = fetchJ
     body: JSON.stringify({ query: ALL_QUERY, variables: { search } }),
   });
   return [...parsePage('anime', response.data?.anime), ...parsePage('manga', response.data?.manga)];
+}
+
+// What AniList says today of one entry. A manga only has volumes once it is finished, and an anime that is still on
+// air only has the ones that were already shown.
+export type AniListCounts = { episodes: number | null; volumes: number | null };
+export type AniListCountsResponse = {
+  data?: {
+    Media?: { episodes?: number | null; volumes?: number | null; nextAiringEpisode?: { episode?: number } | null } | null;
+  } | null;
+};
+
+const COUNTS_QUERY = 'query ($id: Int) { Media(id: $id) { episodes volumes nextAiringEpisode { episode } } }';
+
+export async function fetchAniListCounts(id: string, fetcher: Fetcher = fetchJson): Promise<AniListCounts> {
+  const response = await fetcher<AniListCountsResponse>('https://graphql.anilist.co', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query: COUNTS_QUERY, variables: { id: Number(id) } }),
+  });
+  const media = response.data?.Media;
+  const next = media?.nextAiringEpisode?.episode;
+  return { episodes: media?.episodes || (next ? next - 1 : 0) || null, volumes: media?.volumes || null };
 }
 
 export type AnimeLinks = { id: string; title: string; prequelId: string | null };

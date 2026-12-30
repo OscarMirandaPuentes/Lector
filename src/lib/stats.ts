@@ -1,5 +1,6 @@
 // Numbers of the Stats screen. Pure functions, tested in stats.test.ts.
 
+import { splitVolumes } from '@/lib/groups';
 import { canScore, ITEM_TYPES, PROGRESS_UNIT, progressTotalOf, scoreOf, SCORES } from '@/lib/tracking';
 import type { Item, ItemType } from '@/lib/types';
 
@@ -10,7 +11,7 @@ export type TypeStats = {
   type: ItemType;
   total: number;
   completed: number;
-  // "812 hours". Null if there is nothing to count.
+  // "812 hours", or "116 chapters, 16 volumes" for manga. Null if there is nothing to count.
   amount: string | null;
 };
 
@@ -45,7 +46,10 @@ function describeAmount(type: ItemType, items: Item[]): string | null {
   return `${amount.toLocaleString('en-US')} ${amount === 1 ? unit.replace(/s$/, '') : unit}`;
 }
 
-export function buildStats(items: Item[], today: string): Stats {
+// The volumes of a manga are part of it, so they are only counted there.
+export function buildStats(all: Item[], today: string): Stats {
+  const { entries: items, volumes } = splitVolumes(all);
+  const owned = volumes.length > 0 ? `${volumes.length} ${volumes.length === 1 ? 'volume' : 'volumes'}` : null;
   const completed = items.filter((item) => item.status === 'completed');
   const finishYears = completed.flatMap((item) => (item.finishedAt ? Number(item.finishedAt.slice(0, 4)) : []));
   const lastYear = Math.max(Number(today.slice(0, 4)), ...finishYears);
@@ -61,7 +65,7 @@ export function buildStats(items: Item[], today: string): Stats {
         type,
         total: own.length,
         completed: own.filter((item) => item.status === 'completed').length,
-        amount: describeAmount(type, own),
+        amount: [describeAmount(type, own), type === 'manga' ? owned : null].filter(Boolean).join(', ') || null,
       })),
     years:
       finishYears.length === 0

@@ -105,6 +105,14 @@ describe('adding a result', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('keeps the year that the user remembers, only for something completed', async () => {
+    const db = await openMigrated();
+    const choices = { ...NO_CHOICES, finishedAt: '1999' };
+    expect(await addFromCatalog(db, alien, { ...choices, status: 'completed' })).toMatchObject({ item: { finishedAt: '1999', startedAt: null } });
+    const other = { ...alien, title: 'Aliens', sourceId: '679' };
+    expect(await addFromCatalog(db, other, { ...choices, status: 'planned' })).toMatchObject({ item: { finishedAt: null } });
+  });
+
   it('warns about a title that came from another source', async () => {
     const db = await openMigrated();
     const steam = await insertItem(db, { type: 'game', barcode: null, title: 'DARK SOULS\u2122 III', source: 'steam', sourceId: '374320' });

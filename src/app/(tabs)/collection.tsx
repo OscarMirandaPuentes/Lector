@@ -16,7 +16,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { buildCategories } from '@/lib/categories';
 import { countActiveByType, listItems, type TypeCounts } from '@/lib/db/items';
 import { getItemsView, saveItemsView, type ItemsView } from '@/lib/db/preferences';
-import { buildEntries, summarizeGroup, type CollectionEntry } from '@/lib/groups';
+import { buildEntries, canShareGroup, splitVolumes, summarizeGroup, type CollectionEntry } from '@/lib/groups';
 import { ITEM_TYPES, scoreOfItem, STATUS_CHOICES, TYPE_PLURAL_LABEL } from '@/lib/tracking';
 import type { Item, ItemStatus, ItemType } from '@/lib/types';
 
@@ -93,6 +93,7 @@ export default function CollectionScreen() {
         type: type === 'all' ? null : type,
         status: status === 'any' ? null : status,
         search: debouncedSearch,
+        followSeries: true,
       };
       void Promise.all([listItems(db, filter), countActiveByType(db)]).then(([list, byType]) => {
         if (!active) return;
@@ -169,7 +170,7 @@ export default function CollectionScreen() {
   const categories = useMemo(() => buildCategories(items), [items]);
 
   // The number of items goes in the title bar, so it takes no space from the list.
-  const itemCount = counts === null ? null : items.length;
+  const itemCount = useMemo(() => (counts === null ? null : splitVolumes(items).entries.length), [counts, items]);
   useLayoutEffect(() => {
     navigation.setOptions({
       headerTitle: isSelecting ? 'Group items' : undefined,
@@ -225,7 +226,7 @@ export default function CollectionScreen() {
   const categoryWidth = Math.floor((contentWidth - Spacing.sm * (CATEGORY_COLUMNS - 1)) / CATEGORY_COLUMNS);
   const categoryRow = CATEGORY_TILE_HEIGHT + Spacing.sm;
 
-  // A group has items of one type, so the first choice decides it.
+  // The first choice decides what can be in the group: items of its type, or a manga and its volumes.
   const chosen = [...(selection?.values() ?? [])];
   const selectionOf = (entry: CollectionEntry) => {
     if (!selection) return { onLongPress: toggle };
@@ -233,7 +234,7 @@ export default function CollectionScreen() {
     return {
       onLongPress: toggle,
       selected: members.every((item) => selection.has(item.id)),
-      disabled: chosen.length > 0 && chosen[0].type !== members[0].type,
+      disabled: chosen.length > 0 && !canShareGroup(chosen[0].type, members[0].type),
     };
   };
 

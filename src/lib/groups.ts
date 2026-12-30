@@ -5,7 +5,7 @@
 import type { ImportUpdate } from '@/lib/import/plan';
 import { titleNumbers } from '@/lib/text';
 import { canScore, progressTotalOf, scoreOf, TYPE_PLURAL_LABEL, type Tracking } from '@/lib/tracking';
-import type { Item, ItemPatch } from '@/lib/types';
+import type { Item, ItemPatch, ItemType } from '@/lib/types';
 
 const SEPARATED = 'own:';
 const NO_GROUP = { groupId: null, groupTitle: null, groupOrder: null, groupCoverUrl: null } satisfies ItemPatch;
@@ -20,9 +20,31 @@ export function separatePatch(item: Item): ItemPatch {
   return { ...NO_GROUP, groupId: `${SEPARATED}${item.id}` };
 }
 
-// Takes an item out of its group. Only the anime from AniList is grouped by itself, so the rest needs no mark.
+// Takes an item out of its group. The rest is never grouped by itself, so it needs no mark.
 export function leavePatch(item: Item): ItemPatch {
-  return item.type === 'anime' && item.source === 'anilist' ? separatePatch(item) : NO_GROUP;
+  const joinsByItself = item.type === 'anime' ? item.source === 'anilist' : isSeriesType(item.type);
+  return joinsByItself ? separatePatch(item) : NO_GROUP;
+}
+
+function isSeriesType(type: ItemType): boolean {
+  return type === 'book' || type === 'manga';
+}
+
+// The items of a group have the same type, except the volumes of a manga: they are books.
+export function canShareGroup(a: ItemType, b: ItemType): boolean {
+  return a === b || (isSeriesType(a) && isSeriesType(b));
+}
+
+// A group with a manga is that manga, whatever its volumes are.
+export function groupType(items: Item[]): ItemType {
+  return items.some((item) => item.type === 'manga') ? 'manga' : items[0].type;
+}
+
+// Tells the volumes of the manga in the list apart, because they are not entries of their own.
+export function splitVolumes(items: Item[]): { entries: Item[]; volumes: Item[] } {
+  const series = new Set(items.flatMap((item) => (item.type === 'manga' && item.groupId ? item.groupId : [])));
+  const isVolume = (item: Item) => item.type === 'book' && item.groupId !== null && series.has(item.groupId);
+  return { entries: items.filter((item) => !isVolume(item)), volumes: items.filter(isVolume) };
 }
 
 export function isSeparated(item: Item): boolean {
@@ -37,7 +59,7 @@ export type CollectionEntry =
 
 // By the number in the title if it orders all of them ("Rocky", "Rocky II"). Otherwise, oldest first, and the ones of
 // the same year by title. Infinity minus Infinity is not a number, so two items without a year go on to the title.
-function sortAutomatically(items: Item[]): Item[] {
+function sortByTitle(items: Item[]): Item[] {
   const numbers = titleNumbers(items.map((item) => item.title));
   if (numbers) {
     const byId = new Map(items.map((item, index) => [item.id, numbers[index]]));
@@ -48,6 +70,17 @@ function sortAutomatically(items: Item[]): Item[] {
       (a.releaseYear ?? Infinity) - (b.releaseYear ?? Infinity) ||
       a.title.localeCompare(b.title, undefined, { numeric: true }),
   );
+}
+
+// First the manga, then its volumes by their number, and then the rest.
+function sortAutomatically(items: Item[]): Item[] {
+  const volumes = items.filter((item) => item.type === 'book' && item.volume !== null);
+  const others = items.filter((item) => !volumes.includes(item));
+  return [
+    ...sortByTitle(others.filter((item) => item.type === 'manga')),
+    ...volumes.sort((a, b) => (a.volume ?? 0) - (b.volume ?? 0) || a.title.localeCompare(b.title)),
+    ...sortByTitle(others.filter((item) => item.type !== 'manga')),
+  ];
 }
 
 // The order that the user arranged goes first. What joined the group later goes after it, in the automatic order.
@@ -121,8 +154,22 @@ function groupStatus(items: Item[]): Tracking['status'] {
   return statuses.size === 2 && statuses.has('completed') && statuses.has('planned') ? 'in_progress' : 'mixed';
 }
 
+// Different volumes: two editions of the same number are one. A book without a number is another one.
+export function countVolumes(books: Item[]): number {
+  const numbers = books.flatMap((book) => book.volume ?? []);
+  return new Set(numbers).size + books.length - numbers.length;
+}
+
+// "12 of 16 volumes". Without the total, or with more volumes than it says, only "12 volumes".
+export function volumesLabel(owned: number, total: number | null): string {
+  const unit = (total !== null && total >= owned ? total : owned) === 1 ? 'volume' : 'volumes';
+  return total !== null && total >= owned ? `${owned} of ${total} ${unit}` : `${owned} ${unit}`;
+}
+
 // Seasons only if all of them are; anime and series can also have films and specials.
 function countLabel(items: Item[]): string {
+  const { entries, volumes } = splitVolumes(items);
+  if (volumes.length > 0) return volumesLabel(countVolumes(volumes), entries.length === 1 ? entries[0].volumesTotal : null);
   const [{ type }] = items;
   const isEpisodic = type === 'anime' || type === 'series';
   const unit = isEpisodic
@@ -144,15 +191,18 @@ export type GroupSummary = {
   score: number | null;
 };
 
-export function summarizeGroup({ coverUrl, items }: ItemGroup): GroupSummary {
+// The status, the progress and the score of a manga are its own, not the ones of its volumes.
+export function summarizeGroup({ coverUrl, items: members }: ItemGroup): GroupSummary {
+  const type = groupType(members);
+  const items = type === 'manga' ? members.filter((item) => item.type === type) : members;
   const years = items.flatMap((item) => item.releaseYear ?? []);
   const [from, to] = [Math.min(...years), Math.max(...years)];
   const tracked = items.some((item) => item.progress !== null);
   const totals = items.map(progressTotalOf);
   const ratings = items.flatMap((item) => (canScore(item.status) ? (item.rating ?? []) : []));
   return {
-    coverUrl: coverUrl ?? items.find((item) => item.coverUrl)?.coverUrl ?? null,
-    count: countLabel(items),
+    coverUrl: coverUrl ?? [...items, ...members].find((item) => item.coverUrl)?.coverUrl ?? null,
+    count: countLabel(members),
     years: years.length === 0 ? null : from === to ? String(from) : `${from}-${to}`,
     status: groupStatus(items),
     progress: tracked ? items.reduce((sum, item) => sum + (item.progress ?? 0), 0) : null,

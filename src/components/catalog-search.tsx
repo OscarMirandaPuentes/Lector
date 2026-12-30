@@ -6,7 +6,7 @@ import { ActivityIndicator, FlatList, Keyboard, StyleSheet, View } from 'react-n
 import { Spacing, TouchSize } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { addFromCatalog, type AddChoices, type AddOutcome, type CatalogFailure } from '@/lib/catalog';
-import { listSavedRefs, softDeleteItem } from '@/lib/db/items';
+import { listSavedRefs } from '@/lib/db/items';
 import { pendingSaves } from '@/lib/db/save-queue';
 import { groupAnime } from '@/lib/import/anime-groups';
 import { toIsbn13 } from '@/lib/isbn';
@@ -25,6 +25,7 @@ import {
 } from '@/lib/search-all';
 import { ITEM_TYPES, TYPE_LABEL, TYPE_PLURAL_LABEL } from '@/lib/tracking';
 import type { Item, ItemType, NewItemInput } from '@/lib/types';
+import { undoSave, type SavedVolume } from '@/lib/volumes';
 
 import { AddPreview } from './add-preview';
 import { CatalogRow } from './catalog-row';
@@ -152,7 +153,7 @@ export function CatalogSearch() {
   const add = async (entry: NewItemInput, choices: AddChoices) => {
     try {
       const outcome = await addFromCatalog(db, entry, choices);
-      setNotice({ kind: 'outcome', outcome });
+      setNotice({ kind: 'outcome', outcome, group: (outcome.kind === 'saved' && outcome.group) || undefined });
       if (search) readCollection(search).catch(() => {});
       if (outcome.kind === 'saved') {
         // Without waiting: the item is already saved. If it fails, Settings > Group anime seasons finds it later.
@@ -168,8 +169,8 @@ export function CatalogSearch() {
     setPreviewed(null);
   };
 
-  const undo = async (id: string) => {
-    await softDeleteItem(db, id);
+  const undo = async (saved: SavedVolume) => {
+    await undoSave(db, saved);
     setNotice(null);
     if (search) readCollection(search).catch(() => {});
   };
@@ -275,7 +276,7 @@ export function CatalogSearch() {
 
       {notice && (
         <View style={styles.banner}>
-          <AddNotice notice={notice} onDismiss={() => setNotice(null)} onUndo={(id) => void undo(id)} />
+          <AddNotice notice={notice} onDismiss={() => setNotice(null)} onUndo={(saved) => void undo(saved)} />
         </View>
       )}
       {previewed && (
@@ -322,7 +323,7 @@ function AddManually({ type, isbn }: { type: ItemType | null; isbn?: string }) {
 type AddNoticeProps = {
   notice: Notice;
   onDismiss: () => void;
-  onUndo: (id: string) => void;
+  onUndo: (saved: SavedVolume) => void;
 };
 
 function AddNotice({ notice, onDismiss, onUndo }: AddNoticeProps) {
@@ -337,9 +338,10 @@ function AddNotice({ notice, onDismiss, onUndo }: AddNoticeProps) {
       />
     );
   }
-  const { kind, item } = notice.outcome;
+  const { outcome } = notice;
+  const { item } = outcome;
   const view = { label: 'View', onPress: () => openItem(item.id) };
-  if (kind === 'duplicate') {
+  if (outcome.kind === 'duplicate') {
     return (
       <Banner
         title="Already in your collection"
@@ -355,7 +357,7 @@ function AddNotice({ notice, onDismiss, onUndo }: AddNoticeProps) {
       title={item.title}
       message={notice.group ? `Saved in the group ${notice.group}` : 'Saved'}
       leading={<ItemCover uri={item.coverUrl} width={36} />}
-      actions={[{ label: 'Undo', onPress: () => onUndo(item.id) }, view]}
+      actions={[{ label: 'Undo', onPress: () => onUndo(outcome) }, view]}
       onDismiss={onDismiss}
     />
   );

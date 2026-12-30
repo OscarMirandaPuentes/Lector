@@ -26,6 +26,16 @@ it('counts what was completed and consumed in each category', () => {
   ]);
 });
 
+it('counts the volumes only as part of their manga', () => {
+  const volume = (number: number) => makeItem({ groupId: 'g', volume: number, status: 'completed', pageCount: 200, rating: 50, finishedAt: '2020' });
+  const manga = makeItem({ type: 'manga', groupId: 'g', status: 'completed', progressTotal: 116, rating: 90, finishedAt: '2016' });
+  const stats = buildStats([manga, volume(1), volume(2)], TODAY);
+  expect(stats).toMatchObject({ total: 1, completed: 1, scored: 1, average: 9, undated: 0 });
+  expect(stats.byType).toEqual([{ type: 'manga', total: 1, completed: 1, amount: '116 chapters, 2 volumes' }]);
+  expect(stats.years.filter(({ count }) => count > 0)).toEqual([]);
+  expect(stats.older).toBe(1);
+});
+
 it('gives every year until today, and says what is left out', () => {
   const finished = (finishedAt: string | null, status: 'completed' | 'dropped' = 'completed') =>
     makeItem({ status, finishedAt });

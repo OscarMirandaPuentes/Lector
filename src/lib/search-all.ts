@@ -11,6 +11,7 @@ import {
   type CatalogFailure,
 } from '@/lib/catalog';
 import { listItems, type SavedRef } from '@/lib/db/items';
+import { splitVolumes } from '@/lib/groups';
 import { toIsbn13 } from '@/lib/isbn';
 import { searchAniListAll } from '@/lib/lookup/anilist';
 import { searchTmdbAll } from '@/lib/lookup/tmdb';
@@ -30,8 +31,10 @@ export type SearchResult = {
 
 export const NO_RESULTS: SearchResult = { sections: [], failures: [] };
 
-export function searchCollection(db: SQLiteDatabase, query: string, type: ItemType | null): Promise<Item[]> {
-  return listItems(db, { search: toIsbn13(query) ?? query, type, limit: COLLECTION_LIMIT });
+// The volumes of a manga that was found are not repeated under it.
+export async function searchCollection(db: SQLiteDatabase, query: string, type: ItemType | null): Promise<Item[]> {
+  const found = await listItems(db, { search: toIsbn13(query) ?? query, type, followSeries: true });
+  return splitVolumes(found).entries.slice(0, COLLECTION_LIMIT);
 }
 
 // An ISBN that is already in the collection needs no request.

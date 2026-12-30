@@ -3,10 +3,11 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
 import { storeCoverPhoto } from '@/lib/covers';
-import { findActiveByBarcode, insertItem } from '@/lib/db/items';
+import { findActiveByBarcode, updateItem } from '@/lib/db/items';
 import { validateManualInput, type ManualErrors, type ManualItemInput } from '@/lib/manual-input';
 import { todayDate, withStatus } from '@/lib/tracking';
 import type { Item, ItemType } from '@/lib/types';
+import { saveInSeries } from '@/lib/volumes';
 
 export type ManualItemResult =
   | { kind: 'saved'; item: Item }
@@ -31,5 +32,8 @@ export async function createManualItem(
 
   const coverUrl = coverPhotoUri ? await storeCoverPhoto(coverPhotoUri) : null;
   const entry = withStatus(validation.item, validation.item.status ?? null, todayDate());
-  return { kind: 'saved', item: await insertItem(db, { ...entry, coverUrl }) };
+  const { item } = await saveInSeries(db, { ...entry, coverUrl });
+  // A volume that was already there may have a cover from the internet: the photo of the user goes first.
+  const isShown = coverUrl === null || item.coverUrl === coverUrl;
+  return { kind: 'saved', item: isShown ? item : ((await updateItem(db, item.id, { coverUrl })) ?? item) };
 }

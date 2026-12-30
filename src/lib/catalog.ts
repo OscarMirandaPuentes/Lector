@@ -9,9 +9,9 @@ import {
   findActiveByBarcode,
   findActiveBySource,
   findSimilarTitle,
-  insertItem,
   listStaleItems,
   markFetched,
+  saveEpisodesText,
   updateItem,
 } from '@/lib/db/items';
 import { HttpError } from '@/lib/http';
@@ -22,6 +22,7 @@ import { isTokenFresh, requestIgdbToken, searchIgdb } from '@/lib/lookup/igdb';
 import { fetchTmdbDetails, searchTmdb } from '@/lib/lookup/tmdb';
 import { ownedByDefault, todayDate, withStatus } from '@/lib/tracking';
 import type { GamePlatform, Item, ItemPatch, ItemStatus, ItemType, NewItemInput } from '@/lib/types';
+import { saveInSeries, type SavedVolume } from '@/lib/volumes';
 
 // missing_key: the user has not saved the key. credentials: the service rejected it.
 // busy: too many requests (429).
@@ -129,19 +130,21 @@ export async function completeEntry(entry: NewItemInput): Promise<NewItemInput> 
   return (await fetchDetails(entry).catch(() => null)) ?? entry;
 }
 
-export type AddChoices = { status: ItemStatus | null; platforms: GamePlatform[] };
-export type AddOutcome = { kind: 'saved' | 'duplicate'; item: Item };
+// finishedAt: only for something that is added as completed.
+export type AddChoices = { status: ItemStatus | null; platforms: GamePlatform[]; finishedAt?: string | null };
+export type AddOutcome = ({ kind: 'saved' } & SavedVolume) | { kind: 'duplicate'; item: Item };
 
 // Saves what the user saw in the preview, with their choices.
 export async function addFromCatalog(
   db: SQLiteDatabase,
   entry: NewItemInput,
-  { status, platforms }: AddChoices,
+  { status, platforms, finishedAt = null }: AddChoices,
 ): Promise<AddOutcome> {
   const same = await findSame(db, entry);
   if (same) return { kind: 'duplicate', item: same };
   const chosen = withStatus({ ...entry, platforms, owned: ownedByDefault(entry.type) }, status, todayDate());
-  return { kind: 'saved', item: await insertItem(db, chosen) };
+  const dated = status === 'completed' && finishedAt ? { ...chosen, finishedAt } : chosen;
+  return { kind: 'saved', ...(await saveInSeries(db, dated)) };
 }
 
 // Only TMDB needs a second request.
@@ -166,6 +169,8 @@ export async function refreshStaleItems(db: SQLiteDatabase, now: Date = new Date
     if (!item.coverUrl?.startsWith('file:')) patch.coverUrl = fresh.coverUrl ?? null;
     if (fresh.progressTotal) patch.progressTotal = fresh.progressTotal;
     await updateItem(db, item.id, patch);
+    // The names of the episodes are data of TMDB too. They are asked again when the user opens them.
+    await saveEpisodesText(db, item.id, null);
     await markFetched(db, item.id);
   }
 }

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { summarizeGroup, type ItemGroup } from '@/lib/groups';
+import { groupType, summarizeGroup, type ItemGroup } from '@/lib/groups';
 import {
   FORMAT_LABEL,
   progressTotalOf,
@@ -75,16 +75,17 @@ type GroupRowProps = {
   onPress: (groupId: string) => void;
 } & RowSelection;
 
-// One row for all the seasons of a group.
+// One row for all the seasons of a group, or for a manga with its volumes.
 export const GroupRow = memo(function GroupRow({ group, showType, onPress, ...selection }: GroupRowProps) {
   const { coverUrl, count, years, status, progress, progressTotal, score } = summarizeGroup(group);
+  const type = groupType(group.items);
   return (
     <Row
       id={group.id}
       title={group.title}
       coverUrl={coverUrl}
-      details={join([showType ? TYPE_LABEL[group.items[0].type] : null, count, years])}
-      tracking={{ type: group.items[0].type, status, progress, progressTotal }}
+      details={join([showType ? TYPE_LABEL[type] : null, count, years])}
+      tracking={{ type, status, progress, progressTotal }}
       score={score}
       onPress={() => onPress(group.id)}
       {...selection}
