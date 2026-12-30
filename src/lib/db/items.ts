@@ -7,7 +7,6 @@ import type { ImportPlan } from '@/lib/import/plan';
 import { cleanPlatforms } from '@/lib/platforms';
 import { planMerge } from '@/lib/sync/merge';
 import { buildSearchText, foldText, titleKey } from '@/lib/text';
-import { ITEM_TYPES } from '@/lib/tracking';
 import type {
   Item,
   ItemCondition,
@@ -323,46 +322,39 @@ export async function saveEpisodesText(db: SQLiteDatabase, id: string, text: str
   await db.runAsync('UPDATE items SET episodes = ? WHERE id = ?', [text, id]);
 }
 
+const placeholders = (values: unknown[]) => values.map(() => '?').join(', ');
+
 function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
-// A book whose group has a manga is one of its volumes. "manga" can be narrowed with another condition.
-function isVolume(condition = ''): string {
-  return `(items.type = 'book' AND EXISTS (SELECT 1 FROM items AS manga WHERE manga.type = 'manga'
-    AND manga.group_id = items.group_id AND manga.deleted_at IS NULL ${condition}))`;
-}
+// A book whose group has a manga is one of its volumes.
+const IS_VOLUME = `(items.type = 'book' AND EXISTS (SELECT 1 FROM items AS manga WHERE manga.type = 'manga'
+  AND manga.group_id = items.group_id AND manga.deleted_at IS NULL))`;
 
 export type ItemFilter = {
   type?: ItemType | null;
-  // 'none' selects the backlog: the items without a status.
-  status?: ItemStatus | 'none' | null;
+  status?: ItemStatus | null;
   search?: string;
-  // The volumes of a manga have its type and its status, so they are found with it and not among the books.
+  // The volumes of a manga have its type, so they are found with it and not among the books.
   followSeries?: boolean;
   // The newest ones, up to this number.
   limit?: number;
 };
 
-// Active items that match the filter, newest first.
+// Active items that match the filter, newest first. The Collection has more filters, in lib/filters.ts.
 // The search ignores case and accents (see lib/text.ts).
 export async function listItems(db: SQLiteDatabase, filter: ItemFilter = {}): Promise<Item[]> {
   const conditions = ['deleted_at IS NULL'];
   const params: (string | number | null)[] = [];
   if (filter.type) {
-    const withVolumes = filter.type === 'manga' ? `OR ${isVolume()}` : `AND NOT ${isVolume()}`;
+    const withVolumes = filter.type === 'manga' ? `OR ${IS_VOLUME}` : `AND NOT ${IS_VOLUME}`;
     conditions.push(`(type = ? ${filter.followSeries ? withVolumes : ''})`);
     params.push(filter.type);
   }
   if (filter.status) {
-    const status = filter.status === 'none' ? null : filter.status;
-    if (filter.followSeries) {
-      conditions.push(`((status IS ? AND NOT ${isVolume()}) OR ${isVolume('AND manga.status IS ?')})`);
-      params.push(status, status);
-    } else {
-      conditions.push('status IS ?');
-      params.push(status);
-    }
+    conditions.push('status = ?');
+    params.push(filter.status);
   }
   const term = foldText((filter.search ?? '').trim());
   if (term) {
@@ -390,7 +382,7 @@ export async function listGroup(db: SQLiteDatabase, groupId: string): Promise<It
 // Active games linked to any of these Steam apps.
 export async function listSteamGames(db: SQLiteDatabase, appIds: string[]): Promise<Item[]> {
   if (appIds.length === 0) return [];
-  const marks = appIds.map(() => '?').join(', ');
+  const marks = placeholders(appIds);
   const rows = await db.getAllAsync<ItemRow>(
     `SELECT ${COLUMNS} FROM items
      WHERE type = 'game' AND deleted_at IS NULL
@@ -409,18 +401,6 @@ export async function getLastManualItem(db: SQLiteDatabase, type: ItemType): Pro
     [type],
   );
   return row ? fromRow(row) : null;
-}
-
-export type TypeCounts = Record<ItemType, number>;
-
-// A manga counts once, whatever its volumes.
-export async function countActiveByType(db: SQLiteDatabase): Promise<TypeCounts> {
-  const rows = await db.getAllAsync<{ type: string; total: number }>(
-    `SELECT type, COUNT(*) AS total FROM items WHERE deleted_at IS NULL AND NOT ${isVolume()} GROUP BY type`,
-  );
-  const counts: TypeCounts = { book: 0, game: 0, anime: 0, manga: 0, series: 0, movie: 0 };
-  for (const type of ITEM_TYPES) counts[type] = rows.find((row) => row.type === type)?.total ?? 0;
-  return counts;
 }
 
 export async function insertItem(db: SQLiteDatabase, input: NewItemInput): Promise<Item> {
@@ -478,17 +458,24 @@ export async function updateItem(db: SQLiteDatabase, id: string, patch: ItemPatc
 }
 
 export async function softDeleteItem(db: SQLiteDatabase, id: string): Promise<void> {
-  const now = nowIso();
-  await db.runAsync('UPDATE items SET deleted_at = ?, updated_at = ? WHERE id = ? AND deleted_at IS NULL', [
-    now,
-    now,
-    id,
-  ]);
+  await softDeleteItems(db, [id]);
 }
 
-// Reverts a soft delete. Fails if another item with the same barcode or source was saved in the meantime.
-export async function restoreItem(db: SQLiteDatabase, id: string): Promise<void> {
-  await db.runAsync('UPDATE items SET deleted_at = NULL, updated_at = ? WHERE id = ?', [nowIso(), id]);
+// All of them or, if something fails, none.
+export async function softDeleteItems(db: SQLiteDatabase, ids: string[]): Promise<void> {
+  const now = nowIso();
+  await db.runAsync(
+    `UPDATE items SET deleted_at = ?, updated_at = ? WHERE id IN (${placeholders(ids)}) AND deleted_at IS NULL`,
+    [now, now, ...ids],
+  );
+}
+
+// Reverts softDeleteItems. Fails if another item with the same barcode or source was saved in the meantime.
+export async function restoreItems(db: SQLiteDatabase, ids: string[]): Promise<void> {
+  await db.runAsync(`UPDATE items SET deleted_at = NULL, updated_at = ? WHERE id IN (${placeholders(ids)})`, [
+    nowIso(),
+    ...ids,
+  ]);
 }
 
 // Empties the library for good. The only place that removes rows: soft-deleted items would block

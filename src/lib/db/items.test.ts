@@ -5,7 +5,6 @@ import { makeItem } from '@/lib/__fixtures__/item';
 import { convertOldPlatform, PLATFORM_NAMES } from '@/lib/platforms';
 
 import {
-  countActiveByType,
   eraseAllItems,
   exportAllItems,
   findActiveByBarcode,
@@ -14,7 +13,9 @@ import {
   insertItem,
   listItems,
   listSteamGames,
+  restoreItems,
   softDeleteItem,
+  softDeleteItems,
   updateItem,
 } from './items';
 import { migrateDbIfNeeded } from './migrations';
@@ -121,23 +122,22 @@ describe('items', () => {
 
     expect(await titles({})).toHaveLength(3);
     expect(await titles({ type: 'game', status: 'completed' })).toEqual(['Pokémon']);
-    expect(await titles({ type: 'game', status: 'none' })).toEqual(['100% Orange Juice']);
     expect(await titles({ type: 'game', limit: 1 })).toHaveLength(1);
     expect(await titles({ search: 'pokemon' })).toEqual(['Pokémon']);
     expect(await titles({ search: '100%' })).toEqual(['100% Orange Juice']);
 
     await softDeleteItem(db, movie.id);
-    expect(await countActiveByType(db)).toEqual({ book: 0, game: 2, anime: 0, manga: 0, series: 0, movie: 0 });
+    expect(await titles({})).toHaveLength(2);
   });
 
   it('finds the volumes of a manga with it, and not among the books', async () => {
     const db = await openMigrated();
     const add = (type: 'book' | 'manga', title: string, extra = {}) =>
       insertItem(db, { type, barcode: null, title, source: 'manual', groupId: 'g', ...extra });
-    const manga = await add('manga', 'Dimension W', { status: 'completed' });
+    const manga = await add('manga', 'Dimension W');
     await add('book', 'Dimension W 1', { volume: 1 });
     await add('book', 'Dimension W 2', { volume: 2, status: 'in_progress' });
-    await add('book', 'Dune', { groupId: 'saga', status: 'completed' });
+    await add('book', 'Dune', { groupId: 'saga' });
     await add('book', 'Emma', { groupId: null });
     const titles = async (filter: Parameters<typeof listItems>[1]) =>
       (await listItems(db, { ...filter, followSeries: true })).map((item) => item.title).sort();
@@ -145,17 +145,36 @@ describe('items', () => {
     const series = ['Dimension W', 'Dimension W 1', 'Dimension W 2'];
     expect(await titles({ type: 'manga' })).toEqual(series);
     expect(await titles({ type: 'book' })).toEqual(['Dune', 'Emma']);
-    expect(await titles({ status: 'completed' })).toEqual([...series, 'Dune']);
-    expect(await titles({ status: 'none' })).toEqual(['Emma']);
-    expect(await titles({ status: 'in_progress' })).toEqual([]);
-    expect(await titles({ type: 'manga', status: 'completed', search: 'w 2' })).toEqual(['Dimension W 2']);
+    expect(await titles({ type: 'manga', search: 'w 2' })).toEqual(['Dimension W 2']);
     // Home reads the volumes as books of their own.
     expect(await listItems(db, { status: 'in_progress' })).toHaveLength(1);
-    expect(await countActiveByType(db)).toMatchObject({ manga: 1, book: 2 });
 
     await softDeleteItem(db, manga.id);
     expect(await titles({ type: 'book' })).toHaveLength(4);
-    expect(await countActiveByType(db)).toMatchObject({ manga: 0, book: 4 });
+  });
+
+  it('deletes several items at once and brings them back', async () => {
+    const db = await openMigrated();
+    const add = (title: string, sourceId: string) =>
+      insertItem(db, { type: 'game', barcode: null, title, source: 'steam', sourceId });
+    const [hades, celeste, portal] = [await add('Hades', '1'), await add('Celeste', '2'), await add('Portal 2', '3')];
+    const titles = async () => (await listItems(db)).map((item) => item.title).sort();
+
+    await softDeleteItems(db, [hades.id, celeste.id]);
+    expect(await titles()).toEqual(['Portal 2']);
+    const deleted = await getItemById(db, hades.id);
+    expect(deleted?.deletedAt).not.toBeNull();
+    // The deletion is synced as a change.
+    expect(deleted?.updatedAt).toBe(deleted?.deletedAt);
+
+    await restoreItems(db, [hades.id, celeste.id]);
+    expect(await titles()).toEqual(['Celeste', 'Hades', 'Portal 2']);
+
+    // The same game was added again: nothing is restored, not even the others.
+    await softDeleteItems(db, [celeste.id, portal.id]);
+    await add('Portal 2', '3');
+    await expect(restoreItems(db, [celeste.id, portal.id])).rejects.toThrow();
+    expect(await titles()).toEqual(['Hades', 'Portal 2']);
   });
 
   it('finds the active games of some Steam apps, whatever their source is', async () => {

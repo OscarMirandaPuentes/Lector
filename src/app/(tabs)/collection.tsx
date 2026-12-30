@@ -1,32 +1,48 @@
 import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
-import { BackHandler, FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, BackHandler, FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { CATEGORY_TILE_HEIGHT, CategoryTile } from '@/components/category-tile';
 import { CoverTile } from '@/components/cover-tile';
+import { FilterButton } from '@/components/filter-button';
 import { GroupRow, ITEM_ROW_HEIGHT, ItemRow } from '@/components/item-row';
+import { SelectionBar } from '@/components/selection-bar';
 import { AppText } from '@/components/ui/app-text';
+import { Banner } from '@/components/ui/banner';
 import { IconButton } from '@/components/ui/icon-button';
 import { Select, type Choice } from '@/components/ui/select';
 import { TextButton } from '@/components/ui/text-button';
 import { TextField } from '@/components/ui/text-field';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { buildCategories } from '@/lib/categories';
-import { countActiveByType, listItems, type TypeCounts } from '@/lib/db/items';
-import { getItemsView, saveItemsView, type ItemsView } from '@/lib/db/preferences';
-import { buildEntries, canShareGroup, splitVolumes, summarizeGroup, type CollectionEntry } from '@/lib/groups';
+import { listItems, restoreItems, softDeleteItems } from '@/lib/db/items';
+import { getItemsView, getSortOrder, saveItemsView, type ItemsView } from '@/lib/db/preferences';
+import { pendingSaves } from '@/lib/db/save-queue';
+import {
+  countActive,
+  filterItems,
+  NO_FILTERS,
+  parseFilters,
+  parseSort,
+  sortEntries,
+  withTypes,
+  type SortOrder,
+  type StatusChoice,
+} from '@/lib/filters';
+import { buildEntries, membersOf, splitVolumes, summarizeGroup, type CollectionEntry } from '@/lib/groups';
+import { describeDeletion } from '@/lib/selection';
 import { ITEM_TYPES, scoreOfItem, STATUS_CHOICES, TYPE_PLURAL_LABEL } from '@/lib/tracking';
-import type { Item, ItemStatus, ItemType } from '@/lib/types';
+import type { Item, ItemType } from '@/lib/types';
 
 const SEARCH_DELAY_MS = 200;
 const COVER_MIN_WIDTH = 104;
 const MIN_COVER_COLUMNS = 3;
 const CATEGORY_COLUMNS = 2;
 
-type TypeFilter = ItemType | 'all';
-type StatusFilter = ItemStatus | 'none' | 'any';
+// The droplists choose one. Null is not an option: several are chosen in the page of filters.
+type TypeFilter = ItemType | 'all' | null;
+type StatusFilter = StatusChoice | 'any' | null;
 type CollectionView = ItemsView | 'categories';
 
 const STATUS_OPTIONS: Choice<StatusFilter>[] = [
@@ -44,39 +60,53 @@ const openAdd = () => router.navigate('/add');
 const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
 const openGroup = (id: string) => router.push({ pathname: '/group/[id]', params: { id } });
 
-function membersOf(entry: CollectionEntry): Item[] {
-  return entry.kind === 'group' ? entry.group.items : [entry.item];
+// What a droplist shows for the choices of its filter.
+function onlyChoice<T, All>(choices: T[], all: All): T | All | null {
+  if (choices.length === 0) return all;
+  return choices.length === 1 ? choices[0] : null;
 }
 
 // Everything the user tracks, as a list, as covers or by category.
 export default function CollectionScreen() {
   const db = useSQLiteContext();
   const navigation = useNavigation();
-  const { colors } = useTheme();
   const window = useWindowDimensions();
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
-  const [type, setType] = useState<TypeFilter>('all');
-  const [status, setStatus] = useState<StatusFilter>('any');
-  // Null until the saved preference is read, so the list does not change in front of the user.
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [sort, setSort] = useState<SortOrder>('added');
+  // Null until the saved preferences are read, so the list does not change in front of the user.
   const [itemsView, setItemsView] = useState<ItemsView | null>(null);
   const [showCategories, setShowCategories] = useState(false);
   // The user came from the categories, so the back button returns to them.
   const [cameFromCategories, setCameFromCategories] = useState(false);
-  const [items, setItems] = useState<Item[]>([]);
-  const [counts, setCounts] = useState<TypeCounts | null>(null);
-  // Items chosen to be grouped, by id. Null: the user is not choosing.
+  // Every active item, and the ones that the search found. The filters do not read the database again.
+  const [library, setLibrary] = useState<{ all: Item[]; matches: Item[] } | null>(null);
+  // Chosen items, by id. Null: the user is not choosing.
   const [selection, setSelection] = useState<ReadonlyMap<string, Item> | null>(null);
-  // The Group items screen sends a new value each time it saves: the choice is finished.
-  const { grouped } = useLocalSearchParams<{ grouped?: string }>();
-  const [lastGrouped, setLastGrouped] = useState(grouped);
-  if (grouped !== lastGrouped) {
-    setLastGrouped(grouped);
+  // Ids of the last ones that were deleted together, to undo it.
+  const [deleted, setDeleted] = useState<string[] | null>(null);
+  // The Group items screen and the page of filters send a new value each time that the user finishes there.
+  const params = useLocalSearchParams<{ grouped?: string; applied?: string; filters?: string; sort?: string }>();
+  const [lastGrouped, setLastGrouped] = useState(params.grouped);
+  if (params.grouped && params.grouped !== lastGrouped) {
+    setLastGrouped(params.grouped);
     setSelection(null);
+  }
+  const [lastApplied, setLastApplied] = useState(params.applied);
+  if (params.applied && params.applied !== lastApplied) {
+    setLastApplied(params.applied);
+    setFilters(parseFilters(params.filters));
+    setSort(parseSort(params.sort));
+    setShowCategories(false);
+    setCameFromCategories(false);
   }
 
   useEffect(() => {
-    getItemsView().then(setItemsView, () => setItemsView('list'));
+    void Promise.allSettled([getItemsView(), getSortOrder()]).then(([view, order]) => {
+      setItemsView(view.status === 'fulfilled' ? view.value : 'list');
+      if (order.status === 'fulfilled') setSort(order.value);
+    });
   }, []);
 
   // Waits 200 ms after the last key press before searching.
@@ -85,29 +115,32 @@ export default function CollectionScreen() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  // Reloads when the tab opens (for example, after scanning) and when the search or the filters change.
+  const load = useCallback(async () => {
+    // The details of an item may have just changed it.
+    await pendingSaves();
+    const text = debouncedSearch.trim();
+    const [all, found] = await Promise.all([listItems(db), text ? listItems(db, { search: text }) : null]);
+    return { all, matches: found ?? all };
+  }, [db, debouncedSearch]);
+
+  // Reloads when the tab opens (for example, after scanning) and when the search changes.
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      const filter = {
-        type: type === 'all' ? null : type,
-        status: status === 'any' ? null : status,
-        search: debouncedSearch,
-        followSeries: true,
-      };
-      void Promise.all([listItems(db, filter), countActiveByType(db)]).then(([list, byType]) => {
-        if (!active) return;
-        setItems(list);
-        setCounts(byType);
+      void load().then((loaded) => {
+        if (active) setLibrary(loaded);
       });
       return () => {
         active = false;
       };
-    }, [db, debouncedSearch, type, status]),
+    }, [load]),
   );
 
+  // Undo is only offered until the user leaves the tab.
+  useFocusEffect(useCallback(() => () => setDeleted(null), []));
+
   const openCategories = useCallback(() => {
-    setType('all');
+    setFilters((current) => withTypes(current, []));
     setShowCategories(true);
     setCameFromCategories(false);
   }, []);
@@ -126,16 +159,27 @@ export default function CollectionScreen() {
   );
 
   const openCategory = useCallback((next: ItemType) => {
-    setType(next);
+    setFilters((current) => withTypes(current, [next]));
     setShowCategories(false);
     setCameFromCategories(true);
   }, []);
 
   const chooseType = (next: TypeFilter) => {
-    setType(next);
+    setFilters((current) => withTypes(current, next === null || next === 'all' ? [] : [next]));
     setShowCategories(false);
     setCameFromCategories(false);
   };
+
+  const chooseStatus = (next: StatusFilter) =>
+    setFilters((current) => ({ ...current, statuses: next === null || next === 'any' ? [] : [next] }));
+
+  const clearFilters = () => {
+    setFilters(NO_FILTERS);
+    setCameFromCategories(false);
+  };
+
+  const openFilters = () =>
+    router.push({ pathname: '/filters', params: { filters: JSON.stringify(filters), sort, search: debouncedSearch } });
 
   const chooseView = (next: CollectionView) => {
     if (next === 'categories') {
@@ -148,13 +192,21 @@ export default function CollectionScreen() {
     saveItemsView(next).catch(() => {});
   };
 
-  const entries = useMemo(() => buildEntries(items), [items]);
+  const items = useMemo(() => (library ? filterItems(library.matches, library.all, filters) : []), [filters, library]);
+  const entries = useMemo(() => sortEntries(buildEntries(items), sort), [items, sort]);
+  // Starts choosing with nothing chosen.
+  const startSelection = useCallback(() => {
+    setShowCategories(false);
+    setDeleted(null);
+    setSelection(new Map());
+  }, []);
   // Chooses or leaves out an item, or a whole group. It also starts the mode (long press).
   const toggle = useCallback(
     (key: string) => {
       const entry = entries.find((candidate) => candidate.key === key);
       if (!entry) return;
       const members = membersOf(entry);
+      setDeleted(null);
       setSelection((current) => {
         const next = new Map(current);
         const isChosen = members.every((item) => next.has(item.id));
@@ -169,52 +221,93 @@ export default function CollectionScreen() {
   );
   const categories = useMemo(() => buildCategories(items), [items]);
 
+  // Everything on the screen, so a search or a filter can be chosen whole.
+  const isAllChosen = isSelecting && items.length > 0 && items.every((item) => selection.has(item.id));
+  const toggleAll = useCallback(() => {
+    setSelection((current) => {
+      const next = new Map(current);
+      // In the order of the screen, which is how the question before deleting names them.
+      for (const item of entries.flatMap(membersOf)) {
+        if (isAllChosen) next.delete(item.id);
+        else next.set(item.id, item);
+      }
+      return next;
+    });
+  }, [entries, isAllChosen]);
+
   // The number of items goes in the title bar, so it takes no space from the list.
-  const itemCount = useMemo(() => (counts === null ? null : splitVolumes(items).entries.length), [counts, items]);
+  const itemCount = useMemo(() => splitVolumes(items).entries.length, [items]);
+  const chosenCount = selection?.size ?? 0;
   useLayoutEffect(() => {
     navigation.setOptions({
-      headerTitle: isSelecting ? 'Group items' : undefined,
+      headerTitle: isSelecting ? (chosenCount === 0 ? 'Select items' : `${chosenCount} selected`) : undefined,
       headerRight: () =>
         isSelecting ? (
-          <TextButton variant="plain" label="Cancel" onPress={() => setSelection(null)} style={styles.cancel} />
+          <View style={styles.headerRight}>
+            <TextButton variant="plain" label={isAllChosen ? 'None' : 'All'} onPress={toggleAll} />
+            <TextButton variant="plain" label="Cancel" onPress={() => setSelection(null)} />
+          </View>
         ) : itemCount ? (
           <View style={styles.headerRight}>
             <AppText variant="small" tone="muted">
               {`${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
             </AppText>
-            <IconButton
-              icon="albums-outline"
-              accessibilityLabel="Group items"
-              onPress={() => {
-                setShowCategories(false);
-                setSelection(new Map());
-              }}
-            />
+            <IconButton icon="checkbox-outline" accessibilityLabel="Select items" onPress={startSelection} />
           </View>
         ) : null,
     });
-  }, [navigation, itemCount, isSelecting]);
+  }, [navigation, itemCount, isSelecting, chosenCount, isAllChosen, toggleAll, startSelection]);
 
-  if (counts && ITEM_TYPES.every((itemType) => counts[itemType] === 0)) {
+  // The categories of the whole collection, without the search and the filters.
+  const usedTypes = useMemo(() => new Set(buildCategories(library?.all ?? []).map((category) => category.type)), [library]);
+
+  const undoDelete = async (ids: string[]) => {
+    try {
+      await restoreItems(db, ids);
+      setDeleted(null);
+      setLibrary(await load());
+    } catch {
+      Alert.alert('Not restored', 'One of these items may already be in your collection again.');
+    }
+  };
+
+  const deletedBanner = deleted && (
+    <View style={styles.notice}>
+      <Banner
+        title={`${deleted.length} ${deleted.length === 1 ? 'item' : 'items'} deleted`}
+        icon="trash-outline"
+        iconTone="muted"
+        actions={[{ label: 'Undo', onPress: () => void undoDelete(deleted) }]}
+        onDismiss={() => setDeleted(null)}
+      />
+    </View>
+  );
+
+  if (library && library.all.length === 0) {
     return (
-      <View style={styles.empty}>
-        <AppText variant="title">Your collection is empty</AppText>
-        <AppText tone="muted" style={styles.centered}>
-          Scan a book or add anything you are playing, watching or reading.
-        </AppText>
-        <TextButton variant="primary" icon="add-outline" label="Add" onPress={openAdd} />
+      <View style={styles.screen}>
+        <View style={styles.empty}>
+          <AppText variant="title">Your collection is empty</AppText>
+          <AppText tone="muted" style={styles.centered}>
+            Scan a book or add anything you are playing, watching or reading.
+          </AppText>
+          <TextButton variant="primary" icon="add-outline" label="Add" onPress={openAdd} />
+        </View>
+        {deletedBanner}
       </View>
     );
   }
 
-  // Types without items are hidden, except the selected one: its last item may have just been deleted.
+  // Types without items are hidden, except the selected ones: the last item may have just been deleted.
   const typeOptions: Choice<TypeFilter>[] = [
     { value: 'all', label: 'All categories', shortLabel: 'Category' },
-    ...ITEM_TYPES.filter((itemType) => itemType === type || (counts?.[itemType] ?? 0) > 0).map((itemType) => ({
+    ...ITEM_TYPES.filter((itemType) => filters.types.includes(itemType) || usedTypes.has(itemType)).map((itemType) => ({
       value: itemType,
       label: TYPE_PLURAL_LABEL[itemType],
     })),
   ];
+  // With only one category, its name in every row says nothing.
+  const showType = filters.types.length !== 1;
 
   const contentWidth = window.width - Spacing.lg * 2;
   const coverColumns = Math.max(
@@ -226,27 +319,52 @@ export default function CollectionScreen() {
   const categoryWidth = Math.floor((contentWidth - Spacing.sm * (CATEGORY_COLUMNS - 1)) / CATEGORY_COLUMNS);
   const categoryRow = CATEGORY_TILE_HEIGHT + Spacing.sm;
 
-  // The first choice decides what can be in the group: items of its type, or a manga and its volumes.
   const chosen = [...(selection?.values() ?? [])];
-  const selectionOf = (entry: CollectionEntry) => {
-    if (!selection) return { onLongPress: toggle };
-    const members = membersOf(entry);
-    return {
-      onLongPress: toggle,
-      selected: members.every((item) => selection.has(item.id)),
-      disabled: chosen.length > 0 && !canShareGroup(chosen[0].type, members[0].type),
-    };
+  const selectionOf = (entry: CollectionEntry) => ({
+    onLongPress: toggle,
+    selected: selection ? membersOf(entry).every((item) => selection.has(item.id)) : undefined,
+  });
+
+  const deleteChosen = async () => {
+    const ids = chosen.map((item) => item.id);
+    try {
+      // A change that is still being saved would write the item again without its deletion.
+      await pendingSaves();
+      await softDeleteItems(db, ids);
+      setSelection(null);
+      setDeleted(ids);
+      setLibrary(await load());
+    } catch {
+      Alert.alert('Not deleted', 'The items could not be deleted. Try again.');
+    }
   };
 
+  const confirmDelete = () => {
+    const { title, message } = describeDeletion(chosen, new Set(items.map((item) => item.id)));
+    Alert.alert(title, message, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void deleteChosen() },
+    ]);
+  };
+
+  const groupChosen = () =>
+    router.push({ pathname: '/group-items', params: { ids: chosen.map((item) => item.id).join(',') } });
+
+  const activeFilters = countActive(filters);
+  // Another choice of filters or another order starts the list from the top.
+  const listKey = `${JSON.stringify(filters)}-${sort}`;
   const listProps = {
     extraData: selection,
     keyboardShouldPersistTaps: 'handled',
     keyboardDismissMode: 'on-drag',
     ListEmptyComponent:
-      counts === null ? undefined : (
-        <AppText tone="muted" style={styles.noResults}>
-          Nothing matches these filters.
-        </AppText>
+      library === null ? undefined : (
+        <View style={styles.noResults}>
+          <AppText tone="muted" style={styles.centered}>
+            {activeFilters > 0 ? 'Nothing matches these filters.' : 'Nothing matches this search.'}
+          </AppText>
+          {activeFilters > 0 && <TextButton label="Clear filters" onPress={clearFilters} />}
+        </View>
       ),
   } as const;
 
@@ -264,14 +382,28 @@ export default function CollectionScreen() {
               clearButtonMode="while-editing"
             />
           </View>
-          <IconButton icon="add-outline" accessibilityLabel="Add to collection" onPress={openAdd} />
+          <FilterButton count={activeFilters} onPress={openFilters} />
         </View>
         <View style={styles.row}>
           <View style={styles.flex}>
-            <Select compact label="Category" options={typeOptions} value={type} onChange={chooseType} />
+            <Select
+              compact
+              label="Category"
+              options={typeOptions}
+              value={onlyChoice(filters.types, 'all' as const)}
+              summary={filters.types.length > 1 ? `${filters.types.length} categories` : undefined}
+              onChange={chooseType}
+            />
           </View>
           <View style={styles.flex}>
-            <Select compact label="Status" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
+            <Select
+              compact
+              label="Status"
+              options={STATUS_OPTIONS}
+              value={onlyChoice(filters.statuses, 'any' as const)}
+              summary={filters.statuses.length > 1 ? `${filters.statuses.length} statuses` : undefined}
+              onChange={chooseStatus}
+            />
           </View>
           <View style={styles.flex}>
             <Select
@@ -299,7 +431,7 @@ export default function CollectionScreen() {
       ) : itemsView === 'covers' ? (
         <FlatList
           {...listProps}
-          key={`covers-${coverColumns}`}
+          key={`covers-${coverColumns}-${listKey}`}
           data={entries}
           numColumns={coverColumns}
           keyExtractor={(entry) => entry.key}
@@ -310,6 +442,7 @@ export default function CollectionScreen() {
                 title={entry.group.title}
                 coverUrl={summarizeGroup(entry.group).coverUrl}
                 width={coverWidth}
+                status={summarizeGroup(entry.group).status}
                 score={summarizeGroup(entry.group).score}
                 onPress={selection ? toggle : openGroup}
                 {...selectionOf(entry)}
@@ -320,6 +453,7 @@ export default function CollectionScreen() {
                 title={entry.item.title}
                 coverUrl={entry.item.coverUrl}
                 width={coverWidth}
+                status={entry.item.status}
                 score={scoreOfItem(entry.item)}
                 onPress={selection ? toggle : openItem}
                 {...selectionOf(entry)}
@@ -332,21 +466,21 @@ export default function CollectionScreen() {
       ) : itemsView === 'list' ? (
         <FlatList
           {...listProps}
-          key="list"
+          key={`list-${listKey}`}
           data={entries}
           keyExtractor={(entry) => entry.key}
           renderItem={({ item: entry }) =>
             entry.kind === 'group' ? (
               <GroupRow
                 group={entry.group}
-                showType={type === 'all'}
+                showType={showType}
                 onPress={selection ? toggle : openGroup}
                 {...selectionOf(entry)}
               />
             ) : (
               <ItemRow
                 item={entry.item}
-                showType={type === 'all'}
+                showType={showType}
                 onPress={selection ? toggle : openItem}
                 {...selectionOf(entry)}
               />
@@ -355,23 +489,8 @@ export default function CollectionScreen() {
           getItemLayout={(_, index) => ({ length: ITEM_ROW_HEIGHT, offset: ITEM_ROW_HEIGHT * index, index })}
         />
       ) : null}
-      {selection && (
-        <View style={[styles.selectionBar, { backgroundColor: colors.surface, borderTopColor: colors.border }]}>
-          <AppText variant="small" tone="muted" style={styles.flex}>
-            {chosen.length === 0
-              ? 'Tap one or more items of the same series.'
-              : `${chosen.length} selected. Next: similar titles and the name.`}
-          </AppText>
-          <TextButton
-            variant="primary"
-            label="Next"
-            disabled={chosen.length === 0}
-            onPress={() =>
-              router.push({ pathname: '/group-items', params: { ids: chosen.map((item) => item.id).join(',') } })
-            }
-          />
-        </View>
-      )}
+      {deletedBanner}
+      {selection && <SelectionBar chosen={chosen} onGroup={groupChosen} onDelete={confirmDelete} />}
     </View>
   );
 }
@@ -385,16 +504,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingRight: Spacing.xs,
   },
-  cancel: {
-    marginRight: Spacing.sm,
-  },
-  selectionBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.md,
+  notice: {
     paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.sm,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingBottom: Spacing.sm,
   },
   header: {
     paddingVertical: Spacing.md,
@@ -426,7 +538,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   noResults: {
+    alignItems: 'center',
+    gap: Spacing.md,
     padding: Spacing.lg,
-    textAlign: 'center',
   },
 });

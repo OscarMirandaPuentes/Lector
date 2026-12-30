@@ -41,6 +41,7 @@ export default function RootLayout() {
           <Stack.Screen name="achievements/[id]" options={{ title: 'Achievements' }} />
           <Stack.Screen name="stats" options={{ title: 'Stats' }} />
           <Stack.Screen name="years" options={{ title: 'Assign years' }} />
+          <Stack.Screen name="filters" options={{ title: 'Filters' }} />
           <Stack.Screen name="scan" options={{ title: 'Scan books' }} />
           <Stack.Screen name="item/new" options={{ title: 'Add' }} />
           <Stack.Screen name="keys" options={{ title: 'Service keys' }} />

@@ -219,6 +219,8 @@ export default function YearsScreen() {
                   title={item.title}
                   coverUrl={item.coverUrl}
                   width={coverWidth}
+                  // Everything here is completed, so a mark would say nothing.
+                  status={null}
                   score={null}
                   onPress={row.canChoose ? toggle : openItem}
                   onLongPress={openItem}
