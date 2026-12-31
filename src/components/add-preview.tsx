@@ -27,7 +27,8 @@ type AddPreviewProps = {
   entry: NewItemInput;
   onClose: () => void;
   onOpen: (id: string) => void;
-  onAdd: (entry: NewItemInput, choices: AddChoices) => Promise<void>;
+  // openVolumes: only for a manga, to say next which of its volumes the user has.
+  onAdd: (entry: NewItemInput, choices: AddChoices, openVolumes: boolean) => Promise<void>;
 };
 
 // What a search result is, before it is saved: the user checks it, chooses the status and adds it.
@@ -45,7 +46,8 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
   const [platforms, setPlatforms] = useState(entry.platforms ?? []);
   // Never guessed: a catalog does not know what the user has.
   const [physical, setPhysical] = useState<PhysicalFormat[]>([]);
-  const [adding, setAdding] = useState(false);
+  // Which of its buttons is saving.
+  const [adding, setAdding] = useState<'item' | 'volumes' | null>(null);
   const isOpen = useRef(true);
 
   useEffect(() => {
@@ -63,11 +65,11 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
     };
   }, [db, entry, request]);
 
-  const add = async () => {
-    setAdding(true);
+  const add = async (button: 'item' | 'volumes') => {
+    setAdding(button);
     const complete = await request;
     // Closing the panel while it waits cancels it.
-    if (isOpen.current) await onAdd(complete, { status, platforms, physical, finishedAt });
+    if (isOpen.current) await onAdd(complete, { status, platforms, physical, finishedAt }, button === 'volumes');
   };
 
   const facts = [TYPE_LABEL[details.type], details.format && FORMAT_LABEL[details.format], details.releaseYear]
@@ -147,10 +149,26 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
           <TextButton
             variant="primary"
             label={known ? 'Add anyway' : 'Add'}
-            disabled={known === undefined}
-            loading={adding}
-            onPress={() => void add()}
+            disabled={known === undefined || adding !== null}
+            loading={adding === 'item'}
+            onPress={() => void add('item')}
           />
+          {/* The physical copies of a manga are its volumes. */}
+          {entry.type === 'manga' && (
+            <>
+              <TextButton
+                icon="library-outline"
+                label="Add with my volumes"
+                disabled={known === undefined || adding !== null}
+                loading={adding === 'volumes'}
+                onPress={() => void add('volumes')}
+              />
+              <AppText variant="small" tone="muted">
+                {volumes ? `It has ${volumes}.` : 'AniList does not say how many volumes it has.'} Choose the ones you
+                have and take a photo of each cover.
+              </AppText>
+            </>
+          )}
         </View>
       )}
     </Dialog>

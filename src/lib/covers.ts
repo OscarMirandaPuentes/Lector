@@ -26,6 +26,21 @@ export function largeCoverUrl(uri: string): string {
   return rule ? uri.replace(...rule) : uri;
 }
 
+// The frame drawn over the camera: a cover (2:3) in the middle, with this part of the height of the picture.
+export const FRAME_PART = 0.92;
+
+// The part of a picture that was inside the frame. The preview shows the whole picture, so the parts are the same.
+export function frameCrop({ width, height }: { width: number; height: number }) {
+  const cropHeight = Math.min(height * FRAME_PART, width * 1.5);
+  const cropWidth = cropHeight / 1.5;
+  return {
+    originX: Math.round((width - cropWidth) / 2),
+    originY: Math.round((height - cropHeight) / 2),
+    width: Math.floor(cropWidth),
+    height: Math.floor(cropHeight),
+  };
+}
+
 // Copies the photo (which arrives in the cache) to the covers folder and returns its permanent URI.
 // Each photo gets a new name so the image cache does not show the previous one.
 export async function storeCoverPhoto(tempUri: string): Promise<string> {

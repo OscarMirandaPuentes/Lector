@@ -1,7 +1,10 @@
 // Cover photos from the camera or the gallery of the phone (mobile-specific, so it lives outside lib/).
 
-import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import type { CameraCapturedPicture } from 'expo-camera';
+import { ImageManipulator, SaveFormat, type ImageManipulatorContext } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+
+import { frameCrop } from '@/lib/covers';
 
 // 600 px wide is enough for the detail screen and keeps each cover at about 60 KB.
 const COVER_WIDTH = 600;
@@ -18,11 +21,19 @@ const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
 export type CoverPhotoResult = { status: 'taken'; uri: string } | { status: 'canceled' } | { status: 'denied' };
 
 // Shrinks the photo and leaves it in the cache. To keep it, pass the URI to storeCoverPhoto (lib/covers.ts).
+async function save(photo: ImageManipulatorContext): Promise<string> {
+  const image = await photo.resize({ width: COVER_WIDTH }).renderAsync();
+  return (await image.saveAsync({ compress: COVER_QUALITY, format: SaveFormat.JPEG })).uri;
+}
+
 async function shrink(result: ImagePicker.ImagePickerResult): Promise<CoverPhotoResult> {
   if (result.canceled) return { status: 'canceled' };
-  const image = await ImageManipulator.manipulate(result.assets[0].uri).resize({ width: COVER_WIDTH }).renderAsync();
-  const saved = await image.saveAsync({ compress: COVER_QUALITY, format: SaveFormat.JPEG });
-  return { status: 'taken', uri: saved.uri };
+  return { status: 'taken', uri: await save(ImageManipulator.manipulate(result.assets[0].uri)) };
+}
+
+// A picture of the camera of the app, with only what was inside the frame.
+export function cropToFrame(picture: CameraCapturedPicture): Promise<string> {
+  return save(ImageManipulator.manipulate(picture.uri).crop(frameCrop(picture)));
 }
 
 export async function takeCoverPhoto(): Promise<CoverPhotoResult> {

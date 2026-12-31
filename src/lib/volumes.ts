@@ -202,11 +202,22 @@ export function planVolumes(manga: Item, books: Item[], numbers: number[], forma
   };
 }
 
+// The cover is a photo of the user, and not one from the internet.
+const hasPhoto = ({ coverUrl }: Item) => coverUrl?.startsWith('file:') ?? false;
+
+// The volumes of a range to photograph, by number. The ones that already have a photo are left out, so a row that was
+// interrupted goes on where it stopped.
+export function volumesToPhoto(books: Item[], first: number, last: number): Item[] {
+  return books
+    .filter((book) => book.volume !== null && book.volume >= first && book.volume <= last && !hasPhoto(book))
+    .sort((a, b) => (a.volume ?? 0) - (b.volume ?? 0));
+}
+
 // True if deleting the volume would lose something that the user wrote or scanned.
 export function hasOwnData(book: Item): boolean {
-  const { barcode, status, rating, notes, progress, startedAt, finishedAt, coverUrl } = book;
+  const { barcode, status, rating, notes, progress, startedAt, finishedAt } = book;
   const isWritten = [barcode, status, rating, notes, progress, startedAt, finishedAt].some((value) => value !== null);
-  return isWritten || Boolean(coverUrl?.startsWith('file:'));
+  return isWritten || hasPhoto(book);
 }
 
 export async function listSeriesItems(db: SQLiteDatabase): Promise<Item[]> {

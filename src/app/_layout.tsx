@@ -37,6 +37,7 @@ export default function RootLayout() {
           <Stack.Screen name="item/[id]" options={{ title: 'Details', headerShown: false }} />
           <Stack.Screen name="group/[id]" options={{ title: 'Group' }} />
           <Stack.Screen name="volumes/[id]" options={{ title: 'Volumes' }} />
+          <Stack.Screen name="volume-photos/[id]" options={{ title: 'Cover photos' }} />
           <Stack.Screen name="episodes/[id]" options={{ title: 'Episodes' }} />
           <Stack.Screen name="achievements/[id]" options={{ title: 'Achievements' }} />
           <Stack.Screen name="stats" options={{ title: 'Stats' }} />

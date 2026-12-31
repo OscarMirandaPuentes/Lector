@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { router, useIsFocused } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useRef, useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Radius, Spacing } from '@/constants/theme';
@@ -11,6 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { registerBook, type RegisterOutcome } from '@/lib/books';
 import { undoSave, type SavedVolume } from '@/lib/volumes';
 
+import { CameraPermission } from './camera-permission';
 import { openItem } from './open-item';
 import { ScanBanner, type ScanState } from './scan-banner';
 import { AppText } from './ui/app-text';
@@ -112,27 +113,11 @@ export function BookScanner() {
             </View>
           </>
         ) : permission ? (
-          <View style={styles.permission}>
-            <AppText variant="title">Camera is off</AppText>
-            <AppText tone="muted" style={styles.centered}>
-              Lector uses the camera to read the barcodes of your books. You can also type the ISBN in the search.
-            </AppText>
-            {permission.canAskAgain ? (
-              <TextButton
-                variant="primary"
-                icon="camera-outline"
-                label="Allow camera"
-                onPress={() => void requestPermission()}
-              />
-            ) : (
-              <TextButton
-                variant="primary"
-                icon="settings-outline"
-                label="Open settings"
-                onPress={() => void Linking.openSettings()}
-              />
-            )}
-          </View>
+          <CameraPermission
+            permission={permission}
+            onRequest={() => void requestPermission()}
+            message="Lector uses the camera to read the barcodes of your books. You can also type the ISBN in the search."
+          />
         ) : null}
 
         <View style={styles.bannerArea}>
@@ -189,16 +174,6 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderRadius: Radius.md,
     opacity: 0.7,
-  },
-  permission: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.md,
-    paddingHorizontal: Spacing.xl,
-  },
-  centered: {
-    textAlign: 'center',
   },
   bannerArea: {
     position: 'absolute',

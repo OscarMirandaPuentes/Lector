@@ -19,6 +19,7 @@ import {
   proposeVolumes,
   saveInSeries,
   undoSave,
+  volumesToPhoto,
 } from './volumes';
 
 jest.mock('expo-crypto', () => {
@@ -130,6 +131,15 @@ describe('list of volumes', () => {
     expect(hasOwnData(book('a', { coverUrl: 'https://example.com/a.jpg' }))).toBe(false);
     expect(hasOwnData(book('a', { coverUrl: 'file:///a.jpg' }))).toBe(true);
     expect(hasOwnData(book('a', { notes: 'Signed' }))).toBe(true);
+  });
+
+  it('photographs a range by number, without the ones that already have a photo', () => {
+    const range = [
+      book('ten', { volume: 10 }), book('two', { volume: 2, coverUrl: 'https://example.com/2.jpg' }),
+      book('one', { volume: 1, coverUrl: 'file:///1.jpg' }), book('eleven', { volume: 11 }), book('none'),
+    ];
+    expect(volumesToPhoto(range, 1, 10).map(({ id }) => id)).toEqual(['two', 'ten']);
+    expect(volumesToPhoto(range, 1, 1)).toEqual([]);
   });
 
   it('takes covers only from books with exactly the same name', () => {

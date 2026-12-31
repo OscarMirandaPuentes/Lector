@@ -1,4 +1,4 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
@@ -53,13 +53,14 @@ export default function VolumesScreen() {
   const [typedTo, setTypedTo] = useState<string | null>(null);
   // What the volumes added here are. Undefined while the user has not chosen it: the same as the last volume.
   const [chosenFormat, setChosenFormat] = useState<PhysicalFormat | null | undefined>(undefined);
-  const [rangeError, setRangeError] = useState<string | null>(null);
+  // What is missing to add the range.
+  const [formError, setFormError] = useState<string | null>(null);
   const [searching, setSearching] = useState(false);
   // After a search, the volumes that still have no cover were not found.
   const [searched, setSearched] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   // The changes are saved one after the other, each one over what the previous one left.
-  const queueRef = useRef<Promise<unknown>>(Promise.resolve());
+  const queueRef = useRef<Promise<boolean>>(Promise.resolve(true));
   // Searched once while the screen is open.
   const coversRef = useRef<Promise<ReadonlyMap<number, string>> | null>(null);
 
@@ -73,14 +74,21 @@ export default function VolumesScreen() {
     return { manga, books: members.filter((item) => item.type === 'book') };
   }, [db, id]);
 
+  // Resolves with false if the change could not be saved.
   const change = useCallback(
-    (task: (current: Series) => Promise<unknown>) => {
+    (task: (current: Series) => Promise<unknown>): Promise<boolean> => {
       const saved = queueRef.current.then(async () => {
         const current = await load();
         if (current) await task(current);
         setSeries(await load());
       });
-      queueRef.current = saved.catch(() => setNotice('The last change could not be saved. Try again.'));
+      queueRef.current = saved.then(
+        () => true,
+        () => {
+          setNotice('The last change could not be saved. Try again.');
+          return false;
+        },
+      );
       return queueRef.current;
     },
     [load],
@@ -120,16 +128,23 @@ export default function VolumesScreen() {
     }
   }, [change, db, load]);
 
-  const add = useCallback(
-    async (numbers: number[]) => {
+  const save = useCallback(
+    (numbers: number[]) => {
       setNotice(null);
-      await change(({ manga, books }) => {
+      return change(({ manga, books }) => {
         const format = chosenFormat === undefined ? lastFormat(books) : chosenFormat;
         return applyImport(db, planVolumes(manga, books, numbers, format));
       });
+    },
+    [change, chosenFormat, db],
+  );
+
+  const add = useCallback(
+    async (numbers: number[]) => {
+      await save(numbers);
       await findCovers();
     },
-    [change, chosenFormat, db, findCovers],
+    [findCovers, save],
   );
 
   const toggle = useCallback(
@@ -169,15 +184,35 @@ export default function VolumesScreen() {
   const owned = countVolumes(books);
   const to = typedTo ?? (total === null ? '' : String(total));
   const lacksCovers = books.some((book) => book.volume !== null && !book.coverUrl);
+  const format = chosenFormat === undefined ? lastFormat(books) : chosenFormat;
+
+  // Null, with a message, if the fields are not a range.
+  const readRange = (): number[] | null => {
+    const [first, last] = [from, to].map((text) => (/^\d{1,3}$/.test(text.trim()) ? Number(text) : 0));
+    const isValid = first >= 1 && last >= first;
+    setFormError(isValid ? null : 'Type the first and the last volume.');
+    return isValid ? Array.from({ length: last - first + 1 }, (_, index) => first + index) : null;
+  };
 
   const addRange = () => {
-    const [first, last] = [from, to].map((text) => (/^\d{1,3}$/.test(text.trim()) ? Number(text) : 0));
-    if (first < 1 || last < first) {
-      setRangeError('Type the first and the last volume.');
+    const numbers = readRange();
+    if (numbers) void add(numbers);
+  };
+
+  // The covers come from the camera, so they are not searched.
+  const photographRange = async () => {
+    const numbers = readRange();
+    if (!numbers) return;
+    const isAdding = numbers.some((number) => books.every((book) => book.volume !== number));
+    if (isAdding && format === null) {
+      setFormError('Choose what the new volumes are: paperback, hardcover...');
       return;
     }
-    setRangeError(null);
-    void add(Array.from({ length: last - first + 1 }, (_, index) => first + index));
+    if (!(await save(numbers))) return;
+    router.push({
+      pathname: '/volume-photos/[id]',
+      params: { id: manga.id, from: numbers[0], to: numbers[numbers.length - 1] },
+    });
   };
 
   const saveTotal = (text: string): string | null => {
@@ -212,19 +247,33 @@ export default function VolumesScreen() {
             <View style={styles.flex}>
               <TextField label="To" value={to} onChangeText={setTypedTo} keyboardType="number-pad" maxLength={3} />
             </View>
-            <TextButton label="Add" onPress={addRange} />
           </View>
-          {rangeError && (
-            <AppText variant="small" tone="danger">
-              {rangeError}
-            </AppText>
-          )}
           <Select
             label="New volumes are"
             options={FORMATS}
-            value={chosenFormat === undefined ? lastFormat(books) : chosenFormat}
-            onChange={setChosenFormat}
+            value={format}
+            onChange={(next) => {
+              setFormError(null);
+              setChosenFormat(next);
+            }}
           />
+          {formError && (
+            <AppText variant="small" tone="danger">
+              {formError}
+            </AppText>
+          )}
+          <View style={styles.fields}>
+            <TextButton label="Add" onPress={addRange} style={styles.flex} />
+            <TextButton
+              icon="camera-outline"
+              label="Take photos"
+              onPress={() => void photographRange()}
+              style={styles.flex}
+            />
+          </View>
+          <AppText variant="small" tone="muted">
+            Take photos also adds the ones you do not have yet, and goes from one cover to the next.
+          </AppText>
           <SavedField
             key={`total-${total}`}
             label="Volumes in the series"
@@ -237,7 +286,7 @@ export default function VolumesScreen() {
           {notice && <AppText tone="danger">{notice}</AppText>}
           {searched && lacksCovers && !searching && (
             <AppText variant="small" tone="muted">
-              Some covers were not found. You can add a photo in the details of each volume.
+              Some covers were not found. You can take a photo of them.
             </AppText>
           )}
           {(lacksCovers || searching) && (

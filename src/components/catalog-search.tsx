@@ -150,9 +150,16 @@ export function CatalogSearch() {
     if (search && next !== type) void run(query.trim() || search.text, next);
   };
 
-  const add = async (entry: NewItemInput, choices: AddChoices) => {
+  const add = async (entry: NewItemInput, choices: AddChoices, openVolumes: boolean) => {
     try {
       const outcome = await addFromCatalog(db, entry, choices);
+      if (outcome.kind === 'saved' && openVolumes) {
+        // Without a notice: its Undo would leave the volumes without their manga.
+        setPreviewed(null);
+        setNotice(null);
+        router.push({ pathname: '/volumes/[id]', params: { id: outcome.item.id } });
+        return;
+      }
       setNotice({ kind: 'outcome', outcome, group: (outcome.kind === 'saved' && outcome.group) || undefined });
       if (search) readCollection(search).catch(() => {});
       if (outcome.kind === 'saved') {
