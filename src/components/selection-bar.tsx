@@ -2,8 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { sharedFormats } from '@/lib/physical';
-import { canGroup, describeLimits } from '@/lib/selection';
+import { areGames, canGroup, canMark, describeLimits } from '@/lib/selection';
 import type { Item } from '@/lib/types';
 
 import { AppText } from './ui/app-text';
@@ -12,12 +11,13 @@ import { TextButton } from './ui/text-button';
 type SelectionBarProps = {
   chosen: Item[];
   onGroup: () => void;
-  onPhysical: () => void;
+  // The physical format or, if all of them are games, their platforms.
+  onMark: () => void;
   onDelete: () => void;
 };
 
 // What to do with the chosen items, at the bottom of the Collection.
-export function SelectionBar({ chosen, onGroup, onPhysical, onDelete }: SelectionBarProps) {
+export function SelectionBar({ chosen, onGroup, onMark, onDelete }: SelectionBarProps) {
   const { colors } = useTheme();
   const limits = describeLimits(chosen);
   return (
@@ -30,9 +30,9 @@ export function SelectionBar({ chosen, onGroup, onPhysical, onDelete }: Selectio
       <View style={styles.actions}>
         <TextButton label="Group" disabled={!canGroup(chosen)} onPress={onGroup} style={styles.action} />
         <TextButton
-          label="Physical"
-          disabled={sharedFormats(chosen).length === 0}
-          onPress={onPhysical}
+          label={areGames(chosen) ? 'Platforms' : 'Physical'}
+          disabled={!canMark(chosen)}
+          onPress={onMark}
           style={styles.action}
         />
         <TextButton

@@ -1,6 +1,6 @@
 import { makeItem } from '@/lib/__fixtures__/item';
 
-import { canGroup, describeDeletion, describeLimits } from './selection';
+import { areGames, canGroup, canMark, describeDeletion, describeLimits } from './selection';
 
 const item = (title: string, overrides = {}) => makeItem({ id: title, title, ...overrides });
 const all = (items: { id: string }[]) => new Set(items.map(({ id }) => id));
@@ -39,12 +39,21 @@ describe('describeDeletion', () => {
     expect(describe(5).message).toBe('"Hades", "Celeste", "Balatro" and 2 more will be removed from your collection.');
   });
 
+  it('marks games only with other games', () => {
+    const game = item('Hades', { type: 'game' });
+    expect(canMark([game, game])).toBe(true);
+    expect(canMark([game, item('Berserk', { type: 'manga' })])).toBe(false);
+    expect(canMark([item('Dune'), item('Berserk', { type: 'manga' })])).toBe(true);
+    expect(areGames([])).toBe(false);
+  });
+
   it('warns about the groups and about what is not on the screen', () => {
     const seasons = [item('One', { groupId: 'g' }), item('Two', { groupId: 'g' })];
     expect(describeDeletion(seasons, all(seasons)).message).toContain('the items inside the chosen groups');
     expect(describeDeletion([seasons[0]], all(seasons)).message).not.toContain('groups');
     // Without groups on the screen, each one was chosen on its own.
-    expect(describeDeletion(seasons, all(seasons), true).message).not.toContain('groups');
+    expect(describeDeletion(seasons, all(seasons), { isSplit: true }).message).not.toContain('groups');
+    expect(describeDeletion([item('Lost')], all([item('Lost')]), { hasSeasons: true }).message).toContain('with its whole series');
     expect(describeDeletion(seasons, all([seasons[0]])).message).toContain('1 of them is hidden');
   });
 });

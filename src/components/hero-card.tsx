@@ -2,11 +2,13 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Spacing, TouchSize } from '@/constants/theme';
+import { badgesOf } from '@/lib/badges';
 import { actionLabel, describeCurrent, type QuickAction } from '@/lib/home';
 import { TYPE_LABEL } from '@/lib/tracking';
 import type { Item } from '@/lib/types';
 
 import { CoverBackdrop } from './cover-backdrop';
+import { PlatformBadges } from './platform-badges';
 import { TrophyCount } from './trophy-count';
 import { AppText } from './ui/app-text';
 import { ProgressLine } from './ui/progress-line';
@@ -27,6 +29,7 @@ type HeroCardProps = {
 export const HeroCard = memo(function HeroCard({ item, onOpen, onAction }: HeroCardProps) {
   const window = useWindowDimensions();
   const { action, ratio, amount, inWords, canType } = describeCurrent(item);
+  const badges = badgesOf(item);
   const coverHeight = Math.round(
     Math.min(window.width * (item.coverUrl ? COVER_RATIO : EMPTY_RATIO), window.height * COVER_MAX_PART),
   );
@@ -35,15 +38,18 @@ export const HeroCard = memo(function HeroCard({ item, onOpen, onAction }: HeroC
       <CoverBackdrop uri={item.coverUrl} width={window.width} height={coverHeight} />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${item.title}, ${inWords}`}
+        accessibilityLabel={[item.title, ...badges.map((badge) => badge.spoken), inWords].join(', ')}
         onPress={() => onOpen(item.id)}
         style={({ pressed }) => [styles.texts, { paddingTop: coverHeight - Spacing.xxl }, pressed && styles.pressed]}>
         <AppText variant="heading" numberOfLines={2}>
           {item.title}
         </AppText>
-        <AppText variant="small" tone="muted" numberOfLines={1}>
-          {[TYPE_LABEL[item.type], ...item.creators].join(' · ')}
-        </AppText>
+        <View style={styles.details}>
+          <PlatformBadges badges={badges} place="row" />
+          <AppText variant="small" tone="muted" numberOfLines={1} style={styles.detail}>
+            {[TYPE_LABEL[item.type], ...item.creators].join(' · ')}
+          </AppText>
+        </View>
       </Pressable>
       {ratio !== null && (
         <View style={styles.bar}>
@@ -77,6 +83,14 @@ const styles = StyleSheet.create({
   texts: {
     gap: Spacing.xs,
     paddingHorizontal: Spacing.lg,
+  },
+  details: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.sm,
+  },
+  detail: {
+    flexShrink: 1,
   },
   bar: {
     flexDirection: 'row',

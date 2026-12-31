@@ -2,9 +2,11 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Spacing, TouchSize } from '@/constants/theme';
+import { badgesOf } from '@/lib/badges';
 import type { Item } from '@/lib/types';
 
 import { ItemCover } from './item-cover';
+import { PlatformBadges } from './platform-badges';
 import { AppText } from './ui/app-text';
 import { TextButton } from './ui/text-button';
 
@@ -26,14 +28,18 @@ type StartCardProps = {
 
 // Something that is not in progress yet, with a button to start it.
 export const StartCard = memo(function StartCard({ item, width, detail, onOpen, onStart }: StartCardProps) {
+  const badges = badgesOf(item);
   return (
     <View style={{ width, height: startCardHeight(width) }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${item.title}, ${detail}`}
+        accessibilityLabel={[item.title, ...badges.map((badge) => badge.spoken), detail].join(', ')}
         onPress={() => onOpen(item.id)}
         style={({ pressed }) => pressed && styles.pressed}>
-        <ItemCover uri={item.coverUrl} width={width} recyclingKey={item.id} />
+        <View>
+          <ItemCover uri={item.coverUrl} width={width} recyclingKey={item.id} />
+          <PlatformBadges badges={badges} place="cover" />
+        </View>
         <AppText numberOfLines={1} style={styles.title}>
           {item.title}
         </AppText>

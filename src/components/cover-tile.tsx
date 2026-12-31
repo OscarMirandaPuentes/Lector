@@ -3,9 +3,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { badgesOf, sharedBadges } from '@/lib/badges';
+import type { ListedItem } from '@/lib/groups';
 import { isSetAside, statusLabel, type Tracking } from '@/lib/tracking';
 
 import { ItemCover } from './item-cover';
+import { PlatformBadges } from './platform-badges';
 import { ItemMark } from './status-badge';
 import { AppText } from './ui/app-text';
 import { Icon } from './ui/icon';
@@ -19,6 +22,8 @@ type CoverTileProps = {
   // Null for no mark.
   status: Tracking['status'];
   score: number | null;
+  // What the badges are about: an item, or all the ones of a group. Without it there are none.
+  badgesFrom?: ListedItem | ListedItem[];
   onPress: (id: string) => void;
   onLongPress: (id: string) => void;
   // Only while the user is choosing items.
@@ -33,13 +38,16 @@ export const CoverTile = memo(function CoverTile({
   width,
   status,
   score,
+  badgesFrom,
   onPress,
   onLongPress,
   selected,
 }: CoverTileProps) {
   const { colors } = useTheme();
+  const badges = !badgesFrom ? [] : Array.isArray(badgesFrom) ? sharedBadges(badgesFrom) : badgesOf(badgesFrom);
   const inWords = [
     title,
+    ...badges.map((badge) => badge.spoken),
     status !== null && status !== 'mixed' && statusLabel(status),
     score !== null && `score ${score} out of 10`,
   ];
@@ -66,6 +74,7 @@ export const CoverTile = memo(function CoverTile({
           </View>
         </View>
       )}
+      <PlatformBadges badges={badges} place="cover" />
       <View style={styles.mark}>
         <ItemMark status={status} score={score} size="cover" />
       </View>

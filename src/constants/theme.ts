@@ -18,6 +18,9 @@ export const Colors = {
     overlayClear: 'rgba(0, 0, 0, 0)',
     coverOverlay: 'rgba(0, 0, 0, 0.6)',
     onOverlay: '#FFFFFF',
+    // A physical copy over a cover: solid, unlike the digital ones, which use coverOverlay.
+    coverSolid: '#FFFFFF',
+    onCoverSolid: '#1C1C1E',
     scoreHigh: '#00CE7A',
     scoreMid: '#FFBD3F',
     scoreLow: '#FF6874',
@@ -38,6 +41,8 @@ export const Colors = {
     overlayClear: 'rgba(0, 0, 0, 0)',
     coverOverlay: 'rgba(0, 0, 0, 0.6)',
     onOverlay: '#FFFFFF',
+    coverSolid: '#FFFFFF',
+    onCoverSolid: '#1C1C1E',
     scoreHigh: '#1FBF7C',
     scoreMid: '#E8AE3E',
     scoreLow: '#EE6A74',
@@ -64,6 +69,8 @@ export const Radius = {
 } as const;
 
 export const FontSize = {
+  // Only for the badges of the platforms.
+  badge: 10,
   small: 13,
   body: 16,
   title: 18,
@@ -81,8 +88,10 @@ export const ScoreSize = {
   detail: 56,
 } as const;
 
-// Icon sizes (CLAUDE.md: 24 in the tab bar, 20 inside screens, 36 in the square options of a dialog).
+// Icon sizes (CLAUDE.md: 24 in the tab bar, 20 inside screens, 36 in the square options of a dialog,
+// 11 beside the text of a platform badge).
 export const IconSize = {
+  badge: 11,
   tab: 24,
   inline: 20,
   option: 36,
@@ -93,6 +102,9 @@ export const FloatingButtonSize = 56;
 
 // Side of the platform logos in the detail screen of a game.
 export const PlatformLogoSize = 24;
+
+// Height of the badges that say where the user has a game. It fits in a line of small text.
+export const BadgeHeight = 16;
 
 // Height of the options that can be chosen several at once. Their touch area reaches TouchSize.
 export const ChipHeight = 36;

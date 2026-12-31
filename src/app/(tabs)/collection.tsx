@@ -5,6 +5,7 @@ import { Alert, BackHandler, FlatList, StyleSheet, useWindowDimensions, View } f
 
 import { CATEGORY_TILE_HEIGHT, CategoryTile } from '@/components/category-tile';
 import { CoverTile } from '@/components/cover-tile';
+import { CopiesDialog } from '@/components/copies-dialog';
 import { FilterButton } from '@/components/filter-button';
 import { GroupRow, ITEM_ROW_HEIGHT, ItemRow } from '@/components/item-row';
 import { openItem } from '@/components/open-item';
@@ -29,7 +30,7 @@ import {
   NO_FILTERS,
   parseFilters,
   parseSort,
-  showsCopies,
+  splitsGroups,
   withTypes,
   type SortOrder,
   type StatusChoice,
@@ -37,9 +38,10 @@ import {
 import { membersOf, sequenceOf, splitVolumes, summarizeGroup, type CollectionEntry } from '@/lib/groups';
 import type { ImportUpdate } from '@/lib/import/plan';
 import { physicalUpdates } from '@/lib/physical';
-import { describeDeletion } from '@/lib/selection';
+import { copyUpdates } from '@/lib/platforms';
+import { areGames, describeDeletion } from '@/lib/selection';
 import { ITEM_TYPES, scoreOfItem, STATUS_CHOICES, TYPE_PLURAL_LABEL } from '@/lib/tracking';
-import type { Item, ItemType, PhysicalFormat } from '@/lib/types';
+import type { Item, ItemType } from '@/lib/types';
 
 const SEARCH_DELAY_MS = 200;
 const COVER_MIN_WIDTH = 104;
@@ -93,7 +95,7 @@ export default function CollectionScreen() {
   const [library, setLibrary] = useState<{ all: Item[]; matches: Item[] } | null>(null);
   // Chosen items, by id. Null: the user is not choosing.
   const [selection, setSelection] = useState<ReadonlyMap<string, Item> | null>(null);
-  // Choosing the physical format of the chosen items.
+  // Choosing the physical format of the chosen items or, if they are games, their platforms.
   const [isMarking, setIsMarking] = useState(false);
   const [done, setDone] = useState<Done | null>(null);
   // The Group items screen and the page of filters send a new value each time that the user finishes there.
@@ -217,7 +219,8 @@ export default function CollectionScreen() {
   // Chooses or leaves out an item, or a whole group. It also starts the mode (long press).
   const toggle = useCallback(
     (key: string) => {
-      const entry = entries.find((candidate) => candidate.key === key);
+      // A row only knows the id of its item, which the seasons of a series share.
+      const entry = entries.find((other) => other.key === key || (other.kind === 'item' && other.item.id === key));
       if (!entry) return;
       const members = membersOf(entry);
       setDone(null);
@@ -356,27 +359,28 @@ export default function CollectionScreen() {
   };
 
   const confirmDelete = () => {
-    const { title, message } = describeDeletion(
-      chosen,
-      new Set(items.map((item) => item.id)),
-      showsCopies(filters),
-    );
+    const { title, message } = describeDeletion(chosen, new Set(items.map((item) => item.id)), {
+      isSplit: splitsGroups(filters),
+      hasSeasons: items.some((item) => item.season !== undefined && selection?.has(item.id)),
+    });
     Alert.alert(title, message, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => void deleteChosen() },
     ]);
   };
 
-  const markChosen = async (before: PhysicalFormat[], after: PhysicalFormat[]) => {
+  const markChosen = async (updates: ImportUpdate[]) => {
     setIsMarking(false);
     const save = (update: ImportUpdate[]) => applyImport(db, { add: [], update, unchanged: 0, deleted: 0 });
     try {
       await pendingSaves();
-      const updates = physicalUpdates(chosen, before, after);
       await save(updates);
       setSelection(null);
       if (updates.length > 0) {
-        const previous = updates.map(({ item }) => ({ item, patch: { physical: item.physical, owned: item.owned } }));
+        const previous = updates.map(({ item }) => {
+          const { platforms, physicalPlatforms, physical, owned } = item;
+          return { item, patch: { platforms, physicalPlatforms, physical, owned } };
+        });
         setDone({ title: `${countItems(updates.length)} changed`, icon: 'library-outline', undo: () => save(previous) });
       }
       setLibrary(await load());
@@ -482,6 +486,7 @@ export default function CollectionScreen() {
                 width={coverWidth}
                 status={summarizeGroup(entry.group).status}
                 score={summarizeGroup(entry.group).score}
+                badgesFrom={entry.group.items}
                 onPress={selection ? toggle : openGroup}
                 {...selectionOf(entry)}
               />
@@ -493,6 +498,7 @@ export default function CollectionScreen() {
                 width={coverWidth}
                 status={entry.item.status}
                 score={scoreOfItem(entry.item)}
+                badgesFrom={entry.item}
                 onPress={selection ? toggle : openEntry}
                 {...selectionOf(entry)}
               />
@@ -533,17 +539,24 @@ export default function CollectionScreen() {
         <SelectionBar
           chosen={chosen}
           onGroup={groupChosen}
-          onPhysical={() => setIsMarking(true)}
+          onMark={() => setIsMarking(true)}
           onDelete={confirmDelete}
         />
       )}
-      {isMarking && (
-        <PhysicalDialog
-          items={chosen}
-          onClose={() => setIsMarking(false)}
-          onSave={(before, after) => void markChosen(before, after)}
-        />
-      )}
+      {isMarking &&
+        (areGames(chosen) ? (
+          <CopiesDialog
+            games={chosen}
+            onClose={() => setIsMarking(false)}
+            onSave={(before, after) => void markChosen(copyUpdates(chosen, before, after))}
+          />
+        ) : (
+          <PhysicalDialog
+            items={chosen}
+            onClose={() => setIsMarking(false)}
+            onSave={(before, after) => void markChosen(physicalUpdates(chosen, before, after))}
+          />
+        ))}
     </View>
   );
 }

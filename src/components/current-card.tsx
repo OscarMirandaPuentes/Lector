@@ -3,10 +3,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Radius, Spacing, TouchSize } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { badgesOf } from '@/lib/badges';
 import { describeCurrent, type QuickAction } from '@/lib/home';
 import type { Item } from '@/lib/types';
 
 import { ItemCover } from './item-cover';
+import { PlatformBadges } from './platform-badges';
 import { TrophyCount } from './trophy-count';
 import { AppText } from './ui/app-text';
 import { Icon } from './ui/icon';
@@ -30,15 +32,19 @@ type CurrentCardProps = {
 // Something in progress: a large cover, how much is done and one button to update it.
 export const CurrentCard = memo(function CurrentCard({ item, width, onOpen, onAction }: CurrentCardProps) {
   const { action, ratio, amount, inWords, canType } = describeCurrent(item);
+  const badges = badgesOf(item);
 
   return (
     <View style={{ width, height: currentCardHeight(width) }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${item.title}, ${inWords}`}
+        accessibilityLabel={[item.title, ...badges.map((badge) => badge.spoken), inWords].join(', ')}
         onPress={() => onOpen(item.id)}
         style={({ pressed }) => pressed && styles.pressed}>
-        <ItemCover uri={item.coverUrl} width={width} recyclingKey={item.id} />
+        <View>
+          <ItemCover uri={item.coverUrl} width={width} recyclingKey={item.id} />
+          <PlatformBadges badges={badges} place="cover" />
+        </View>
         <AppText numberOfLines={1} style={styles.title}>
           {item.title}
         </AppText>
