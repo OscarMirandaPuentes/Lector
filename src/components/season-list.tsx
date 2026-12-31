@@ -4,7 +4,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { describeRow, nearbyRows, type SeasonRow } from '@/lib/seasons';
+import { formatDate } from '@/lib/tracking';
 
+import { FinishPicker } from './finish-field';
 import { ScoreSelect } from './score-button';
 import { AppText } from './ui/app-text';
 import { IconButton } from './ui/icon-button';
@@ -18,12 +20,16 @@ type SeasonListProps = {
   onOpen: (key: string) => void;
   onMark: (key: string) => void;
   onScore: (key: string, score: number | null) => void;
+  onFinish: (key: string, finishedAt: string | null) => void;
 };
 
-// The seasons of a series or of an anime, to mark each one as watched and then give it a score.
-export function SeasonList({ title, rows, onOpen, onMark, onScore }: SeasonListProps) {
+// The seasons of a series or of an anime, to mark each one as watched and then say when, and give it a score.
+export function SeasonList({ title, rows, onOpen, onMark, onScore, onFinish }: SeasonListProps) {
   const { colors } = useTheme();
   const [showAll, setShowAll] = useState(false);
+  // The season whose date is being chosen.
+  const [dated, setDated] = useState<string | null>(null);
+  const datedRow = rows.find((row) => row.key === dated);
   const shown = showAll ? rows : nearbyRows(rows);
   return (
     <View>
@@ -51,6 +57,13 @@ export function SeasonList({ title, rows, onOpen, onMark, onScore }: SeasonListP
               {describeRow(row)}
             </AppText>
           </Pressable>
+          {row.finish && (
+            <IconButton
+              icon="calendar-outline"
+              accessibilityLabel={`Finish date of ${row.title}: ${row.finish.finishedAt ? formatDate(row.finish.finishedAt) : 'not set'}`}
+              onPress={() => setDated(row.key)}
+            />
+          )}
           {row.action === 'score' && (
             <ScoreSelect label={`Score of ${row.title}`} score={row.score} onChange={(score) => onScore(row.key, score)} />
           )}
@@ -67,6 +80,14 @@ export function SeasonList({ title, rows, onOpen, onMark, onScore }: SeasonListP
       {shown.length < rows.length && (
         <TextButton variant="plain" label={`Show all ${rows.length}`} onPress={() => setShowAll(true)} style={styles.more} />
       )}
+      {datedRow?.finish && (
+        <FinishPicker
+          title={`${datedRow.title} finished`}
+          value={datedRow.finish}
+          onChange={(finishedAt) => onFinish(datedRow.key, finishedAt)}
+          onClose={() => setDated(null)}
+        />
+      )}
     </View>
   );
 }
@@ -76,7 +97,7 @@ const styles = StyleSheet.create({
     height: ROW_HEIGHT,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.md,
+    gap: Spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   texts: {

@@ -1,15 +1,16 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Spacing } from '@/constants/theme';
 import { completeEntry, findKnown, type AddChoices, type KnownItem } from '@/lib/catalog';
 import { toggledFormat } from '@/lib/physical';
-import { toggled } from '@/lib/platforms';
+import { NO_COPIES, type GameCopies } from '@/lib/platforms';
 import { FORMAT_LABEL, formatTotal, statusChoices, todayDate, TYPE_LABEL } from '@/lib/tracking';
-import type { ItemStatus, NewItemInput, PhysicalFormat } from '@/lib/types';
+import type { ItemStatus, NewItemInput } from '@/lib/types';
 import { yearChoices } from '@/lib/years';
 
+import { GameCopyPicker } from './game-copy-picker';
 import { ItemCover } from './item-cover';
 import { PhysicalPicker } from './physical-picker';
 import { PlatformPicker } from './platform-picker';
@@ -20,8 +21,6 @@ import { Select } from './ui/select';
 import { TextButton } from './ui/text-button';
 
 const COVER_WIDTH = 96;
-// Part of the screen for what scrolls. It gets less if the choices need the space, so the button is always visible.
-const SCROLL_PART = 0.4;
 
 type AddPreviewProps = {
   entry: NewItemInput;
@@ -34,7 +33,6 @@ type AddPreviewProps = {
 // What a search result is, before it is saved: the user checks it, chooses the status and adds it.
 export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
   const db = useSQLiteContext();
-  const window = useWindowDimensions();
   // Asked only once: the data of the search is shown meanwhile, and adding waits for the answer.
   const [request] = useState(() => completeEntry(entry));
   const [details, setDetails] = useState(entry);
@@ -43,9 +41,8 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
   const [status, setStatus] = useState<ItemStatus | null>(null);
   // Only for something completed: the year it was finished.
   const [finishedAt, setFinishedAt] = useState<string | null>(null);
-  const [platforms, setPlatforms] = useState(entry.platforms ?? []);
-  // Never guessed: a catalog does not know what the user has.
-  const [physical, setPhysical] = useState<PhysicalFormat[]>([]);
+  // The physical copies are never guessed: a catalog does not know what the user has.
+  const [copies, setCopies] = useState<GameCopies>({ ...NO_COPIES, platforms: entry.platforms ?? [] });
   // Which of its buttons is saving.
   const [adding, setAdding] = useState<'item' | 'volumes' | null>(null);
   const isOpen = useRef(true);
@@ -69,7 +66,7 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
     setAdding(button);
     const complete = await request;
     // Closing the panel while it waits cancels it.
-    if (isOpen.current) await onAdd(complete, { status, platforms, physical, finishedAt }, button === 'volumes');
+    if (isOpen.current) await onAdd(complete, { status, ...copies, finishedAt }, button === 'volumes');
   };
 
   const facts = [TYPE_LABEL[details.type], details.format && FORMAT_LABEL[details.format], details.releaseYear]
@@ -80,7 +77,8 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
 
   return (
     <Dialog title={details.title} onClose={onClose}>
-      <ScrollView style={{ maxHeight: window.height * SCROLL_PART }} contentContainerStyle={styles.content}>
+      {/* Everything scrolls except the buttons, so they are always visible. */}
+      <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.summary}>
           <ItemCover uri={details.coverUrl ?? null} width={COVER_WIDTH} />
           <View style={styles.facts}>
@@ -109,6 +107,42 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
             actions={[{ label: 'View', onPress: () => onOpen(known.item.id) }]}
           />
         )}
+        {known?.kind !== 'same' && (
+          <>
+            <View style={styles.row}>
+              <View style={styles.flex}>
+                <Select label="Status" options={statusChoices(entry.type)} value={status} onChange={setStatus} />
+              </View>
+              {status === 'completed' && (
+                <View style={styles.flex}>
+                  <Select
+                    label="Finished"
+                    options={[
+                      { value: null, label: 'Not set' },
+                      ...yearChoices(todayDate(), details.releaseYear).map((year) => ({ value: year, label: year })),
+                    ]}
+                    value={finishedAt}
+                    onChange={setFinishedAt}
+                  />
+                </View>
+              )}
+            </View>
+            {entry.type === 'game' ? (
+              <>
+                <PlatformPicker value={copies} onChange={setCopies} />
+                <GameCopyPicker value={copies} onChange={setCopies} />
+              </>
+            ) : (
+              <PhysicalPicker
+                type={entry.type}
+                value={copies.physical}
+                onToggle={(format) =>
+                  setCopies((current) => ({ ...current, physical: toggledFormat(entry.type, current.physical, format) }))
+                }
+              />
+            )}
+          </>
+        )}
         {details.description && (
           <AppText variant="small" tone="muted">
             {details.description}
@@ -116,36 +150,7 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
         )}
       </ScrollView>
       {known?.kind !== 'same' && (
-        <View style={styles.choices}>
-          <View style={styles.row}>
-            <View style={styles.flex}>
-              <Select label="Status" options={statusChoices(entry.type)} value={status} onChange={setStatus} />
-            </View>
-            {status === 'completed' && (
-              <View style={styles.flex}>
-                <Select
-                  label="Finished"
-                  options={[
-                    { value: null, label: 'Not set' },
-                    ...yearChoices(todayDate(), details.releaseYear).map((year) => ({ value: year, label: year })),
-                  ]}
-                  value={finishedAt}
-                  onChange={setFinishedAt}
-                />
-              </View>
-            )}
-          </View>
-          {entry.type === 'game' && (
-            <PlatformPicker
-              value={platforms}
-              onToggle={(platform) => setPlatforms((current) => toggled(current, platform))}
-            />
-          )}
-          <PhysicalPicker
-            type={entry.type}
-            value={physical}
-            onToggle={(format) => setPhysical((current) => toggledFormat(entry.type, current, format))}
-          />
+        <View style={styles.buttons}>
           <TextButton
             variant="primary"
             label={known ? 'Add anyway' : 'Add'}
@@ -194,7 +199,7 @@ const styles = StyleSheet.create({
   flex: {
     flex: 1,
   },
-  choices: {
+  buttons: {
     gap: Spacing.md,
     paddingTop: Spacing.sm,
   },

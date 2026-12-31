@@ -2,6 +2,7 @@ import { openMigrated } from '@/lib/__fixtures__/database';
 
 import { addFromCatalog, completeEntry, findKnown, refreshStaleItems, searchCatalog } from './catalog';
 import { getItemById, insertItem, softDeleteItem } from './db/items';
+import { NO_COPIES } from './platforms';
 import { todayDate } from './tracking';
 import type { NewItemInput } from './types';
 
@@ -32,7 +33,7 @@ function answer(status: number, body: unknown = {}) {
   fetchMock.mockResolvedValueOnce({ status, ok: status < 400, json: async () => body });
 }
 
-const NO_CHOICES = { status: null, platforms: [], physical: [] };
+const NO_CHOICES = { status: null, ...NO_COPIES };
 const alien: NewItemInput = { type: 'movie', barcode: null, title: 'Alien', source: 'tmdb', sourceId: '348' };
 
 describe('searchCatalog', () => {
@@ -102,6 +103,9 @@ describe('adding a result', () => {
     expect(await addFromCatalog(db, game, { ...NO_CHOICES, platforms: ['nintendo'] })).toMatchObject({
       item: { status: null, startedAt: null, platforms: ['nintendo'], owned: true },
     });
+    // A subscription is not a purchase.
+    const halo: NewItemInput = { ...game, title: 'Halo Infinite', sourceId: '2' };
+    expect(await addFromCatalog(db, halo, { ...NO_CHOICES, platforms: ['game_pass'] })).toMatchObject({ item: { owned: false } });
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

@@ -53,8 +53,11 @@ export function isSeparated(item: Item): boolean {
 
 // coverUrl: only the one that the user chose. summarizeGroup has the one to show.
 export type ItemGroup = { id: string; title: string; coverUrl: string | null; items: Item[] };
+// "season": while filtering by the year something was finished, each season of a series is listed on its own, with the
+// status, score and date of the season and the id of its series (see lib/filters.ts).
+export type ListedItem = Item & { season?: number };
 export type CollectionEntry =
-  | { kind: 'item'; key: string; item: Item }
+  | { kind: 'item'; key: string; item: ListedItem }
   | { kind: 'group'; key: string; group: ItemGroup };
 
 export function membersOf(entry: CollectionEntry): Item[] {
@@ -64,7 +67,8 @@ export function membersOf(entry: CollectionEntry): Item[] {
 // The ids to go through when the user swipes from one item to the next: each item of a group in its order, and a manga
 // without its volumes.
 export function sequenceOf(entries: CollectionEntry[]): string[] {
-  return splitVolumes(entries.flatMap(membersOf)).entries.map((item) => item.id);
+  // Two seasons of a series have the same details.
+  return [...new Set(splitVolumes(entries.flatMap(membersOf)).entries.map((item) => item.id))];
 }
 
 // By the number in the title if it orders all of them ("Rocky", "Rocky II"). Otherwise, oldest first, and the ones of

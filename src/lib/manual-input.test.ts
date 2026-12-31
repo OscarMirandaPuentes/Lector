@@ -39,6 +39,11 @@ describe('validateManualInput', () => {
     const input = { ...EMPTY_MANUAL_INPUT, title: 'Hades', platforms: ['playstation' as const], platform: ' Xbox ' };
     const result = validateManualInput('game', input);
     expect(result.ok && result.item).toMatchObject({ platforms: ['playstation'], platform: 'Xbox', owned: true });
+    const copies = { platforms: ['steam' as const, 'ps5' as const], physicalPlatforms: ['ps5' as const], physical: ['disc' as const] };
+    const resident = validateManualInput('game', { ...input, ...copies });
+    expect(resident.ok && resident.item).toMatchObject({ ...copies, owned: true });
+    const pass = validateManualInput('game', { ...input, platforms: ['game_pass'] });
+    expect(pass.ok && pass.item.owned).toBe(false);
   });
 
   it('keeps the format of a physical copy, which is always owned', () => {

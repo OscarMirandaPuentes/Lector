@@ -2,8 +2,14 @@
 // for Google Drive: if it changes, raise EXPORT_SCHEMA_VERSION (CLAUDE.md).
 
 import { cleanPhysical, convertOldPhysical } from '@/lib/physical';
-import { cleanPlatforms, convertOldPlatform, convertXboxText } from '@/lib/platforms';
-import { cleanSeasonRatings, isCalendarDate, isFinishDate, ITEM_FORMATS, ITEM_STATUSES, ITEM_TYPES } from '@/lib/tracking';
+import {
+  cleanPhysicalPlatforms,
+  cleanPlatforms,
+  convertOldCopies,
+  convertOldPlatform,
+  convertXboxText,
+} from '@/lib/platforms';
+import { cleanSeasonFinishes, cleanSeasonRatings, isCalendarDate, isFinishDate, ITEM_FORMATS, ITEM_STATUSES, ITEM_TYPES } from '@/lib/tracking';
 import type { Item, ItemCondition, ItemSource } from '@/lib/types';
 
 // 1: books only. 2: adds status, format, progress, rating, dates and ownership for every type.
@@ -12,9 +18,10 @@ import type { Item, ItemCondition, ItemSource } from '@/lib/types';
 // 8: adds the formats of the physical copies.
 // 9: adds the Xbox mark, the "up to date" status and the ratings of the seasons of a series.
 // 10: adds the "skipped" status.
-export const EXPORT_SCHEMA_VERSION = 10;
+// 11: adds the systems of a game (PS5, PS4...), on which ones it is physical, and when each season was finished.
+export const EXPORT_SCHEMA_VERSION = 11;
 // Older files are still accepted: the fields they lack get their default value.
-const SUPPORTED_VERSIONS: unknown[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, EXPORT_SCHEMA_VERSION];
+const SUPPORTED_VERSIONS: unknown[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, EXPORT_SCHEMA_VERSION];
 
 export type ExportFile = {
   app: 'lector';
@@ -80,6 +87,12 @@ function parseItem(value: unknown, version: number): Item | null {
   const owned = typeof v.owned === 'boolean' ? v.owned : true;
   const steamAppId = str(v.steamAppId);
   const barcode = str(v.barcode);
+  const marks = !Array.isArray(v.platforms)
+    ? convertOldPlatform({ type, owned, source, steamAppId, platform })
+    : version < XBOX_VERSION
+      ? convertXboxText({ type, owned, platforms: cleanPlatforms(v.platforms), platform })
+      : { platforms: cleanPlatforms(v.platforms), platform };
+  const physical = Array.isArray(v.physical) ? cleanPhysical(type, v.physical) : convertOldPhysical({ type, owned, barcode });
 
   return {
     id,
@@ -89,12 +102,11 @@ function parseItem(value: unknown, version: number): Item | null {
     subtitle: str(v.subtitle),
     creators: Array.isArray(v.creators) ? v.creators.filter((c): c is string => typeof c === 'string') : [],
     publisher: str(v.publisher),
-    ...(Array.isArray(v.platforms)
-      ? version < XBOX_VERSION
-        ? convertXboxText({ type, owned, platforms: cleanPlatforms(v.platforms), platform })
-        : { platforms: cleanPlatforms(v.platforms), platform }
-      : convertOldPlatform({ type, owned, source, steamAppId, platform })),
-    physical: Array.isArray(v.physical) ? cleanPhysical(type, v.physical) : convertOldPhysical({ type, owned, barcode }),
+    ...marks,
+    physicalPlatforms: Array.isArray(v.physicalPlatforms)
+      ? cleanPhysicalPlatforms(marks.platforms, v.physicalPlatforms)
+      : convertOldCopies({ type, platforms: marks.platforms, physical }),
+    physical,
     releaseYear: num(v.releaseYear),
     pageCount: num(v.pageCount),
     language: str(v.language),
@@ -110,6 +122,7 @@ function parseItem(value: unknown, version: number): Item | null {
     progressTotal: count(v.progressTotal),
     rating: count(v.rating, 100),
     seasonRatings: Array.isArray(v.seasonRatings) ? cleanSeasonRatings(type, v.seasonRatings) : [],
+    seasonFinishes: Array.isArray(v.seasonFinishes) ? cleanSeasonFinishes(type, v.seasonFinishes) : [],
     startedAt: isCalendarDate(v.startedAt) ? v.startedAt : null,
     finishedAt: isFinishDate(v.finishedAt) ? v.finishedAt : null,
     owned,

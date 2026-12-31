@@ -1,7 +1,16 @@
 // Rules and labels for tracking items: types, status, progress, rating and dates.
 // Pure functions, tested in tracking.test.ts.
 
-import type { Item, ItemFormat, ItemPatch, ItemStatus, ItemType, NewItemInput, SeasonRating } from '@/lib/types';
+import type {
+  Item,
+  ItemFormat,
+  ItemPatch,
+  ItemStatus,
+  ItemType,
+  NewItemInput,
+  SeasonFinish,
+  SeasonRating,
+} from '@/lib/types';
 
 export const ITEM_TYPES: ItemType[] = ['book', 'game', 'anime', 'manga', 'series', 'movie'];
 export const ITEM_STATUSES: ItemStatus[] = [
@@ -187,17 +196,30 @@ export function canScore(status: ItemStatus | null): boolean {
   return status === 'completed' || status === 'up_to_date' || status === 'dropped';
 }
 
+function isWhole(value: unknown, min: number, max: number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+}
+
 // Reads a list from outside: only for series, one rating per season, in order.
 export function cleanSeasonRatings(type: ItemType, values: unknown[]): SeasonRating[] {
   if (type !== 'series') return [];
-  const isWhole = (value: unknown, min: number, max: number): value is number =>
-    typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
   const ratings = new Map<number, number>();
   for (const value of values) {
     const { season, rating } = (value ?? {}) as Partial<SeasonRating>;
     if (isWhole(season, 1, MAX_COUNT) && isWhole(rating, 0, 100)) ratings.set(season, rating);
   }
   return [...ratings].map(([season, rating]) => ({ season, rating })).sort((a, b) => a.season - b.season);
+}
+
+// The same for the dates when the seasons were finished.
+export function cleanSeasonFinishes(type: ItemType, values: unknown[]): SeasonFinish[] {
+  if (type !== 'series') return [];
+  const dates = new Map<number, string>();
+  for (const value of values) {
+    const { season, finishedAt } = (value ?? {}) as Partial<SeasonFinish>;
+    if (isWhole(season, 1, MAX_COUNT) && isFinishDate(finishedAt)) dates.set(season, finishedAt);
+  }
+  return [...dates].map(([season, finishedAt]) => ({ season, finishedAt })).sort((a, b) => a.season - b.season);
 }
 
 // Null if no season has a rating.

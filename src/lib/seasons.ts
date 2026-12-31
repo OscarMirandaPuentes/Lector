@@ -9,7 +9,16 @@ import { getSeasonsText, saveSeasonsText } from '@/lib/db/items';
 import { watchedOf } from '@/lib/episodes';
 import { sortMembers } from '@/lib/groups';
 import { fetchTmdbSeasons, type TmdbSeasons } from '@/lib/lookup/tmdb';
-import { canScore, cleanSeasonRatings, FORMAT_LABEL, formatProgress, progressTotalOf, scoreOf, scoreOfItem } from '@/lib/tracking';
+import {
+  canScore,
+  cleanSeasonFinishes,
+  cleanSeasonRatings,
+  FORMAT_LABEL,
+  formatProgress,
+  progressTotalOf,
+  scoreOf,
+  scoreOfItem,
+} from '@/lib/tracking';
 import type { Item, ItemPatch } from '@/lib/types';
 
 // What is stored in the database, only in this phone.
@@ -26,6 +35,8 @@ export type SeasonRow = {
   // mark: it can be marked as watched. score: it is finished, so it can have one. Null: it is not out yet.
   action: 'mark' | 'score' | null;
   score: number | null;
+  // When the user finished it, and what limits that date. Null: it is not finished, so it has none.
+  finish: { finishedAt: string | null; startedAt: string | null; releaseYear: number | null } | null;
   // The season whose details are open.
   isCurrent: boolean;
 };
@@ -44,6 +55,7 @@ export function seriesRows(item: Item, { seasons, released }: TmdbSeasons): Seas
     const watched = Math.min(Math.max(watchedAll - start, 0), season.episodes);
     const isScorable = watched === season.episodes || (item.status === 'dropped' && watched > 0);
     const rating = item.seasonRatings.find((entry) => entry.season === season.number)?.rating ?? null;
+    const finishedAt = item.seasonFinishes.find((entry) => entry.season === season.number)?.finishedAt ?? null;
     return {
       key: String(season.number),
       title: season.title ?? `Season ${season.number}`,
@@ -53,6 +65,11 @@ export function seriesRows(item: Item, { seasons, released }: TmdbSeasons): Seas
       // While a season is on air, only what is out can be marked.
       action: isScorable ? 'score' : Math.min(end, released ?? end) > start + watched ? 'mark' : null,
       score: isScorable ? scoreOf(rating) : null,
+      // A date that is already there can always be corrected.
+      finish:
+        watched === season.episodes || finishedAt
+          ? { finishedAt, startedAt: item.startedAt, releaseYear: season.year }
+          : null,
       isCurrent: false,
     };
   });
@@ -80,6 +97,13 @@ export function rateSeason(item: Item, number: number, score: number | null): It
   return { seasonRatings: cleanSeasonRatings(item.type, [...others, ...added]) };
 }
 
+// A date, only a year, or null to take it away. The dates of the series stay: it can go on.
+export function dateSeason(item: Item, number: number, finishedAt: string | null): ItemPatch {
+  const others = item.seasonFinishes.filter((entry) => entry.season !== number);
+  const added = finishedAt === null ? [] : [{ season: number, finishedAt }];
+  return { seasonFinishes: cleanSeasonFinishes(item.type, [...others, ...added]) };
+}
+
 // The items of the group of an anime, in its order. "today" hides the button of what comes out in another year.
 export function animeRows(members: Item[], currentId: string, today: string): SeasonRow[] {
   return sortMembers(members).map((item) => {
@@ -94,16 +118,22 @@ export function animeRows(members: Item[], currentId: string, today: string): Se
       total,
       action: canScore(item.status) ? 'score' : isAnnounced ? null : 'mark',
       score: scoreOfItem(item),
+      finish:
+        item.status === 'completed' || item.finishedAt
+          ? { finishedAt: item.finishedAt, startedAt: item.startedAt, releaseYear: item.releaseYear }
+          : null,
       isCurrent: item.id === currentId,
     };
   });
 }
 
-// "2024 · 3/8 episodes". What is watched at once, such as a film, has nothing to count.
-export function describeRow({ detail, watched, total }: SeasonRow): string {
+// "2024 · 3/8 episodes", or "2024 · 8 episodes · finished 2026". What is watched at once, such as a film, has nothing to
+// count.
+export function describeRow({ detail, watched, total, finish }: SeasonRow): string {
   const hasAmount = total !== 1 && (total !== null || watched > 0);
   const amount = hasAmount ? formatProgress('series', watched, watched === total ? null : total) : null;
-  return [detail, amount].filter(Boolean).join(' · ');
+  const finished = finish?.finishedAt ? `finished ${finish.finishedAt.slice(0, 4)}` : null;
+  return [detail, amount, finished].filter(Boolean).join(' · ');
 }
 
 const MAX_ROWS = 6;

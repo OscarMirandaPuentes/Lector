@@ -3,7 +3,7 @@
 import { openMigrated } from '@/lib/__fixtures__/database';
 import { makeItem } from '@/lib/__fixtures__/item';
 import { convertOldPhysical } from '@/lib/physical';
-import { convertOldPlatform, convertXboxText, PLATFORM_NAMES } from '@/lib/platforms';
+import { convertOldCopies, convertOldPlatform, convertXboxText, PLATFORM_NAMES } from '@/lib/platforms';
 
 import {
   clearCatalogCopies,
@@ -31,8 +31,9 @@ jest.mock('expo-crypto', () => {
   return { randomUUID: () => `id-${++next}` };
 });
 
-// Columns of migration 10.
-const DROP_SEASONS = 'ALTER TABLE items DROP COLUMN season_ratings; ALTER TABLE items DROP COLUMN seasons;';
+// Columns of migration 11, and of 10 and 11.
+const DROP_COPIES = 'ALTER TABLE items DROP COLUMN physical_platforms; ALTER TABLE items DROP COLUMN season_finishes;';
+const DROP_SEASONS = `ALTER TABLE items DROP COLUMN season_ratings; ALTER TABLE items DROP COLUMN seasons; ${DROP_COPIES}`;
 
 describe('migrations', () => {
   it('keeps the books of a version 1 database and marks them as owned', async () => {
@@ -43,7 +44,7 @@ describe('migrations', () => {
       'status', 'format', 'progress', 'progress_total', 'rating', 'started_at', 'finished_at', 'owned', 'fetched_at',
       'group_id', 'group_title', 'steam_app_id', 'achievements', 'achievements_total', 'platforms',
       'group_order', 'group_cover_url', 'volume', 'volumes_total', 'episodes', 'physical',
-      'season_ratings', 'seasons',
+      'season_ratings', 'seasons', 'physical_platforms', 'season_finishes',
     ]) {
       await db.execAsync(`ALTER TABLE items DROP COLUMN ${column}`);
     }
@@ -117,6 +118,25 @@ describe('migrations', () => {
     await migrateDbIfNeeded(db);
     for (const item of old) expect(await getItemById(db, item.id)).toEqual({ ...item, ...convertXboxText(item) });
     expect((await exportAllItems(db)).filter((item) => item.platforms.includes('xbox'))).toHaveLength((texts.length - 3) * marks.length);
+  });
+
+  it('puts the disc of a version 10 game in its only console, like the import of an old file', async () => {
+    const marks = [[], ['steam'], ['playstation'], ['steam', 'nintendo'], ['steam', 'xbox'], ['playstation', 'xbox']] as const;
+    const old = marks.flatMap((platforms, index) =>
+      ([[], ['disc'], ['disc', 'cartridge']] as const).map((physical) =>
+        makeItem({ id: `${index}-${physical.length}`, type: 'game', platforms: [...platforms], physical: [...physical] }),
+      ),
+    );
+    old.push(makeItem({ id: 'movie', type: 'movie', physical: ['dvd'] }));
+    const db = await openMigrated();
+    await importItems(db, old);
+    await db.execAsync(`${DROP_COPIES} PRAGMA user_version = 10;`);
+
+    await migrateDbIfNeeded(db);
+    for (const item of old) {
+      expect(await getItemById(db, item.id)).toEqual({ ...item, physicalPlatforms: convertOldCopies(item) });
+    }
+    expect((await exportAllItems(db)).filter((item) => item.physicalPlatforms.length > 0)).toHaveLength(6);
   });
 });
 

@@ -3,6 +3,7 @@
 
 import { toIsbn13 } from '@/lib/isbn';
 import { cleanPhysical } from '@/lib/physical';
+import { isSubscription } from '@/lib/platforms';
 import { hasProgressTotal, ownedByDefault, parseTotal } from '@/lib/tracking';
 import type { GamePlatform, ItemFormat, ItemStatus, ItemType, NewItemInput, PhysicalFormat } from '@/lib/types';
 
@@ -14,6 +15,7 @@ export type ManualItemInput = {
   platforms: GamePlatform[];
   // For the platforms that are not in the list.
   platform: string;
+  physicalPlatforms: GamePlatform[];
   physical: PhysicalFormat[];
   year: string;
   total: string;
@@ -28,6 +30,7 @@ export const EMPTY_MANUAL_INPUT: ManualItemInput = {
   publisher: '',
   platforms: [],
   platform: '',
+  physicalPlatforms: [],
   physical: [],
   year: '',
   total: '',
@@ -78,6 +81,7 @@ export function validateManualInput(type: ItemType, input: ManualItemInput): Man
   // An up to date series has nothing left to watch either.
   const isSeen = input.status === 'completed' || (input.status === 'up_to_date' && type === 'series');
   const physical = cleanPhysical(type, input.physical);
+  const platforms = fields.platforms ? input.platforms : [];
   return {
     ok: true,
     item: {
@@ -86,8 +90,9 @@ export function validateManualInput(type: ItemType, input: ManualItemInput): Man
       title,
       creators: creator ? [creator] : [],
       publisher: (fields.publisher && input.publisher.trim()) || null,
-      platforms: fields.platforms ? input.platforms : [],
+      platforms,
       platform: (fields.platforms && input.platform.trim()) || null,
+      physicalPlatforms: fields.platforms ? input.physicalPlatforms : [],
       physical,
       releaseYear: year,
       // Books keep their total as the page count, like the ones that come from the APIs.
@@ -96,7 +101,7 @@ export function validateManualInput(type: ItemType, input: ManualItemInput): Man
       progress: isSeen && hasProgressTotal(type) ? total.value : null,
       format: fields.format ? input.format : null,
       status: input.status,
-      owned: ownedByDefault(type) || physical.length > 0,
+      owned: physical.length > 0 || (ownedByDefault(type) && !isSubscription(platforms)),
       source: 'manual',
     },
   };

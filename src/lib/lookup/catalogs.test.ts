@@ -254,7 +254,8 @@ describe('IGDB', () => {
 
   it('marks the brand of an exclusive game and keeps the text of a platform without a mark', () => {
     const read = (platforms: { abbreviation?: string; name?: string }[]) => parseIgdbGame({ id: 1, name: 'Game', platforms });
-    expect(read([{ name: 'Nintendo Switch' }])).toMatchObject({ platforms: ['nintendo'], platform: null });
+    expect(read([{ name: 'Nintendo Switch' }])).toMatchObject({ platforms: ['switch'], platform: null });
+    // Several systems of one brand: only the user knows which one is theirs.
     expect(read([{ abbreviation: 'PS4' }, { abbreviation: 'PS5' }])).toMatchObject({ platforms: ['playstation'], platform: null });
     expect(read([{ abbreviation: 'XONE' }, { abbreviation: 'Series X|S' }])).toMatchObject({ platforms: ['xbox'], platform: null });
     expect(read([{ abbreviation: 'PC' }, { abbreviation: 'XONE' }])).toMatchObject({ platforms: [], platform: null });

@@ -1,5 +1,5 @@
 import { makeItem } from '@/lib/__fixtures__/item';
-import { buildEntries } from '@/lib/groups';
+import { buildEntries, membersOf, sequenceOf } from '@/lib/groups';
 import type { Item } from '@/lib/types';
 
 import {
@@ -8,12 +8,15 @@ import {
   listDecades,
   listEntries,
   listFinishYears,
+  listMissing,
   listPhysical,
+  listPlatforms,
   NO_FILTERS,
   parseFilters,
   parseSort,
   showsCopies,
   sortEntries,
+  splitsGroups,
   toggleChoice,
   withTypes,
   type CollectionFilters,
@@ -110,6 +113,33 @@ describe('filterItems', () => {
     expect(titlesOf(items, { platforms: ['xbox'] })).toEqual(['Halo']);
     expect(titlesOf(items, { platforms: ['other'] })).toEqual(['Gris', 'Mixed']);
     expect(titlesOf(items, { platforms: ['none'] })).toEqual(['Unknown']);
+  });
+
+  it('looks for a physical copy only on the chosen platforms', () => {
+    const items = [
+      item('Resident Evil 4', { type: 'game', platforms: ['steam', 'ps5'], physicalPlatforms: ['ps5'], physical: ['disc'] }),
+      item('Celeste', { type: 'game', platforms: ['ps5', 'switch'], physicalPlatforms: ['switch'], physical: ['cartridge'] }),
+      item('Tetris', { type: 'game', platforms: ['ps5', 'xbox'], physical: ['disc'] }),
+    ];
+    expect(titlesOf(items, { physical: ['any'] })).toHaveLength(3);
+    expect(titlesOf(items, { physical: ['any'], platforms: ['ps5'] })).toEqual(['Resident Evil 4', 'Tetris']);
+    expect(titlesOf(items, { physical: ['none'], platforms: ['playstation'] })).toEqual(['Celeste']);
+    expect(titlesOf(items, { physical: ['any'], platforms: ['steam'] })).toEqual([]);
+    expect(titlesOf(items, { physical: ['cartridge'], platforms: ['nintendo', 'ps5'] })).toEqual(['Celeste']);
+  });
+
+  it('finds a brand by its systems, and the consoles without one', () => {
+    const game = (title: string, platforms: Item['platforms']) => item(title, { type: 'game', platforms });
+    const items = [game('Bloodborne', ['ps4']), game('Gravity Rush', ['playstation']), game('Hades', ['steam', 'switch'])];
+    expect(titlesOf(items, { platforms: ['playstation'] })).toEqual(['Bloodborne', 'Gravity Rush']);
+    expect(titlesOf(items, { platforms: ['ps4'] })).toEqual(['Bloodborne']);
+    expect(titlesOf(items, { missing: ['system'] })).toEqual(['Gravity Rush']);
+    // Only the systems that exist, after their brand. The chosen ones stay.
+    expect(listPlatforms(items, { ...NO_FILTERS, platforms: ['ps5'] }).map(({ value }) => value)).toEqual([
+      'steam', 'playstation', 'ps5', 'ps4', 'nintendo', 'switch', 'xbox', 'family', 'other', 'none',
+    ]);
+    expect(listMissing(['movie']).map(({ value }) => value)).toEqual(['cover', 'finish']);
+    expect(withTypes({ ...NO_FILTERS, missing: ['cover', 'system'] }, ['movie']).missing).toEqual(['cover']);
   });
 
   it('filters what is up to date, with the average of its seasons as its score', () => {
@@ -299,5 +329,60 @@ describe('copies on the shelf', () => {
     expect(titles('released')).toEqual([...manga, ...saga, 'Dune']);
     expect(titles('oldest')).toEqual(['Dune', ...saga, ...manga]);
     expect(titles('score')).toEqual([...manga, 'Dune', ...saga]);
+  });
+});
+
+describe('finished in a year', () => {
+  const anime = { type: 'anime' as const, groupId: 'a', groupTitle: 'Frieren', status: 'completed' as const };
+  const items = [
+    item('House of the Dragon', {
+      type: 'series',
+      status: 'in_progress',
+      progress: 26,
+      progressTotal: 34,
+      finishedAt: null,
+      seasonRatings: [{ season: 1, rating: 94 }, { season: 3, rating: 70 }],
+      seasonFinishes: [{ season: 1, finishedAt: '2022-10-23' }, { season: 2, finishedAt: '2026' }, { season: 3, finishedAt: '2026-08-02' }],
+    }),
+    item('Dark', { type: 'series', status: 'completed', finishedAt: '2026-01-10', seasonFinishes: [{ season: 1, finishedAt: '2025' }] }),
+    item('Frieren 2', { ...anime, finishedAt: '2026-03-27' }),
+    item('Frieren', { ...anime, finishedAt: '2024' }),
+    item('Berserk 1', { groupId: 'm', volume: 1, finishedAt: '2026' }),
+    item('Berserk 2', { groupId: 'm', volume: 2 }),
+    item('Berserk', { type: 'manga', groupId: 'm', status: 'in_progress' }),
+    item('Monster 1', { groupId: 'n', volume: 1 }),
+    item('Monster', { type: 'manga', groupId: 'n', status: 'completed', finishedAt: '2026' }),
+  ];
+  const shown = (filters: Partial<CollectionFilters>, sort: SortOrder = 'added') => {
+    const all = { ...NO_FILTERS, ...filters };
+    return listEntries(filterItems(items, items, all), items, all, sort);
+  };
+
+  it('shows each season on its own, with its own status and score', () => {
+    expect(shown({ finished: 2026 }).map(({ key }) => key)).toEqual([
+      'House of the Dragon:2', 'House of the Dragon:3', 'Dark', 'Frieren 2', 'Berserk 1', 'Monster',
+    ]);
+    const [second, third] = shown({ finished: 2026 }).flatMap(membersOf);
+    expect(second).toMatchObject({ season: 2, status: 'completed', rating: null, finishedAt: '2026' });
+    expect(third).toMatchObject({ season: 3, rating: 70, finishedAt: '2026-08-02' });
+    expect(shown({ finished: 2024 }).map(({ key }) => key)).toEqual(['Frieren']);
+    expect(shown({ finished: 2025 }).map(({ key }) => key)).toEqual(['Dark:1']);
+  });
+
+  it('combines with the other filters, which look at the season', () => {
+    expect(shown({ finished: 2026, scores: ['none'], types: ['series'] }).map(({ key }) => key)).toEqual(['House of the Dragon:2', 'Dark']);
+    expect(shown({ finished: 2026, statuses: ['in_progress'] })).toEqual([]);
+    expect(shown({ finished: 2026, types: ['manga'] }).map(({ key }) => key)).toEqual(['Berserk 1', 'Monster']);
+  });
+
+  it('goes through each series only once when the user swipes', () => {
+    expect(sequenceOf(shown({ finished: 2026, types: ['series'] }))).toEqual(['House of the Dragon', 'Dark']);
+  });
+
+  it('offers the years of the seasons too, and only splits when a year is chosen', () => {
+    expect(listFinishYears(items)).toEqual([2026, 2025, 2024, 2022]);
+    expect(splitsGroups(NO_FILTERS)).toBe(false);
+    expect(splitsGroups({ ...NO_FILTERS, finished: 2026 })).toBe(true);
+    expect(shown({}).map(({ kind }) => kind)).toEqual(['item', 'item', 'group', 'group', 'group']);
   });
 });

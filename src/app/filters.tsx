@@ -18,12 +18,12 @@ import {
   filterItems,
   listDecades,
   listFinishYears,
+  listMissing,
   listPhysical,
-  MISSING_CHOICES,
+  listPlatforms,
   NO_FILTERS,
   parseFilters,
   parseSort,
-  PLATFORM_CHOICES,
   SCORE_CHOICES,
   showsCopies,
   SORT_CHOICES,
@@ -76,6 +76,9 @@ export default function FiltersScreen() {
   // Here the volumes count: they are the physical copies of a manga.
   const physical = useMemo(() => listPhysical(items?.all ?? [], filters), [filters, items]);
 
+  const platforms = useMemo(() => listPlatforms(items?.all ?? [], filters), [filters, items]);
+  const missing = listMissing(filters.types).filter(({ value }) => value !== 'system' || types.includes('game'));
+
   const change = (patch: Partial<CollectionFilters>) => setFilters((current) => ({ ...current, ...patch }));
 
   const show = () => {
@@ -125,7 +128,7 @@ export default function FiltersScreen() {
         {types.includes('game') && canFilterPlatforms(filters.types) && (
           <Chips
             label="Platform of the games"
-            options={PLATFORM_CHOICES}
+            options={platforms}
             value={filters.platforms}
             onToggle={(platform) => change({ platforms: toggleChoice(filters.platforms, platform) })}
           />
@@ -154,18 +157,25 @@ export default function FiltersScreen() {
           />
         )}
         {years.length > 0 && (
-          <Select
-            label="Finished in"
-            options={[{ value: null, label: 'Any year' }, ...years.map((year) => ({ value: year, label: String(year) }))]}
-            value={filters.finished}
-            onChange={(finished) => change({ finished })}
-          />
+          <View style={styles.section}>
+            <Select
+              label="Finished in"
+              options={[{ value: null, label: 'Any year' }, ...years.map((year) => ({ value: year, label: String(year) }))]}
+              value={filters.finished}
+              onChange={(finished) => change({ finished })}
+            />
+            {filters.finished !== null && (
+              <AppText variant="small" tone="muted">
+                Each season is shown on its own. To date one, use the calendar beside it in the details of its series.
+              </AppText>
+            )}
+          </View>
         )}
         <Chips
           label="Missing data"
-          options={MISSING_CHOICES}
+          options={missing}
           value={filters.missing}
-          onToggle={(missing) => change({ missing: toggleChoice(filters.missing, missing) })}
+          onToggle={(choice) => change({ missing: toggleChoice(filters.missing, choice) })}
         />
       </ScrollView>
       <View

@@ -4,6 +4,7 @@ import { exportAllItems, getItemById, insertItem } from '@/lib/db/items';
 
 import {
   animeRows,
+  dateSeason,
   describeRow,
   hasSeasons,
   loadSeasons,
@@ -76,6 +77,24 @@ describe('seasons of a series', () => {
     expect(rateSeason(rated, 1, 7)).toEqual({ seasonRatings: [{ season: 1, rating: 70 }, { season: 2, rating: 80 }] });
     expect(rateSeason(rated, 1, null)).toEqual({ seasonRatings: [{ season: 2, rating: 80 }] });
     expect(rateSeason(rated, 1, 9)).toEqual({});
+  });
+
+  it('have the date when each one was finished, which is never filled in by itself', () => {
+    const dated = { ...dragon, progress: 18, startedAt: '2022-08-21', ...dateSeason(dragon, 2, '2026') };
+    expect(dated.seasonFinishes).toEqual([{ season: 2, finishedAt: '2026' }]);
+    const rows = seriesRows(dated, list);
+    expect(rows.map((row) => row.finish)).toEqual([
+      { finishedAt: null, startedAt: '2022-08-21', releaseYear: 2022 },
+      { finishedAt: '2026', startedAt: '2022-08-21', releaseYear: 2024 },
+      // Not finished yet.
+      null,
+    ]);
+    expect(rows.map(describeRow)).toEqual(['2022 · 10 episodes', '2024 · 8 episodes · finished 2026', '2026 · 0/8 episodes']);
+    expect(markSeason(dated, list, 3)).not.toHaveProperty('seasonFinishes');
+    expect(dateSeason(dated, 1, '2023-01-05')).toEqual({
+      seasonFinishes: [{ season: 1, finishedAt: '2023-01-05' }, { season: 2, finishedAt: '2026' }],
+    });
+    expect(dateSeason(dated, 2, null)).toEqual({ seasonFinishes: [] });
   });
 });
 

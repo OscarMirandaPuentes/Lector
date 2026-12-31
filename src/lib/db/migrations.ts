@@ -122,6 +122,17 @@ const MIGRATIONS: string[] = [
     'XBOX SERIES S', 'X360', 'XONE', 'SERIES X|S', 'SERIES X', 'SERIES S', 'XSX'
     );
   `,
+  // 11: on which platforms the copy of a game is physical, and when each season of a series was finished, as JSON lists.
+  // A game with one console has its disc or cartridge there, like convertOldCopies in lib/platforms.ts.
+  `
+  ALTER TABLE items ADD COLUMN physical_platforms TEXT NOT NULL DEFAULT '[]';
+  ALTER TABLE items ADD COLUMN season_finishes TEXT NOT NULL DEFAULT '[]';
+  UPDATE items SET physical_platforms = replace(platforms, '"steam",', '')
+    WHERE type = 'game' AND physical <> '[]' AND platforms IN (
+    '["playstation"]', '["nintendo"]', '["xbox"]',
+    '["steam","playstation"]', '["steam","nintendo"]', '["steam","xbox"]'
+    );
+  `,
 ];
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {

@@ -44,7 +44,7 @@ const game = makeItem({ type: 'game', title: 'Monster Hunter: World', source: 'i
 describe('buildExport / parseExport', () => {
   it('round trip without data loss', () => {
     const file = buildExport([item], new Date('2026-12-09T16:00:00.000Z'));
-    expect(file).toMatchObject({ app: 'lector', schemaVersion: 10, exportedAt: '2026-12-09T16:00:00.000Z' });
+    expect(file).toMatchObject({ app: 'lector', schemaVersion: 11, exportedAt: '2026-12-09T16:00:00.000Z' });
     expect(parseExport(JSON.stringify(file))).toEqual([item]);
   });
 
@@ -70,13 +70,13 @@ describe('buildExport / parseExport', () => {
   });
 
   it('accepts version 4 files, which have the platform as a text', () => {
-    const { platforms, ...v4Game } = { ...game, platform: 'PS4', steamAppId: '582010' };
+    const { platforms, physicalPlatforms, ...v4Game } = { ...game, platform: 'PS4', steamAppId: '582010' };
     const file = { ...buildExport([]), schemaVersion: 4, items: [v4Game] };
-    expect(parseExport(JSON.stringify(file))).toEqual([{ ...v4Game, platform: null, platforms: ['steam', 'playstation'] }]);
+    expect(parseExport(JSON.stringify(file))).toEqual([{ ...v4Game, platform: null, platforms: ['steam', 'playstation'], physicalPlatforms: [] }]);
   });
 
   it('accepts version 1 files and fills in the new fields', () => {
-    const { status, format, progress, progressTotal, rating, seasonRatings, startedAt, finishedAt, owned, groupId, groupTitle, groupOrder, groupCoverUrl, volume, volumesTotal, physical, steamAppId, achievements, achievementsTotal, ...v1Item } = item;
+    const { status, format, progress, progressTotal, rating, seasonRatings, seasonFinishes, startedAt, finishedAt, owned, groupId, groupTitle, groupOrder, groupCoverUrl, volume, volumesTotal, physicalPlatforms, physical, steamAppId, achievements, achievementsTotal, ...v1Item } = item;
     const file = { ...buildExport([]), schemaVersion: 1, items: [v1Item] };
     expect(parseExport(JSON.stringify(file))).toEqual([
       makeItem({ ...v1Item, status: null, progress: null, rating: null, startedAt: null, finishedAt: null, owned: true, physical: ['print'] }),
@@ -122,6 +122,27 @@ describe('buildExport / parseExport', () => {
     const skipped = { ...game, status: 'skipped' as const };
     expect(parseExport(JSON.stringify(buildExport([skipped])))).toEqual([skipped]);
     expect(parseExport(JSON.stringify({ ...buildExport([game]), schemaVersion: 9 }))).toEqual([game]);
+  });
+
+  it('accepts version 10 files, where a game did not say on which platform it is physical', () => {
+    const { physicalPlatforms, seasonFinishes, ...v10Game } = { ...game, platforms: ['steam', 'playstation'], physical: ['disc'] };
+    const file = { ...buildExport([]), schemaVersion: 10, items: [v10Game, { ...v10Game, platforms: ['playstation', 'xbox'] }] };
+    expect(parseExport(JSON.stringify(file)).map((parsed) => parsed.physicalPlatforms)).toEqual([['playstation'], []]);
+  });
+
+  it('keeps the systems of a game and when each season was finished', () => {
+    const resident = { ...game, platforms: ['steam' as const, 'ps5' as const], physicalPlatforms: ['ps5' as const], physical: ['disc' as const] };
+    const series = makeItem({ type: 'series', seasonFinishes: [{ season: 1, finishedAt: '2024' }, { season: 3, finishedAt: '2026-08-02' }] });
+    expect(parseExport(JSON.stringify(buildExport([resident, series])))).toEqual([resident, series]);
+    // Only what the game has can be physical, and a season has a real date.
+    const broken = [
+      { ...resident, physicalPlatforms: ['ps4', 'ps5', 'other'] },
+      { ...series, seasonFinishes: [{ season: 0, finishedAt: '2024' }, { season: 2, finishedAt: 'soon' }, null] },
+    ];
+    expect(parseExport(JSON.stringify({ ...buildExport([]), items: broken }))).toMatchObject([
+      { physicalPlatforms: ['ps5'] },
+      { seasonFinishes: [] },
+    ]);
   });
 
   it('drops the formats that the type cannot have', () => {

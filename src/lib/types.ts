@@ -18,12 +18,20 @@ export type ItemStatus = 'planned' | 'in_progress' | 'up_to_date' | 'completed' 
 // Only used by anime. Anime films are anime items with the "movie" format.
 export type ItemFormat = 'tv' | 'movie' | 'ova' | 'ona' | 'special';
 // Only used by games (see lib/platforms.ts).
-export type GamePlatform = 'steam' | 'playstation' | 'nintendo' | 'xbox';
+export type GameBrand = 'steam' | 'playstation' | 'nintendo' | 'xbox';
+export type GameSystem =
+  | 'ps5' | 'ps4' | 'ps3' | 'ps2' | 'ps1' | 'vita' | 'psp'
+  | 'switch2' | 'switch' | '3ds' | 'ds' | 'gba' | 'gb' | 'wiiu' | 'wii' | 'gamecube' | 'n64' | 'snes' | 'nes'
+  | 'xbox_series' | 'xbox_one' | 'xbox_360' | 'xbox_original' | 'game_pass';
+// The brand alone means that the user has not said which system. Steam has none.
+export type GamePlatform = GameBrand | GameSystem;
 // Each type has its own ones (see lib/physical.ts).
 export type PhysicalFormat = 'print' | 'paperback' | 'hardcover' | 'disc' | 'cartridge' | 'dvd' | 'bluray' | '4k';
 
 // Rating of one season of a series, from 0 to 100. A series is one item, so its seasons have no item of their own.
 export type SeasonRating = { season: number; rating: number };
+// When the user finished one season of a series: a date or only a year, like finishedAt.
+export type SeasonFinish = { season: number; finishedAt: string };
 
 // Item as it is stored, exported and synced.
 // Timestamps are ISO 8601 in UTC. A non-null deletedAt means the item is soft-deleted.
@@ -35,10 +43,12 @@ export type Item = {
   subtitle: string | null;
   creators: string[];
   publisher: string | null;
-  // Games only. Where the user bought it, and a text for the platforms that are not in the list.
+  // Games only. Where the user has it, and a text for the platforms that are not in the list.
   platforms: GamePlatform[];
   platform: string | null;
-  // Formats of the copies on the shelf. Empty: it is not physical.
+  // Games only. The ones of "platforms" where the copy is physical; the others are digital.
+  physicalPlatforms: GamePlatform[];
+  // Formats of the copies on the shelf. Empty: it is not physical. In a game they follow from physicalPlatforms.
   physical: PhysicalFormat[];
   releaseYear: number | null;
   pageCount: number | null;
@@ -59,6 +69,8 @@ export type Item = {
   rating: number | null;
   // Series only, in the order of the seasons. Their average is the score of a series without a rating (see ratingOf).
   seasonRatings: SeasonRating[];
+  // Series only, in the order of the seasons. The date of the whole series is finishedAt.
+  seasonFinishes: SeasonFinish[];
   // Calendar dates (YYYY-MM-DD), without a time zone. The finish date can also be only a year (YYYY).
   startedAt: string | null;
   finishedAt: string | null;
@@ -110,6 +122,7 @@ export type ItemPatch = Partial<
     | 'description'
     | 'platforms'
     | 'platform'
+    | 'physicalPlatforms'
     | 'physical'
     | 'condition'
     | 'notes'
@@ -119,6 +132,7 @@ export type ItemPatch = Partial<
     | 'progressTotal'
     | 'rating'
     | 'seasonRatings'
+    | 'seasonFinishes'
     | 'startedAt'
     | 'finishedAt'
     | 'owned'

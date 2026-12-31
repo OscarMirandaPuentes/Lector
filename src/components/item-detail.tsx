@@ -14,9 +14,10 @@ import { hasEpisodes } from '@/lib/episodes';
 import { countVolumes, isSeparated, leavePatch, sortMembers, splitVolumes, volumesLabel } from '@/lib/groups';
 import { groupAnime } from '@/lib/import/anime-groups';
 import { togglePhysical } from '@/lib/physical';
-import { togglePlatform } from '@/lib/platforms';
+import { copiesPatch } from '@/lib/platforms';
 import {
   animeRows,
+  dateSeason,
   getSavedSeasons,
   hasSeasons,
   loadSeasons,
@@ -51,6 +52,7 @@ import type { CoverOrigin } from './cover-dialog';
 import { pickCoverPhoto, takeCoverPhoto } from './cover-photo';
 import { DetailBar, useDetailBarHeight, type DetailBarLook } from './detail-bar';
 import { FinishField } from './finish-field';
+import { GameCopyPicker } from './game-copy-picker';
 import { openItem } from './open-item';
 import { PhysicalPicker } from './physical-picker';
 import { PlatformPicker } from './platform-picker';
@@ -362,6 +364,7 @@ export function ItemDetail({ id, isActive }: ItemDetailProps) {
             onOpen={(season) => router.push({ pathname: '/episodes/[id]', params: { id: item.id, season } })}
             onMark={(season) => save(markSeason(item, seasons, Number(season)))}
             onScore={(season, score) => save(rateSeason(item, Number(season), score))}
+            onFinish={(season, finishedAt) => save(dateSeason(item, Number(season), finishedAt))}
           />
         )}
         {isAnime && groupSize > 1 && (
@@ -371,6 +374,7 @@ export function ItemDetail({ id, isActive }: ItemDetailProps) {
             onOpen={(memberId) => openItem(memberId, sortMembers(members).map((member) => member.id))}
             onMark={(memberId) => saveMember(memberId, (member) => changeStatus(member, 'completed', todayDate()))}
             onScore={(memberId, score) => saveMember(memberId, (member) => changeScore(member, score))}
+            onFinish={(memberId, finishedAt) => saveMember(memberId, () => ({ finishedAt }))}
           />
         )}
 
@@ -391,7 +395,7 @@ export function ItemDetail({ id, isActive }: ItemDetailProps) {
         )}
 
         {item.type === 'game' && (
-          <PlatformPicker value={item.platforms} onToggle={(platform) => save(togglePlatform(item, platform))} />
+          <PlatformPicker value={item} onChange={(copies) => save(copiesPatch(copies))} />
         )}
 
         <View style={styles.row}>
@@ -420,6 +424,8 @@ export function ItemDetail({ id, isActive }: ItemDetailProps) {
               onPress={() => router.push({ pathname: '/volumes/[id]', params: { id: item.id } })}
             />
           </View>
+        ) : item.type === 'game' ? (
+          <GameCopyPicker value={item} onChange={(copies) => save(copiesPatch(copies))} />
         ) : (
           <PhysicalPicker type={item.type} value={item.physical} onToggle={(format) => save(togglePhysical(item, format))} />
         )}

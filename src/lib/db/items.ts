@@ -5,10 +5,10 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 
 import type { ImportPlan } from '@/lib/import/plan';
 import { cleanPhysical } from '@/lib/physical';
-import { cleanPlatforms } from '@/lib/platforms';
+import { cleanPhysicalPlatforms, cleanPlatforms } from '@/lib/platforms';
 import { planMerge } from '@/lib/sync/merge';
 import { buildSearchText, foldText, titleKey } from '@/lib/text';
-import { cleanSeasonRatings } from '@/lib/tracking';
+import { cleanSeasonFinishes, cleanSeasonRatings } from '@/lib/tracking';
 import type {
   Item,
   ItemCondition,
@@ -30,6 +30,7 @@ type ItemRow = {
   publisher: string | null;
   platforms: string;
   platform: string | null;
+  physical_platforms: string;
   physical: string;
   release_year: number | null;
   page_count: number | null;
@@ -46,6 +47,7 @@ type ItemRow = {
   progress_total: number | null;
   rating: number | null;
   season_ratings: string;
+  season_finishes: string;
   started_at: string | null;
   finished_at: string | null;
   owned: number;
@@ -64,10 +66,10 @@ type ItemRow = {
 };
 
 const COLUMNS =
-  'id, type, barcode, title, subtitle, creators, publisher, platforms, platform, physical, release_year, page_count, ' +
-  'language, description, cover_url, source, source_id, condition, notes, status, format, progress, progress_total, rating, ' +
-  'season_ratings, started_at, finished_at, owned, group_id, group_title, group_order, group_cover_url, volume, volumes_total, ' +
-  'steam_app_id, achievements, achievements_total, created_at, updated_at, deleted_at';
+  'id, type, barcode, title, subtitle, creators, publisher, platforms, platform, physical_platforms, physical, release_year, ' +
+  'page_count, language, description, cover_url, source, source_id, condition, notes, status, format, progress, progress_total, rating, ' +
+  'season_ratings, season_finishes, started_at, finished_at, owned, group_id, group_title, group_order, group_cover_url, ' +
+  'volume, volumes_total, steam_app_id, achievements, achievements_total, created_at, updated_at, deleted_at';
 
 function parseList(value: string): unknown[] {
   try {
@@ -83,6 +85,7 @@ function parseTextList(value: string): string[] {
 }
 
 function fromRow(row: ItemRow): Item {
+  const platforms = cleanPlatforms(parseTextList(row.platforms));
   return {
     id: row.id,
     type: row.type as ItemType,
@@ -91,8 +94,9 @@ function fromRow(row: ItemRow): Item {
     subtitle: row.subtitle,
     creators: parseTextList(row.creators),
     publisher: row.publisher,
-    platforms: cleanPlatforms(parseTextList(row.platforms)),
+    platforms,
     platform: row.platform,
+    physicalPlatforms: cleanPhysicalPlatforms(platforms, parseTextList(row.physical_platforms)),
     physical: cleanPhysical(row.type as ItemType, parseTextList(row.physical)),
     releaseYear: row.release_year,
     pageCount: row.page_count,
@@ -109,6 +113,7 @@ function fromRow(row: ItemRow): Item {
     progressTotal: row.progress_total,
     rating: row.rating,
     seasonRatings: cleanSeasonRatings(row.type as ItemType, parseList(row.season_ratings)),
+    seasonFinishes: cleanSeasonFinishes(row.type as ItemType, parseList(row.season_finishes)),
     startedAt: row.started_at,
     finishedAt: row.finished_at,
     owned: row.owned === 1,
@@ -143,6 +148,7 @@ function insertParams(item: Item, rawJson: string | null, fetchedAt: string | nu
     item.publisher,
     JSON.stringify(item.platforms),
     item.platform,
+    JSON.stringify(item.physicalPlatforms),
     JSON.stringify(item.physical),
     item.releaseYear,
     item.pageCount,
@@ -159,6 +165,7 @@ function insertParams(item: Item, rawJson: string | null, fetchedAt: string | nu
     item.progressTotal,
     item.rating,
     JSON.stringify(item.seasonRatings),
+    JSON.stringify(item.seasonFinishes),
     item.startedAt,
     item.finishedAt,
     item.owned ? 1 : 0,
@@ -199,8 +206,8 @@ async function insertRow(
 async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
   await db.runAsync(
     `UPDATE items SET type = ?, barcode = ?, title = ?, subtitle = ?, creators = ?, publisher = ?, platforms = ?,
-       platform = ?, physical = ?, release_year = ?, page_count = ?, language = ?, description = ?, cover_url = ?, source = ?, source_id = ?,
-       condition = ?, notes = ?, status = ?, format = ?, progress = ?, progress_total = ?, rating = ?, season_ratings = ?,
+       platform = ?, physical_platforms = ?, physical = ?, release_year = ?, page_count = ?, language = ?, description = ?, cover_url = ?, source = ?, source_id = ?,
+       condition = ?, notes = ?, status = ?, format = ?, progress = ?, progress_total = ?, rating = ?, season_ratings = ?, season_finishes = ?,
        started_at = ?, finished_at = ?, owned = ?, group_id = ?, group_title = ?, group_order = ?,
        group_cover_url = ?, volume = ?, volumes_total = ?, steam_app_id = ?, achievements = ?, achievements_total = ?,
        created_at = ?, updated_at = ?, deleted_at = ?, search_text = ?
@@ -214,6 +221,7 @@ async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
       item.publisher,
       JSON.stringify(item.platforms),
       item.platform,
+      JSON.stringify(item.physicalPlatforms),
       JSON.stringify(item.physical),
       item.releaseYear,
       item.pageCount,
@@ -230,6 +238,7 @@ async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
       item.progressTotal,
       item.rating,
       JSON.stringify(item.seasonRatings),
+      JSON.stringify(item.seasonFinishes),
       item.startedAt,
       item.finishedAt,
       item.owned ? 1 : 0,
@@ -444,6 +453,7 @@ export async function insertItem(db: SQLiteDatabase, input: NewItemInput): Promi
     publisher: input.publisher ?? null,
     platforms: input.platforms ?? [],
     platform: input.platform ?? null,
+    physicalPlatforms: input.physicalPlatforms ?? [],
     physical: input.physical ?? [],
     releaseYear: input.releaseYear ?? null,
     pageCount: input.pageCount ?? null,
@@ -460,6 +470,7 @@ export async function insertItem(db: SQLiteDatabase, input: NewItemInput): Promi
     progressTotal: input.progressTotal ?? null,
     rating: input.rating ?? null,
     seasonRatings: input.seasonRatings ?? [],
+    seasonFinishes: input.seasonFinishes ?? [],
     startedAt: input.startedAt ?? null,
     finishedAt: input.finishedAt ?? null,
     owned: input.owned ?? true,

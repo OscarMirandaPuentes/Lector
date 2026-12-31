@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 
 import { takeCoverPhoto } from '@/components/cover-photo';
+import { GameCopyPicker } from '@/components/game-copy-picker';
 import { ItemCover } from '@/components/item-cover';
 import { replaceWithItem } from '@/components/open-item';
 import { PhysicalPicker } from '@/components/physical-picker';
@@ -18,7 +19,7 @@ import { getLastManualItem } from '@/lib/db/items';
 import { createManualItem } from '@/lib/manual';
 import { EMPTY_MANUAL_INPUT, MANUAL_FIELDS, type ManualErrors, type ManualItemInput } from '@/lib/manual-input';
 import { toggledFormat } from '@/lib/physical';
-import { toggled } from '@/lib/platforms';
+import type { GameCopies } from '@/lib/platforms';
 import { draftFromPrevious } from '@/lib/series';
 import { FORMAT_LABEL, ITEM_FORMATS, ITEM_TYPES, statusChoices, TYPE_LABEL } from '@/lib/tracking';
 import type { Item, ItemFormat } from '@/lib/types';
@@ -28,7 +29,7 @@ const FORMATS: Choice<ItemFormat | null>[] = [
   ...ITEM_FORMATS.map((format) => ({ value: format, label: FORMAT_LABEL[format] })),
 ];
 
-type TextKey = Exclude<keyof ManualItemInput, 'format' | 'status' | 'platforms' | 'physical'>;
+type TextKey = Exclude<keyof ManualItemInput, 'format' | 'status' | 'platforms' | 'physicalPlatforms' | 'physical'>;
 
 // Manual entry for any type. For books, it suggests the next volume of the last manually added book.
 export default function NewItemScreen() {
@@ -72,6 +73,9 @@ export default function NewItemScreen() {
   }, [db, type]);
 
   const setField = (field: TextKey) => (value: string) => setForm((current) => ({ ...current, [field]: value }));
+
+  const setCopies = ({ platforms, physicalPlatforms, physical }: GameCopies) =>
+    setForm((current) => ({ ...current, platforms, physicalPlatforms, physical }));
 
   const clearTemplate = () => {
     setTemplate(null);
@@ -135,12 +139,7 @@ export default function NewItemScreen() {
         <TextField label="Title" value={form.title} onChangeText={setField('title')} error={errors.title} />
         {fields.platforms && (
           <>
-            <PlatformPicker
-              value={form.platforms}
-              onToggle={(platform) =>
-                setForm((current) => ({ ...current, platforms: toggled(current.platforms, platform) }))
-              }
-            />
+            <PlatformPicker value={form} onChange={setCopies} />
             <TextField
               label="Other platform"
               value={form.platform}
@@ -149,13 +148,17 @@ export default function NewItemScreen() {
             />
           </>
         )}
-        <PhysicalPicker
-          type={type}
-          value={form.physical}
-          onToggle={(format) =>
-            setForm((current) => ({ ...current, physical: toggledFormat(type, current.physical, format) }))
-          }
-        />
+        {type === 'game' ? (
+          <GameCopyPicker value={form} onChange={setCopies} />
+        ) : (
+          <PhysicalPicker
+            type={type}
+            value={form.physical}
+            onToggle={(format) =>
+              setForm((current) => ({ ...current, physical: toggledFormat(type, current.physical, format) }))
+            }
+          />
+        )}
         {fields.creator && (
           <TextField label={fields.creator} value={form.creator} onChangeText={setField('creator')} />
         )}

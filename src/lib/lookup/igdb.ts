@@ -1,7 +1,7 @@
 // Games from IGDB (https://api-docs.igdb.com), which uses a Twitch application token.
 
 import { fetchJson, type HttpOptions } from '@/lib/http';
-import { brandOf } from '@/lib/platforms';
+import { brandOf, systemOf } from '@/lib/platforms';
 import type { NewItemInput } from '@/lib/types';
 
 import { clean, cleanList } from './common';
@@ -60,15 +60,18 @@ export function parseIgdbGame(game: IgdbGame): NewItemInput | null {
   const platforms = cleanList((game.platforms ?? []).map((platform) => platform.abbreviation ?? platform.name));
   const brands = new Set((game.platforms ?? []).map(({ abbreviation, name }) => brandOf(abbreviation) ?? brandOf(name)));
   const [brand] = brands.size === 1 ? brands : [null];
+  const systems = new Set((game.platforms ?? []).map(({ abbreviation, name }) => systemOf(abbreviation) ?? systemOf(name)));
+  const [system] = systems.size === 1 ? systems : [null];
+  const mark = system ?? brand;
   const developers = (game.involved_companies ?? []).filter((company) => company.developer);
   return {
     type: 'game',
     barcode: null,
     title,
     creators: cleanList(developers.map((company) => company.company?.name)),
-    // With platforms of several brands, only the user knows which one is theirs.
-    platforms: brand ? [brand] : [],
-    platform: !brand && platforms.length === 1 ? platforms[0] : null,
+    // With platforms of several brands, only the user knows which one is theirs. The same with the systems of a brand.
+    platforms: mark ? [mark] : [],
+    platform: !mark && platforms.length === 1 ? platforms[0] : null,
     releaseYear: game.first_release_date ? new Date(game.first_release_date * 1000).getUTCFullYear() : null,
     description: clean(game.summary),
     coverUrl: game.cover?.image_id
