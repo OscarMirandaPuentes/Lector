@@ -77,15 +77,28 @@ describe('filterItems', () => {
     const items = [
       game('Both', { platforms: ['steam', 'playstation'] }),
       game('Sekiro', { platform: 'Steam Family' }),
-      game('Halo', { platform: 'Xbox' }),
-      game('Mixed', { platforms: ['nintendo'], platform: 'Xbox' }),
+      game('Halo', { platforms: ['xbox'] }),
+      game('Gris', { platform: 'GOG' }),
+      game('Mixed', { platforms: ['nintendo'], platform: 'GOG' }),
       game('Unknown', {}),
       item('Dune'),
     ];
     expect(titlesOf(items, { platforms: ['playstation'] })).toEqual(['Both']);
     expect(titlesOf(items, { platforms: ['family'] })).toEqual(['Sekiro']);
-    expect(titlesOf(items, { platforms: ['other'] })).toEqual(['Halo', 'Mixed']);
+    expect(titlesOf(items, { platforms: ['xbox'] })).toEqual(['Halo']);
+    expect(titlesOf(items, { platforms: ['other'] })).toEqual(['Gris', 'Mixed']);
     expect(titlesOf(items, { platforms: ['none'] })).toEqual(['Unknown']);
+  });
+
+  it('filters what is up to date, with the average of its seasons as its score', () => {
+    const series = (title: string, overrides: Partial<Item>) => item(title, { type: 'series', status: 'up_to_date', ...overrides });
+    const items = [
+      series('Dragon', { seasonRatings: [{ season: 1, rating: 90 }, { season: 2, rating: 70 }] }),
+      series('Severance', {}),
+      series('Dark', { status: 'completed' }),
+    ];
+    expect(titlesOf(items, { statuses: ['up_to_date'] })).toEqual(['Dragon', 'Severance']);
+    expect(titlesOf(items, { scores: ['none'] })).toEqual(['Severance', 'Dark']);
   });
 
   it('filters by decade and by the year it was finished', () => {

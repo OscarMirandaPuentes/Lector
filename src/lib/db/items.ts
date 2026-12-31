@@ -8,6 +8,7 @@ import { cleanPhysical } from '@/lib/physical';
 import { cleanPlatforms } from '@/lib/platforms';
 import { planMerge } from '@/lib/sync/merge';
 import { buildSearchText, foldText, titleKey } from '@/lib/text';
+import { cleanSeasonRatings } from '@/lib/tracking';
 import type {
   Item,
   ItemCondition,
@@ -44,6 +45,7 @@ type ItemRow = {
   progress: number | null;
   progress_total: number | null;
   rating: number | null;
+  season_ratings: string;
   started_at: string | null;
   finished_at: string | null;
   owned: number;
@@ -64,16 +66,20 @@ type ItemRow = {
 const COLUMNS =
   'id, type, barcode, title, subtitle, creators, publisher, platforms, platform, physical, release_year, page_count, ' +
   'language, description, cover_url, source, source_id, condition, notes, status, format, progress, progress_total, rating, ' +
-  'started_at, finished_at, owned, group_id, group_title, group_order, group_cover_url, volume, volumes_total, ' +
+  'season_ratings, started_at, finished_at, owned, group_id, group_title, group_order, group_cover_url, volume, volumes_total, ' +
   'steam_app_id, achievements, achievements_total, created_at, updated_at, deleted_at';
 
-function parseTextList(value: string): string[] {
+function parseList(value: string): unknown[] {
   try {
     const parsed: unknown = JSON.parse(value);
-    return Array.isArray(parsed) ? parsed.filter((entry): entry is string => typeof entry === 'string') : [];
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
+}
+
+function parseTextList(value: string): string[] {
+  return parseList(value).filter((entry): entry is string => typeof entry === 'string');
 }
 
 function fromRow(row: ItemRow): Item {
@@ -102,6 +108,7 @@ function fromRow(row: ItemRow): Item {
     progress: row.progress,
     progressTotal: row.progress_total,
     rating: row.rating,
+    seasonRatings: cleanSeasonRatings(row.type as ItemType, parseList(row.season_ratings)),
     startedAt: row.started_at,
     finishedAt: row.finished_at,
     owned: row.owned === 1,
@@ -151,6 +158,7 @@ function insertParams(item: Item, rawJson: string | null, fetchedAt: string | nu
     item.progress,
     item.progressTotal,
     item.rating,
+    JSON.stringify(item.seasonRatings),
     item.startedAt,
     item.finishedAt,
     item.owned ? 1 : 0,
@@ -192,7 +200,7 @@ async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
   await db.runAsync(
     `UPDATE items SET type = ?, barcode = ?, title = ?, subtitle = ?, creators = ?, publisher = ?, platforms = ?,
        platform = ?, physical = ?, release_year = ?, page_count = ?, language = ?, description = ?, cover_url = ?, source = ?, source_id = ?,
-       condition = ?, notes = ?, status = ?, format = ?, progress = ?, progress_total = ?, rating = ?,
+       condition = ?, notes = ?, status = ?, format = ?, progress = ?, progress_total = ?, rating = ?, season_ratings = ?,
        started_at = ?, finished_at = ?, owned = ?, group_id = ?, group_title = ?, group_order = ?,
        group_cover_url = ?, volume = ?, volumes_total = ?, steam_app_id = ?, achievements = ?, achievements_total = ?,
        created_at = ?, updated_at = ?, deleted_at = ?, search_text = ?
@@ -221,6 +229,7 @@ async function replaceRow(db: SQLiteDatabase, item: Item): Promise<void> {
       item.progress,
       item.progressTotal,
       item.rating,
+      JSON.stringify(item.seasonRatings),
       item.startedAt,
       item.finishedAt,
       item.owned ? 1 : 0,
@@ -323,8 +332,23 @@ export async function getEpisodesText(db: SQLiteDatabase, id: string): Promise<s
   return row?.episodes ?? null;
 }
 
-export async function saveEpisodesText(db: SQLiteDatabase, id: string, text: string | null): Promise<void> {
+export async function saveEpisodesText(db: SQLiteDatabase, id: string, text: string): Promise<void> {
   await db.runAsync('UPDATE items SET episodes = ? WHERE id = ?', [text, id]);
+}
+
+// The seasons of a series, as text. The same kind of copy.
+export async function getSeasonsText(db: SQLiteDatabase, id: string): Promise<string | null> {
+  const row = await db.getFirstAsync<{ seasons: string | null }>('SELECT seasons FROM items WHERE id = ?', [id]);
+  return row?.seasons ?? null;
+}
+
+export async function saveSeasonsText(db: SQLiteDatabase, id: string, text: string): Promise<void> {
+  await db.runAsync('UPDATE items SET seasons = ? WHERE id = ?', [text, id]);
+}
+
+// Both copies are asked again to the catalog when they are needed.
+export async function clearCatalogCopies(db: SQLiteDatabase, id: string): Promise<void> {
+  await db.runAsync('UPDATE items SET episodes = NULL, seasons = NULL WHERE id = ?', [id]);
 }
 
 const placeholders = (values: unknown[]) => values.map(() => '?').join(', ');
@@ -435,6 +459,7 @@ export async function insertItem(db: SQLiteDatabase, input: NewItemInput): Promi
     progress: input.progress ?? null,
     progressTotal: input.progressTotal ?? null,
     rating: input.rating ?? null,
+    seasonRatings: input.seasonRatings ?? [],
     startedAt: input.startedAt ?? null,
     finishedAt: input.finishedAt ?? null,
     owned: input.owned ?? true,

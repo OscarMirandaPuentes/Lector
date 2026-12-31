@@ -28,6 +28,7 @@ export function makeItem(overrides: Partial<Item> = {}): Item {
     progress: null,
     progressTotal: null,
     rating: null,
+    seasonRatings: [],
     startedAt: null,
     finishedAt: null,
     owned: true,

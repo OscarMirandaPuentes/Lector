@@ -16,13 +16,14 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - La portada es el fondo de la parte superior de la pantalla y se desvanece hasta el color del tema. Sin portada, ese espacio es más corto y liso.
 - Debajo, centrados: título, título original, autores, datos e ISBN.
 - El estado es un botón redondeado con un icono por estado. Al tocarlo se abre el menú para cambiarlo.
-- El cuadro de la calificación está junto al estado, solo en lo completado o abandonado. Sin calificación, es un cuadro punteado.
+- El cuadro de la calificación está junto al estado, solo en lo completado, al día o abandonado. Sin calificación, es un cuadro punteado.
 - El botón redondo de arriba a la derecha cambia la portada, con la cámara o la galería.
 - Cuando el título pasa por debajo de la barra, la barra se vuelve sólida y muestra el título.
+- Los campos van en el mismo orden en todas las categorías: progreso, temporadas, plataformas, fechas, copia física y notas. Cada uno aparece solo donde tiene sentido.
 
 **Datos**
 - No se guarda nada nuevo. `largeCoverUrl` en `src/lib/covers.ts` pide a cada catálogo la versión más grande de la portada. Si no se puede cargar, queda la portada guardada.
-- El fondo está en `src/components/cover-backdrop.tsx`, la barra en `src/components/detail-bar.tsx` y el estado en `src/components/status-pill.tsx`.
+- El fondo está en `src/components/cover-backdrop.tsx`, la barra en `src/components/detail-bar.tsx` y el estado en `src/components/status-pill.tsx`. La ficha está en `src/components/item-detail.tsx`, y la pantalla que la muestra en `src/app/item/[id].tsx` (sección 14).
 
 **Pendiente**
 - [ ] Probar en el teléfono (punto 26 de la lista del README).
@@ -36,6 +37,7 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 **Reglas**
 - Lo último que cambió es una tarjeta grande con su portada difuminada, su progreso y un botón con palabras: "+1 episode", "Update page" o "Complete".
 - Debajo hay tres filas que se deslizan hacia los lados. Continue: lo demás en progreso. Up next: hasta 15 registros planeados, primero los más nuevos. Played recently: juegos de las últimas dos semanas que no están en progreso. Una fila vacía no se muestra.
+- Cuando una serie llega a su último episodio, su botón pregunta si está Completed o Up to date (sección 15), porque la app no sabe si habrá otra temporada.
 - Start pone un registro en progreso y lo convierte en la tarjeta grande. Un juego que está en Played recently no se repite en Up next.
 - El orden solo cambia al abrir la pantalla, o cuando el usuario toca Start o Complete.
 - El botón redondo de la esquina inferior derecha actualiza los juegos desde Steam (ver [juegos](games.md)). Solo se muestra si la clave y el perfil de Steam están guardados.
@@ -56,7 +58,8 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - Se abre desde el botón del gráfico en la barra de título de Home.
 - Cada categoría muestra cuántos registros están completados y cuánto se jugó, vio o leyó. Algo completado sin progreso cuenta como terminado.
 - Lo completado cada año cubre los últimos 8 años. Lo que no tiene fecha de fin no se puede contar. La pantalla dice cuántos son, y Assign years les pone una (ver la sección 7).
-- Las calificaciones son las que muestra la app: solo lo completado o abandonado.
+- Lo que está al día no cuenta como completado, porque no ha terminado.
+- Las calificaciones son las que muestra la app: solo lo completado, al día o abandonado. Una serie puede mostrar el promedio de sus temporadas (sección 16).
 
 **Datos**
 - No se guarda nada nuevo. Los cálculos están en `src/lib/stats.ts`.
@@ -159,7 +162,7 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - Episodes, en la ficha de un anime o una serie, es una lista que solo tiene el número, el título y un visto. No hay portadas ni otros datos.
 - El visto es el progreso del registro. Tocar el episodio 5 marca del 1 al 5, y tocar uno marcado lo deja sin visto, junto con los siguientes. Por eso no se pueden saltar episodios sueltos.
 - No cambia el estado: completar algo sigue siendo una decisión del usuario.
-- Las series se dividen por temporada, sin los especiales. La lista se abre en el primer episodio sin ver.
+- Las series se dividen por temporada, sin los especiales. La lista se abre en el primer episodio sin ver o, desde la lista de temporadas (sección 16), en la temporada que se tocó.
 - Sin títulos, la lista solo tiene los números, hasta el total del registro. Sin un total, el usuario lo escribe en la ficha.
 - La lista se guarda en el teléfono, así que también funciona sin conexión. Un anime completo no se vuelve a pedir. Lo demás se pide al abrir su lista, después de 1 día en un anime y de 7 en una serie.
 
@@ -200,7 +203,7 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 
 **Reglas**
 - Cada registro tiene una sola marca, siempre en el mismo lugar: su calificación o, si no tiene, el icono de su estado en un cuadro neutro. Los colores quedan solo para las calificaciones.
-- En progreso es un icono de reproducir, planeado un marcador, pausado un reloj de arena, abandonado una cruz, y completado sin calificación una marca de verificación. El botón de estado de la ficha usa los mismos iconos.
+- En progreso es un icono de reproducir, al día un reloj, planeado un marcador, pausado un reloj de arena, abandonado una cruz, y completado sin calificación una marca de verificación. El botón de estado de la ficha usa los mismos iconos.
 - Las portadas de lo pausado o abandonado se ven en gris, también con calificación.
 - El Backlog no tiene marca: ahí está la mayoría de los juegos, y una marca en todos no diría nada. Un grupo cuyos registros tienen estados distintos tampoco tiene.
 - En una fila de la lista, la verificación de lo completado aparece una sola vez: en el cuadro o, si la calificación ocupa ese lugar, junto al progreso.
@@ -224,7 +227,7 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - Varias opciones del mismo filtro se suman: Paused y Dropped muestra los dos. Filtros distintos reducen la lista: Games y Paused muestra solo los juegos pausados.
 - El botón de abajo dice cuántos registros habrá. Volver sin tocarlo no cambia nada. Clear quita los filtros y conserva el orden.
 - Las tres listas desplegables de Collection siguen ahí para una categoría o un estado. Con varios, dicen cuántos: "2 statuses".
-- Not rated es lo completado o abandonado sin calificación. Completed without a date es lo mismo que ofrece Assign years.
+- Not rated es lo completado, al día o abandonado sin calificación. Completed without a date es lo mismo que ofrece Assign years.
 - Sin juegos entre las categorías, las plataformas se ocultan y su filtro se quita. Lo mismo pasa con los formatos que las categorías elegidas no pueden tener.
 - Los tomos de un manga aparecen cuando su manga pasa los filtros. Los demás grupos muestran solo los registros que pasan.
 - Un grupo se ordena por su propio título, su calificación promedio y sus fechas más recientes. Lo que no tiene calificación o año va al final.
@@ -271,7 +274,7 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - Para todo lo demás la app pregunta: en la vista previa antes de agregar y en el formulario manual, sin nada elegido. También se pregunta por los libros que se encuentran por título o al escribir su ISBN. Las importaciones de Steam nunca marcan una copia.
 - Algo con una copia física se posee. Quitar su último formato lo deja como propio, porque puede ser digital.
 - Un manga no tiene formato propio: es físico si uno de sus tomos lo es. "Volumes I have" pregunta qué son los tomos nuevos, y propone el formato del último.
-- El formato se cambia en la ficha. En la lista va con los demás datos ("Movie · Blu-ray · 1979"), y las portadas no lo muestran.
+- El formato se cambia en la ficha, siempre justo debajo de las fechas (desde la iteración 2AA). En un manga, ese lugar tiene el botón de sus tomos. En la lista va con los demás datos ("Movie · Blu-ray · 1979"), y las portadas no lo muestran.
 - En una selección, Physical ofrece los formatos que pueden tener todos los registros elegidos. Solo se guarda lo que el usuario cambia: un formato que solo tienen algunos se queda. Printed nunca reemplaza una tapa que ya se conoce.
 - La página de filtros tiene Any format, cada formato de la colección y Not physical.
 
@@ -280,4 +283,74 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - La migración 9 y la importación de archivos hasta la versión 7 marcan como Printed los libros propios con ISBN. La app nunca guardó cómo se agregó un libro, así que uno agregado por título desde Google Books, que también tiene ISBN, queda marcado.
 
 **Pendiente**
-- [ ] Probar en el teléfono (puntos 46 a 48 de la lista del README).
+- [ ] Probar en el teléfono (puntos 46 a 49 de la lista del README).
+
+## 14. Deslizar entre registros
+
+**Objetivo.** Pasar de un registro al siguiente sin volver a la lista.
+
+**Estado.** Implementada (iteración 2AB), aún sin probar en el teléfono.
+
+**Reglas**
+- En la ficha, deslizar hacia los lados lleva al registro siguiente o al anterior de la lista desde la que se abrió.
+- Desde Collection, la lista es lo que estaba en pantalla, con su búsqueda, sus filtros y su orden. Pasa por cada registro de un grupo, en el orden del grupo, y después sigue con la entrada siguiente. Los tomos de un manga se saltan: solo aparece el manga.
+- Desde un grupo, pasa por todos sus registros, también los tomos. Desde "Volumes I have", por los tomos de ese manga.
+- Desde Home, pasa por la fila que se tocó. La tarjeta grande va con Continue.
+- Add, el escáner y Assign years abren un solo registro, sin deslizar.
+- La lista no cambia mientras la ficha está abierta: algo que sale de un filtro por un cambio sigue ahí cuando el usuario vuelve a deslizar.
+- Deslizar cierra el teclado, y eso guarda lo que se estaba escribiendo.
+
+**Datos**
+- No se guarda nada: `openItem` (`src/components/open-item.ts`) tiene la lista en memoria. Si Android cierra la app en segundo plano, solo vuelve el registro abierto. El orden sale de `sequenceOf` en `src/lib/groups.ts`.
+- Solo se dibujan la página que está en pantalla y las de los lados. Solo la que está en pantalla consulta los catálogos.
+
+**Pendiente**
+- [ ] Probar en el teléfono (punto 50 de la lista del README).
+
+## 15. Up to date (al día)
+
+**Objetivo.** Decir que el usuario vio todo lo que ha salido y que falta más, como House of the Dragon antes de su cuarta temporada. No es Planned, Paused ni Completed.
+
+**Estado.** Implementada (iteración 2AC), aún sin probar en el teléfono.
+
+**Reglas**
+- Es un estado para series, anime y manga. Los libros, los juegos y las películas están terminados cuando salen, así que no lo tienen.
+- Se puede calificar, su portada no se ve en gris y no está en Home. Stats no lo cuenta como completado.
+- Al elegirlo en una serie, el progreso pasa al último episodio que ha salido. En un anime o un manga el progreso se queda, porque su total puede incluir lo que aún no sale.
+- No llena ninguna fecha.
+- En la lista dice "Up to date" y el número de episodios. Cuando el catálogo agrega una temporada, el total crece y vuelve la barra de progreso, que muestra que hay algo nuevo. El estado no cambia por sí solo.
+- Un grupo cuyos registros están completados o al día está al día. Si otro de ellos está planeado, está en progreso.
+
+**Datos**
+- El estado `up_to_date` (versión 9 de la exportación). Las reglas están en `src/lib/tracking.ts`, y la pregunta de Home en `src/components/finish-dialog.tsx`.
+- El total de una serie se actualiza cada 5 meses, o cuando el usuario lo corrige, así que la barra puede tardar eso en volver. La lista de temporadas es más reciente, porque se vuelve a pedir después de 7 días, y marcar ahí una temporada nueva también actualiza el total.
+
+**Pendiente**
+- [ ] Probar en el teléfono (puntos 51 y 52 de la lista del README).
+
+## 16. Temporadas
+
+**Objetivo.** Marcar el progreso por temporada y calificar cada una, con la misma lista para series y anime.
+
+**Estado.** Implementada (iteración 2AC), aún sin probar en el teléfono.
+
+**Reglas**
+- La lista está en la ficha, debajo del progreso. Cada fila tiene el nombre de la temporada, su año, sus episodios y un botón.
+- Una temporada sin terminar tiene un círculo para marcarla como vista. Una terminada tiene su calificación, o un cuadro punteado para elegirla. Una que no ha salido no tiene botón.
+- Una serie es un solo registro, y su lista viene de TMDB, sin los especiales. Marcar una temporada también marca las anteriores, como en Episodes. Tocar su nombre abre Episodes en esa temporada.
+- En un anime, cada temporada es un registro de su grupo, así que marcar una completa solo esa, y la calificación es la suya. Tocar su nombre abre su ficha. La temporada abierta lleva el color de acento. La lista también tiene las películas y los especiales del grupo.
+- Marcar las temporadas de una serie nunca cambia su estado: solo el usuario sabe si terminó.
+- La calificación de una serie es el promedio de sus temporadas, salvo que el usuario elija una. En su menú, "Average" vuelve al promedio.
+- Las temporadas de una serie abandonada se pueden calificar si se empezaron.
+- Mientras una temporada está al aire, marcarla llega solo hasta el último episodio que ha salido.
+- Con más de seis filas, la lista muestra cinco y "Show all".
+- Una serie agregada a mano, o sin la clave de TMDB, no tiene lista.
+
+**Datos**
+- `seasonRatings`: las calificaciones de las temporadas de una serie, de 0 a 100 (migración 10, versión 9 de la exportación).
+- `seasons`: una copia de las temporadas de TMDB. Como los episodios, no se exporta, no cuenta como un cambio del registro, se vuelve a pedir después de 7 días y se borra cuando se actualizan los datos del catálogo.
+- Las reglas están en `src/lib/seasons.ts` y la lista en `src/components/season-list.tsx`.
+
+**Pendiente**
+- [ ] Probar en el teléfono (puntos 51 a 53 de la lista del README).
+- TMDB todavía no tiene la cuarta temporada de House of the Dragon (revisado el 2026-12-30), así que la app no la puede mostrar.

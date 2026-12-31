@@ -4,18 +4,19 @@
 import type { GamePlatform, Item, ItemPatch } from '@/lib/types';
 
 // In the order in which they are shown and stored.
-export const GAME_PLATFORMS: GamePlatform[] = ['steam', 'playstation', 'nintendo'];
+export const GAME_PLATFORMS: GamePlatform[] = ['steam', 'playstation', 'nintendo', 'xbox'];
 
 export const PLATFORM_LABEL: Record<GamePlatform, string> = {
   steam: 'Steam',
   playstation: 'PlayStation',
   nintendo: 'Nintendo',
+  xbox: 'Xbox',
 };
 
 // Text of "Other platform" for a game that was played through Steam Families without buying it. It has no mark.
 export const STEAM_FAMILY = 'Steam Family';
 
-// Names and abbreviations of IGDB, and what a user may have typed. Migration 5 has its own copy of this list.
+// Names and abbreviations of IGDB, and what a user may have typed. Migrations 5 and 10 have their own copy of this list.
 export const PLATFORM_NAMES: Record<GamePlatform, string[]> = {
   steam: ['Steam'],
   playstation: [
@@ -28,6 +29,10 @@ export const PLATFORM_NAMES: Record<GamePlatform, string[]> = {
     'Nintendo DSi', 'Nintendo GameCube', 'Nintendo 64', 'Nintendo Entertainment System',
     'Super Nintendo Entertainment System', 'Wii', 'Wii U', 'WiiU', 'Game Boy', 'Game Boy Color', 'Game Boy Advance',
     'Switch', 'Switch 2', '3DS', 'New 3DS', 'NDS', 'DS', 'NGC', 'GameCube', 'N64', 'NES', 'SNES', 'GB', 'GBC', 'GBA',
+  ],
+  xbox: [
+    'Xbox', 'Xbox 360', 'Xbox One', 'Xbox One S', 'Xbox One X', 'Xbox Series', 'Xbox Series X|S', 'Xbox Series X',
+    'Xbox Series S', 'X360', 'XONE', 'Series X|S', 'Series X', 'Series S', 'XSX',
   ],
 };
 
@@ -57,10 +62,18 @@ export function togglePlatform(item: Item, platform: GamePlatform): ItemPatch {
   return platforms.includes(platform) ? { platforms, owned: true } : { platforms };
 }
 
+// Xbox had no mark until version 9 of the export: it was a text of "Other platform".
+// Migration 10 does the same in the database.
+export function convertXboxText(item: Pick<Item, 'type' | 'owned' | 'platforms' | 'platform'>): Pick<Item, 'platform' | 'platforms'> {
+  const { platform, platforms } = item;
+  if (item.type !== 'game' || !item.owned || brandOf(platform) !== 'xbox') return { platform, platforms };
+  return { platform: null, platforms: cleanPlatforms([...platforms, 'xbox']) };
+}
+
 type OldPlatform = Pick<Item, 'type' | 'owned' | 'source' | 'steamAppId' | 'platform'>;
 
 // Items saved before the platforms existed only had one text. What becomes a mark is removed from the text.
-// Migration 5 does the same in the database.
+// Migrations 5 and 10 do the same in the database.
 export function convertOldPlatform(item: OldPlatform): Pick<Item, 'platform' | 'platforms'> {
   if (item.type !== 'game' || !item.owned) return { platform: item.platform, platforms: [] };
   const brand = brandOf(item.platform);

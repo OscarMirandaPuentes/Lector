@@ -11,6 +11,7 @@ import { ScoreBadge } from './ui/score-badge';
 export const STATUS_ICON: Record<ItemStatus, IconName> = {
   planned: 'bookmark-outline',
   in_progress: 'play-outline',
+  up_to_date: 'time-outline',
   completed: 'checkmark-outline',
   paused: 'hourglass-outline',
   dropped: 'close-outline',

@@ -31,6 +31,7 @@ import { AddPreview } from './add-preview';
 import { CatalogRow } from './catalog-row';
 import { ItemCover } from './item-cover';
 import { ITEM_ROW_HEIGHT, ItemRow } from './item-row';
+import { openItem } from './open-item';
 import { SearchRow } from './search-row';
 import { AppText } from './ui/app-text';
 import { Banner } from './ui/banner';
@@ -64,7 +65,6 @@ function layoutOf(rows: ResultRow[]) {
   });
 }
 
-const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
 const openForm = (type: ItemType, isbn?: string) =>
   router.push({ pathname: '/item/new', params: isbn ? { type, isbn } : { type } });
 

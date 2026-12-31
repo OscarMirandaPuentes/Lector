@@ -8,25 +8,25 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 
 **Goal.** Know on which platforms a game was bought. For example, Monster Hunter: World on Steam and on PlayStation.
 
-**Status.** Implemented (iteration 2I), not yet tested on the phone.
+**Status.** Implemented (iteration 2I, and Xbox in 2AA), not yet tested on the phone.
 
 **Rules**
-- There is one mark per brand: Steam, PlayStation and Nintendo. PS4 and PS5 are the same mark.
-- The detail screen and the manual form show the three logos. Tapping one marks or unmarks it.
+- There is one mark per brand: Steam, PlayStation, Nintendo and Xbox. PS4 and PS5 are the same mark, and so are Xbox One and Xbox Series.
+- The detail screen, the preview and the manual form show the four logos, two per line. Tapping one marks or unmarks it.
 - A game is one item, with one status, one score and one hours field, even if it was bought twice.
 - Marking a platform also marks the game as owned. Removing the last mark leaves the game as owned. The interface does not show whether a game is owned since iteration 2J.
-- "Other platform" is a text for what has no logo, such as Xbox or Epic Games. It is typed in the manual form; since iteration 2O the detail screen does not show it, but it is kept and exported.
+- "Other platform" is a text for what has no logo, such as Epic Games or GOG. It is typed in the manual form; since iteration 2O the detail screen does not show it, but it is kept and exported.
 - IGDB only marks a platform if the game came out on a single brand. With several, the user decides.
 - The Steam import marks Steam. If the game was already in the collection from another source, it gains the mark instead of being added again, and its hours only go up.
 
 **Data**
-- `platforms`: list with `steam`, `playstation` and `nintendo`, always in that order. `platform`: the text of "Other platform".
+- `platforms`: list with `steam`, `playstation`, `nintendo` and `xbox`, always in that order. `platform`: the text of "Other platform".
 - The rules are in `src/lib/platforms.ts` and the logos in `src/components/platform-picker.tsx`.
-- Migration 5 and the import of files up to version 4 turn the old text into marks: "PS4" becomes PlayStation, and "PC" becomes Steam in the Steam games. Only in owned games; any other text stays.
+- Migration 5 and the import of files up to version 4 turn the old text into marks: "PS4" becomes PlayStation, and "PC" becomes Steam in the Steam games. Only in owned games; any other text stays. Migration 10 and the import of files up to version 8 do the same with Xbox.
 - The logos come from Material Design Icons (Apache 2.0) and are in `assets/images/platforms/`. The trademarks belong to their owners.
 
 **Pending**
-- [ ] Test on the phone (item 19 of the README checklist).
+- [ ] Test on the phone (items 19 and 49 of the README checklist).
 - If a game is already saved twice, once per platform, nothing joins the two items: mark both platforms in one and delete the other.
 
 ## 2. Quick update from Steam
@@ -68,6 +68,6 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 
 ## Ideas, not approved
 - Small platform logos in the rows of the Collection list.
-- Logos for Xbox, Epic Games and GOG.
+- Logos for Epic Games and GOG.
 - The platform of each physical copy. Today a game only says that it is on a disc or a cartridge ([physical copies](general.md#13-physical-copies)).
 - Hours for each platform.

@@ -1,10 +1,11 @@
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CoverTile } from '@/components/cover-tile';
+import { openItem } from '@/components/open-item';
 import { AppText } from '@/components/ui/app-text';
 import { IconButton } from '@/components/ui/icon-button';
 import { Select } from '@/components/ui/select';
@@ -32,8 +33,6 @@ type Row = { key: string } & (
   | { kind: 'note'; text: string }
   | { kind: 'covers'; items: Item[]; canChoose: boolean }
 );
-
-const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
 
 function coverRows(name: string, items: Item[], columns: number, canChoose: boolean): Row[] {
   return Array.from({ length: Math.ceil(items.length / columns) }, (_, index) => ({

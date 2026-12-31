@@ -6,7 +6,7 @@ import { fetchAniListCounts, fetchAnimeLinks, searchAniList, searchAniListAll } 
 import { htmlToText } from './common';
 import { fetchEpisodeTitles } from './kitsu';
 import { igdbQuery, isTokenFresh, parseIgdbGame, requestIgdbToken } from './igdb';
-import { fetchTmdbDetails, searchTmdb, searchTmdbAll } from './tmdb';
+import { fetchTmdbDetails, fetchTmdbSeasons, searchTmdb, searchTmdbAll } from './tmdb';
 
 // The anilist-* files are real responses. TMDB and IGDB need a key, so their samples follow
 // the documented format.
@@ -202,6 +202,32 @@ describe('TMDB', () => {
   });
 });
 
+describe('seasons of TMDB', () => {
+  const seasons = [
+    { season_number: 2, episode_count: 8, name: 'Season 2', air_date: '2024-06-16' },
+    { season_number: 0, episode_count: 40, name: 'Specials', air_date: '2022-08-01' },
+    { season_number: 1, episode_count: 10, name: 'Book One', air_date: '2022-08-21' },
+    { season_number: 3, episode_count: 0, name: 'Season 3', air_date: null },
+  ];
+  const read = (last: object | null) =>
+    fetchTmdbSeasons('94997', 'key', fakeFetcher({ seasons, last_episode_to_air: last }).fetcher);
+
+  it('go in order, without the specials and the ones without episodes', async () => {
+    expect((await read(null)).seasons).toEqual([
+      { number: 1, title: 'Book One', year: 2022, episodes: 10 },
+      { number: 2, title: null, year: 2024, episodes: 8 },
+    ]);
+  });
+
+  it('say how many episodes are out, counting from the first season', async () => {
+    expect((await read({ season_number: 2, episode_number: 3 })).released).toBe(13);
+    // Numbered from the first season: the season has no more than its own episodes.
+    expect((await read({ season_number: 2, episode_number: 18 })).released).toBe(18);
+    expect((await read({ season_number: 0, episode_number: 3 })).released).toBeNull();
+    expect((await read(null)).released).toBeNull();
+  });
+});
+
 describe('IGDB', () => {
   it('reads a game and marks no platform if there are several brands', () => {
     const game = {
@@ -230,6 +256,8 @@ describe('IGDB', () => {
     const read = (platforms: { abbreviation?: string; name?: string }[]) => parseIgdbGame({ id: 1, name: 'Game', platforms });
     expect(read([{ name: 'Nintendo Switch' }])).toMatchObject({ platforms: ['nintendo'], platform: null });
     expect(read([{ abbreviation: 'PS4' }, { abbreviation: 'PS5' }])).toMatchObject({ platforms: ['playstation'], platform: null });
+    expect(read([{ abbreviation: 'XONE' }, { abbreviation: 'Series X|S' }])).toMatchObject({ platforms: ['xbox'], platform: null });
+    expect(read([{ abbreviation: 'PC' }, { abbreviation: 'XONE' }])).toMatchObject({ platforms: [], platform: null });
     expect(read([{ abbreviation: 'PC' }])).toMatchObject({ platforms: [], platform: 'PC' });
   });
 

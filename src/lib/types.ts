@@ -12,13 +12,17 @@ export type ItemSource =
   | 'playnite'
   | 'manual';
 export type ItemCondition = 'new' | 'used';
-export type ItemStatus = 'planned' | 'in_progress' | 'completed' | 'paused' | 'dropped';
+// up_to_date: everything released is watched or read, and more is coming (see statusChoices in lib/tracking.ts).
+export type ItemStatus = 'planned' | 'in_progress' | 'up_to_date' | 'completed' | 'paused' | 'dropped';
 // Only used by anime. Anime films are anime items with the "movie" format.
 export type ItemFormat = 'tv' | 'movie' | 'ova' | 'ona' | 'special';
 // Only used by games (see lib/platforms.ts).
-export type GamePlatform = 'steam' | 'playstation' | 'nintendo';
+export type GamePlatform = 'steam' | 'playstation' | 'nintendo' | 'xbox';
 // Each type has its own ones (see lib/physical.ts).
 export type PhysicalFormat = 'print' | 'paperback' | 'hardcover' | 'disc' | 'cartridge' | 'dvd' | 'bluray' | '4k';
+
+// Rating of one season of a series, from 0 to 100. A series is one item, so its seasons have no item of their own.
+export type SeasonRating = { season: number; rating: number };
 
 // Item as it is stored, exported and synced.
 // Timestamps are ISO 8601 in UTC. A non-null deletedAt means the item is soft-deleted.
@@ -52,6 +56,8 @@ export type Item = {
   progressTotal: number | null;
   // 0 to 100.
   rating: number | null;
+  // Series only, in the order of the seasons. Their average is the score of a series without a rating (see ratingOf).
+  seasonRatings: SeasonRating[];
   // Calendar dates (YYYY-MM-DD), without a time zone. The finish date can also be only a year (YYYY).
   startedAt: string | null;
   finishedAt: string | null;
@@ -111,6 +117,7 @@ export type ItemPatch = Partial<
     | 'progress'
     | 'progressTotal'
     | 'rating'
+    | 'seasonRatings'
     | 'startedAt'
     | 'finishedAt'
     | 'owned'

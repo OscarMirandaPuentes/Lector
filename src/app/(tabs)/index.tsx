@@ -5,7 +5,9 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { CoverRow } from '@/components/cover-row';
 import { CurrentCard, currentCardHeight } from '@/components/current-card';
+import { FinishDialog, type FinishStatus } from '@/components/finish-dialog';
 import { HeroCard } from '@/components/hero-card';
+import { openItem } from '@/components/open-item';
 import { ProgressDialog } from '@/components/progress-dialog';
 import { StartCard, startCardHeight } from '@/components/start-card';
 import { AppText } from '@/components/ui/app-text';
@@ -18,6 +20,7 @@ import { listItems, listSteamGames } from '@/lib/db/items';
 import { getSteamRefresh, saveSteamRefresh } from '@/lib/db/preferences';
 import { pendingSaves } from '@/lib/db/save-queue';
 import {
+  asksHowItEnds,
   describeRefresh,
   pickUpNext,
   sortCurrent,
@@ -44,9 +47,8 @@ type HomeData = {
   hasSteam: boolean;
 };
 
-// The detail screen reads the item again, so it waits for the last tap to be saved.
-const openItem = (id: string) =>
-  void pendingSaves().then(() => router.push({ pathname: '/item/[id]', params: { id } }));
+// Opens an item of a row. Swiping in the details goes through the rest of that row.
+const openFrom = (items: Item[]) => (id: string) => openItem(id, items.map((item) => item.id));
 
 // "last" is the update before this one.
 function noticeOf(result: SteamRefreshResult, last: SteamRefresh | null): BannerProps {
@@ -82,6 +84,7 @@ export default function HomeScreen() {
   const saveItem = useItemSaver();
   const [data, setData] = useState<HomeData | null>(null);
   const [typingId, setTypingId] = useState<string | null>(null);
+  const [finishingId, setFinishingId] = useState<string | null>(null);
   const [notice, setNotice] = useState<BannerProps | null>(null);
   const [updating, setUpdating] = useState(false);
   // The same data as the state, for taps that arrive before the screen is drawn again.
@@ -146,8 +149,11 @@ export default function HomeScreen() {
     [change],
   );
 
-  const complete = useCallback(
-    (item: Item, index: number) => {
+  const finish = useCallback(
+    (id: string, status: FinishStatus) => {
+      const index = latest.current?.items.findIndex((item) => item.id === id) ?? -1;
+      const item = latest.current?.items[index];
+      if (!item) return;
       const undo = () => {
         setNotice(null);
         change(
@@ -156,11 +162,11 @@ export default function HomeScreen() {
           (items) => [...items.slice(0, index), item, ...items.slice(index)],
         );
       };
-      change(item.id, changeStatus(item, 'completed', todayDate()), (items) =>
+      change(item.id, changeStatus(item, status, todayDate()), (items) =>
         items.filter((other) => other.id !== item.id),
       );
       setNotice({
-        title: 'Completed',
+        title: statusLabel(status),
         message: item.title,
         icon: 'checkmark-circle-outline',
         actions: [
@@ -174,14 +180,14 @@ export default function HomeScreen() {
 
   const act = useCallback(
     (id: string, action: QuickAction) => {
-      const items = latest.current?.items ?? [];
-      const index = items.findIndex((item) => item.id === id);
-      if (index < 0) return;
+      const item = latest.current?.items.find((other) => other.id === id);
+      if (!item) return;
       if (action === 'type') setTypingId(id);
-      else if (action === 'step') setProgress(id, stepProgress(items[index], 1));
-      else complete(items[index], index);
+      else if (action === 'step') setProgress(id, stepProgress(item, 1));
+      else if (asksHowItEnds(item)) setFinishingId(id);
+      else finish(id, 'completed');
     },
-    [complete, setProgress],
+    [finish, setProgress],
   );
 
   const start = useCallback(
@@ -217,13 +223,17 @@ export default function HomeScreen() {
 
   const [current, ...others] = data.items;
   const typing = data.items.find((item) => item.id === typingId);
+  const finishing = data.items.find((item) => item.id === finishingId);
+  const openCurrent = openFrom(data.items);
+  const openNext = openFrom(data.upNext);
+  const openSuggested = openFrom(data.suggested);
 
   return (
     <View style={styles.screen}>
       <View style={styles.screen}>
         <ScrollView contentContainerStyle={[styles.content, data.hasSteam && styles.roomForButton]}>
           {current ? (
-            <HeroCard item={current} onOpen={openItem} onAction={act} />
+            <HeroCard item={current} onOpen={openCurrent} onAction={act} />
           ) : (
             <View style={styles.empty}>
               <AppText variant="title">Nothing in progress</AppText>
@@ -238,7 +248,7 @@ export default function HomeScreen() {
             items={others}
             width={CURRENT_WIDTH}
             height={currentCardHeight(CURRENT_WIDTH)}
-            renderItem={(item) => <CurrentCard item={item} width={CURRENT_WIDTH} onOpen={openItem} onAction={act} />}
+            renderItem={(item) => <CurrentCard item={item} width={CURRENT_WIDTH} onOpen={openCurrent} onAction={act} />}
           />
           <CoverRow
             title="Up next"
@@ -246,7 +256,7 @@ export default function HomeScreen() {
             width={START_WIDTH}
             height={startCardHeight(START_WIDTH)}
             renderItem={(item) => (
-              <StartCard item={item} width={START_WIDTH} detail={kindOf(item)} onOpen={openItem} onStart={start} />
+              <StartCard item={item} width={START_WIDTH} detail={kindOf(item)} onOpen={openNext} onStart={start} />
             )}
           />
           <CoverRow
@@ -255,7 +265,7 @@ export default function HomeScreen() {
             width={START_WIDTH}
             height={startCardHeight(START_WIDTH)}
             renderItem={(item) => (
-              <StartCard item={item} width={START_WIDTH} detail={playedOf(item)} onOpen={openItem} onStart={start} />
+              <StartCard item={item} width={START_WIDTH} detail={playedOf(item)} onOpen={openSuggested} onStart={start} />
             )}
           />
         </ScrollView>
@@ -278,6 +288,13 @@ export default function HomeScreen() {
           item={typing}
           onSave={(progress) => setProgress(typing.id, progress)}
           onClose={() => setTypingId(null)}
+        />
+      )}
+      {finishing && (
+        <FinishDialog
+          item={finishing}
+          onChoose={(status) => finish(finishing.id, status)}
+          onClose={() => setFinishingId(null)}
         />
       )}
     </View>

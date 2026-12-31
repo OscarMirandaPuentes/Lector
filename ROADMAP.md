@@ -50,6 +50,9 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [x] 2X Export to the phone: the exported collection can be saved in a folder of the phone, besides sharing it. Version 1.3.0.
 - [x] 2Y Collection: a mark for each status and gray covers for what is paused or dropped, a page with every filter and the order, and a selection to delete or group several items. Version 1.4.0.
 - [x] 2Z Physical copies: the format of each one (paperback, disc, Blu-ray...), asked before adding and marked by itself only in scanned books. It can be filtered, and several items can be marked at once. Export version 8. Version 1.4.1.
+- [x] 2AA Xbox as a platform of a game, and the physical copy below the dates in every category.
+- [x] 2AB Swipe sideways in the details to go to the next item, following the search, the filters, the order and the groups.
+- [x] 2AC Up to date, a status for what is waiting for more episodes or chapters, and a list of seasons in the details of series and anime, to mark and score each one. Export version 9. Version 1.5.0.
 - [ ] 2Q Year recap (after 2V, which gives it its data).
 - [ ] 2R Activity history.
 - [ ] 2S Repeats: each time something is replayed, reread or rewatched.
@@ -104,6 +107,18 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [ ] Install a new version over the old one and check that the data stays (item 24 of the README checklist).
 - [x] Measure the next build: version 1.3.0 took 8.8 minutes. The first two took 27.5 and 28.9; since then the `android` folder is kept and Gradle has 4 GB instead of 2.
 
+Build times of the APK, in minutes. `npm run apk` says the time at the end; add a row for each new version.
+
+| Version | Date | Minutes | Android folder |
+|---|---|---|---|
+| 1.0.0 | 2026-12-29 | 27.5 | from zero |
+| 1.1.0 | 2026-12-29 | 28.9 | from zero |
+| 1.2.0 | 2026-12-29 | 11.1 | kept |
+| 1.3.0 | 2026-12-30 | 8.8 | kept |
+| 1.4.0 | 2026-12-30 | 9.2 | kept |
+| 1.4.1 | 2026-12-30 | 10.4 | kept |
+| 1.5.0 | 2026-12-30 | 7.3 | kept |
+
 ### Pending from 2M
 - [ ] Test on the phone (item 25 of the README checklist).
 
@@ -139,6 +154,15 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 ### Pending from 2Z
 - [ ] Test on the phone (items 46 to 48 of the README checklist).
 
+### Pending from 2AA
+- [ ] Test on the phone (items 19 and 49 of the README checklist).
+
+### Pending from 2AB
+- [ ] Test on the phone (item 50 of the README checklist). The computer cannot test the gesture.
+
+### Pending from 2AC
+- [ ] Test on the phone (items 22 and 51 to 53 of the README checklist).
+
 ### Episodes and volumes in the catalogs (checked on 2026-12-30)
 The study behind 2U and 2W.
 - Series: TMDB has everything. The details give the seasons with their number of episodes and the last and next episode; each season gives its episodes with number, title, date, duration and image. It is one request per season.
@@ -164,6 +188,7 @@ The study behind 2U and 2W.
 - The ISBN is entered with the keyboard or a USB reader (the search of the Add tab already supports it).
 
 ## Ideas
+- A row in Home with what is up to date and has new episodes.
 - Export to Obsidian: one Markdown note per item, with properties.
 - Game barcodes with UPCitemdb (trial plan, about 100 lookups per day).
 - Wish list.

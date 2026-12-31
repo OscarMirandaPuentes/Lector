@@ -52,6 +52,9 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [x] 2X Exportar al teléfono: la colección exportada se puede guardar en una carpeta del teléfono, además de compartirla. Versión 1.3.0.
 - [x] 2Y Collection: una marca para cada estado y portadas en gris para lo pausado o abandonado, una página con todos los filtros y el orden, y una selección para eliminar o agrupar varios registros. Versión 1.4.0.
 - [x] 2Z Copias físicas: el formato de cada una (tapa blanda, disco, Blu-ray...), que se pregunta antes de agregar y solo se marca por sí solo en los libros escaneados. Se puede filtrar, y se pueden marcar varios registros a la vez. Versión 8 de la exportación. Versión 1.4.1.
+- [x] 2AA Xbox como plataforma de un juego, y la copia física debajo de las fechas en todas las categorías.
+- [x] 2AB Deslizar hacia los lados en la ficha para pasar al registro siguiente, según la búsqueda, los filtros, el orden y los grupos.
+- [x] 2AC Up to date (al día), un estado para lo que espera más episodios o capítulos, y una lista de temporadas en la ficha de series y anime, para marcar y calificar cada una. Versión 9 de la exportación. Versión 1.5.0.
 - [ ] 2Q Resumen del año (después de 2V, que le da sus datos).
 - [ ] 2R Historial de actividad.
 - [ ] 2S Repeticiones: cada vez que algo se vuelve a jugar, leer o ver.
@@ -106,6 +109,18 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [ ] Instalar una versión nueva encima de la anterior y comprobar que los datos se conservan (punto 24 de la lista del README).
 - [x] Medir la próxima compilación: la versión 1.3.0 tardó 8.8 minutos. Las dos primeras tardaron 27.5 y 28.9; desde entonces se conserva la carpeta `android` y Gradle tiene 4 GB en vez de 2.
 
+Tiempos de compilación del APK, en minutos. `npm run apk` dice el tiempo al final; agregar una fila por cada versión nueva.
+
+| Versión | Fecha | Minutos | Carpeta android |
+|---|---|---|---|
+| 1.0.0 | 2026-12-29 | 27.5 | desde cero |
+| 1.1.0 | 2026-12-29 | 28.9 | desde cero |
+| 1.2.0 | 2026-12-29 | 11.1 | conservada |
+| 1.3.0 | 2026-12-30 | 8.8 | conservada |
+| 1.4.0 | 2026-12-30 | 9.2 | conservada |
+| 1.4.1 | 2026-12-30 | 10.4 | conservada |
+| 1.5.0 | 2026-12-30 | 7.3 | conservada |
+
 ### Pendiente de 2M
 - [ ] Probar en el teléfono (punto 25 de la lista del README).
 
@@ -141,6 +156,15 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 ### Pendiente de 2Z
 - [ ] Probar en el teléfono (puntos 46 a 48 de la lista del README).
 
+### Pendiente de 2AA
+- [ ] Probar en el teléfono (puntos 19 y 49 de la lista del README).
+
+### Pendiente de 2AB
+- [ ] Probar en el teléfono (punto 50 de la lista del README). El computador no puede probar el gesto.
+
+### Pendiente de 2AC
+- [ ] Probar en el teléfono (puntos 22 y 51 a 53 de la lista del README).
+
 ### Episodios y tomos en los catálogos (revisado el 2026-12-30)
 El estudio en el que se basan 2U y 2W.
 - Series: TMDB tiene todo. Los detalles dan las temporadas con su número de episodios y el último y el próximo episodio; cada temporada da sus episodios con número, título, fecha, duración e imagen. Es una consulta por temporada.
@@ -166,6 +190,7 @@ El estudio en el que se basan 2U y 2W.
 - El ISBN se ingresa por teclado o con un lector USB (la búsqueda de la pestaña Add ya lo admite).
 
 ## Ideas
+- Una fila en Home con lo que está al día y tiene episodios nuevos.
 - Exportar a Obsidian: una nota Markdown por registro, con propiedades.
 - Códigos de barras de juegos con UPCitemdb (plan trial, unas 100 consultas al día).
 - Lista de deseos.

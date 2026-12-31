@@ -4,7 +4,7 @@
 
 import type { ImportUpdate } from '@/lib/import/plan';
 import { titleNumbers } from '@/lib/text';
-import { canScore, progressTotalOf, scoreOf, TYPE_PLURAL_LABEL, type Tracking } from '@/lib/tracking';
+import { canScore, progressTotalOf, ratingOf, scoreOf, TYPE_PLURAL_LABEL, type Tracking } from '@/lib/tracking';
 import type { Item, ItemPatch, ItemType } from '@/lib/types';
 
 const SEPARATED = 'own:';
@@ -59,6 +59,12 @@ export type CollectionEntry =
 
 export function membersOf(entry: CollectionEntry): Item[] {
   return entry.kind === 'group' ? entry.group.items : [entry.item];
+}
+
+// The ids to go through when the user swipes from one item to the next: each item of a group in its order, and a manga
+// without its volumes.
+export function sequenceOf(entries: CollectionEntry[]): string[] {
+  return splitVolumes(entries.flatMap(membersOf)).entries.map((item) => item.id);
 }
 
 // By the number in the title if it orders all of them ("Rocky", "Rocky II"). Otherwise, oldest first, and the ones of
@@ -150,12 +156,15 @@ export function buildEntries(items: Item[]): CollectionEntry[] {
   return entries;
 }
 
-// The status they share. Some finished and some not means in progress. Otherwise there is no single answer.
+// The status they share. Some finished and some not means in progress, and nothing left except what is not out yet means
+// up to date. Otherwise there is no single answer.
 function groupStatus(items: Item[]): Tracking['status'] {
   const statuses = new Set(items.map((item) => item.status));
   if (statuses.size === 1) return items[0].status;
   if (statuses.has('in_progress')) return 'in_progress';
-  return statuses.size === 2 && statuses.has('completed') && statuses.has('planned') ? 'in_progress' : 'mixed';
+  const others = [...statuses].filter((status) => status !== 'completed' && status !== 'up_to_date');
+  if (others.length === 0) return 'up_to_date';
+  return statuses.size > others.length && others.every((status) => status === 'planned') ? 'in_progress' : 'mixed';
 }
 
 // Different volumes: two editions of the same number are one. A book without a number is another one.
@@ -203,7 +212,7 @@ export function summarizeGroup({ coverUrl, items: members }: ItemGroup): GroupSu
   const [from, to] = [Math.min(...years), Math.max(...years)];
   const tracked = items.some((item) => item.progress !== null);
   const totals = items.map(progressTotalOf);
-  const ratings = items.flatMap((item) => (canScore(item.status) ? (item.rating ?? []) : []));
+  const ratings = items.flatMap((item) => (canScore(item.status) ? (ratingOf(item) ?? []) : []));
   return {
     coverUrl: coverUrl ?? [...items, ...members].find((item) => item.coverUrl)?.coverUrl ?? null,
     count: countLabel(members),

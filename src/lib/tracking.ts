@@ -1,10 +1,10 @@
 // Rules and labels for tracking items: types, status, progress, rating and dates.
 // Pure functions, tested in tracking.test.ts.
 
-import type { Item, ItemFormat, ItemPatch, ItemStatus, ItemType, NewItemInput } from '@/lib/types';
+import type { Item, ItemFormat, ItemPatch, ItemStatus, ItemType, NewItemInput, SeasonRating } from '@/lib/types';
 
 export const ITEM_TYPES: ItemType[] = ['book', 'game', 'anime', 'manga', 'series', 'movie'];
-export const ITEM_STATUSES: ItemStatus[] = ['planned', 'in_progress', 'completed', 'paused', 'dropped'];
+export const ITEM_STATUSES: ItemStatus[] = ['planned', 'in_progress', 'up_to_date', 'completed', 'paused', 'dropped'];
 export const ITEM_FORMATS: ItemFormat[] = ['tv', 'movie', 'ova', 'ona', 'special'];
 
 export const TYPE_LABEL: Record<ItemType, string> = {
@@ -28,6 +28,7 @@ export const TYPE_PLURAL_LABEL: Record<ItemType, string> = {
 export const STATUS_LABEL: Record<ItemStatus, string> = {
   planned: 'Planned',
   in_progress: 'In progress',
+  up_to_date: 'Up to date',
   completed: 'Completed',
   paused: 'Paused',
   dropped: 'Dropped',
@@ -40,6 +41,14 @@ export function statusLabel(status: ItemStatus | null): string {
 
 // Every status to choose from, in the order of the menus.
 export const STATUS_CHOICES = [null, ...ITEM_STATUSES].map((status) => ({ value: status, label: statusLabel(status) }));
+
+// What can get more episodes or chapters after everything that is out. The rest is finished once it is released.
+const CONTINUING_TYPES: ItemType[] = ['series', 'anime', 'manga'];
+
+// The statuses that make sense for a type. The filters of the Collection offer all of them.
+export function statusChoices(type: ItemType) {
+  return CONTINUING_TYPES.includes(type) ? STATUS_CHOICES : STATUS_CHOICES.filter(({ value }) => value !== 'up_to_date');
+}
 
 export const FORMAT_LABEL: Record<ItemFormat, string> = {
   tv: 'TV',
@@ -60,6 +69,7 @@ export const PROGRESS_UNIT: Record<ItemType, string | null> = {
 };
 
 const MINUTES_PER_HOUR = 60;
+const MAX_COUNT = 100000;
 
 // Books and games are usually bought; the rest is usually watched or read without owning it.
 export function ownedByDefault(type: ItemType): boolean {
@@ -124,11 +134,14 @@ export function summarizeTracking({ type, status, progress, progressTotal }: Tra
   // Something in progress has a bar from the start.
   const done = progress ?? (completed ? total : status === 'in_progress' && total !== null ? 0 : null);
   const hasAmount = PROGRESS_UNIT[type] !== null && done !== null;
+  // Nothing left until the next season. With a larger total there is something new, and the bar shows it.
+  const upToDate = status === 'up_to_date' && hasAmount && total !== null && done >= total;
   if (status === 'mixed' && !hasAmount) return null;
 
   // "12/12 episodes" repeats what the check already says.
-  const inWords = hasAmount ? formatProgress(type, done, completed && done === total ? null : total) : null;
-  const ratio = hasAmount && !completed && total !== null ? Math.min(1, done / total) : null;
+  const hidesTotal = upToDate || (completed && done === total);
+  const inWords = hasAmount ? formatProgress(type, done, hidesTotal ? null : total) : null;
+  const ratio = hasAmount && !completed && !upToDate && total !== null ? Math.min(1, done / total) : null;
   const name = status === 'mixed' ? null : statusLabel(status);
   return {
     completed,
@@ -166,14 +179,38 @@ export function scoreOf(rating: number | null): number | null {
   return rating === null ? null : Math.max(1, Math.round(rating / 10));
 }
 
-// Only what the user finished or gave up can be scored.
+// Only what the user finished, for now or for good, or gave up can be scored.
 export function canScore(status: ItemStatus | null): boolean {
-  return status === 'completed' || status === 'dropped';
+  return status === 'completed' || status === 'up_to_date' || status === 'dropped';
+}
+
+// Reads a list from outside: only for series, one rating per season, in order.
+export function cleanSeasonRatings(type: ItemType, values: unknown[]): SeasonRating[] {
+  if (type !== 'series') return [];
+  const isWhole = (value: unknown, min: number, max: number): value is number =>
+    typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max;
+  const ratings = new Map<number, number>();
+  for (const value of values) {
+    const { season, rating } = (value ?? {}) as Partial<SeasonRating>;
+    if (isWhole(season, 1, MAX_COUNT) && isWhole(rating, 0, 100)) ratings.set(season, rating);
+  }
+  return [...ratings].map(([season, rating]) => ({ season, rating })).sort((a, b) => a.season - b.season);
+}
+
+// Null if no season has a rating.
+export function seasonsAverage({ seasonRatings }: Pick<Item, 'seasonRatings'>): number | null {
+  if (seasonRatings.length === 0) return null;
+  return Math.round(seasonRatings.reduce((sum, { rating }) => sum + rating, 0) / seasonRatings.length);
+}
+
+// The rating that the user gave or, for a series without one, the average of its seasons.
+export function ratingOf(item: Pick<Item, 'rating' | 'seasonRatings'>): number | null {
+  return item.rating ?? seasonsAverage(item);
 }
 
 // The score to show. A rating stays stored if the status changes later, and comes back with it.
 export function scoreOfItem(item: Item): number | null {
-  return canScore(item.status) ? scoreOf(item.rating) : null;
+  return canScore(item.status) ? scoreOf(ratingOf(item)) : null;
 }
 
 // Choosing the same score changes nothing: the stored rating may be more precise.
@@ -198,8 +235,6 @@ function parseWholeNumber(text: string, max: number, error: string): FieldResult
   if (!/^\d+$/.test(value) || Number(value) > max) return { ok: false, error };
   return { ok: true, value: Number(value) };
 }
-
-const MAX_COUNT = 100000;
 
 export function parseProgress(type: ItemType, text: string): FieldResult<number> {
   if (type !== 'game') return parseWholeNumber(text, MAX_COUNT, 'Use a whole number.');
@@ -261,7 +296,13 @@ type StatusFields = Pick<Item, 'type' | 'status' | 'startedAt' | 'finishedAt' | 
 // Changes that come with a new status; null is the backlog. Choosing the current status changes nothing.
 // Starting something fills in its start date, and completing what was in progress its finish date: marking
 // something old from the backlog as completed says nothing about when it happened.
-export function changeStatus(item: StatusFields, status: ItemStatus | null, today: string): ItemPatch {
+// "released" is how many episodes of a series are out, if it is known.
+export function changeStatus(
+  item: StatusFields,
+  status: ItemStatus | null,
+  today: string,
+  released?: number | null,
+): ItemPatch {
   if (item.status === status) return {};
   const patch: ItemPatch = { status };
   const isWaiting = item.status === null || item.status === 'planned';
@@ -270,6 +311,13 @@ export function changeStatus(item: StatusFields, status: ItemStatus | null, toda
     if (item.status === 'in_progress' && !item.finishedAt) patch.finishedAt = today;
     const total = progressTotalOf(item);
     if (total !== null) patch.progress = total;
+  }
+  // The total of an anime or a manga can include what is not out yet, so their progress stays.
+  if (status === 'up_to_date' && item.type === 'series') {
+    const total = progressTotalOf(item);
+    const seen = released ?? total;
+    if (seen !== null) patch.progress = seen;
+    if (seen !== null && total !== null && seen > total) patch.progressTotal = seen;
   }
   return patch;
 }

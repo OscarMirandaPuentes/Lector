@@ -32,6 +32,11 @@ export function actionLabel(item: Item, action: QuickAction): string {
   return action === 'type' ? 'Update page' : `+1 ${PROGRESS_UNIT[item.type]?.replace(/s$/, '')}`;
 }
 
+// The last episode of a series does not say if it ended or if there will be another season, so the user is asked.
+export function asksHowItEnds(item: Item): boolean {
+  return item.type === 'series';
+}
+
 export type CurrentSummary = {
   action: QuickAction | null;
   // Part of the total, from 0 to 1, for the progress bar.

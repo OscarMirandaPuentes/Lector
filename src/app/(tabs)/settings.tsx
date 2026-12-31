@@ -216,7 +216,7 @@ export default function SettingsScreen() {
           Open Library and Google Books.
         </AppText>
         <AppText variant="small" tone="muted" style={styles.note}>
-          The Steam, PlayStation and Nintendo logos are trademarks of their owners.
+          The Steam, PlayStation, Nintendo and Xbox logos are trademarks of their owners.
         </AppText>
       </View>
     </ScrollView>

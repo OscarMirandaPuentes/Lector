@@ -19,7 +19,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - A translated name, such as "Ataque a los titanes", does not match. The user groups the first volume by hand, and the next ones join by themselves.
 - Settings > Group volumes does the same for what was already saved, with a review.
 - What the user takes out of a group is not grouped again by itself.
-- "Volumes I have", in the details of a manga and in its group, has one row per number with a check. The check means that the user has the volume. Whether it was read is the status in the details of the volume.
+- "Volumes I have", in the details of a manga, below the dates as its physical copy, and in its group, has one row per number with a check. The check means that the user has the volume. Whether it was read is the status in the details of the volume.
 - A range, such as 1 to 16, is added at once. A volume without an ISBN takes the author of the manga and the publisher of the last volume.
 - "New volumes are" says the format of the volumes that are added there, and proposes the one of the last volume. See [physical copies](general.md#13-physical-copies).
 - Scanning a volume that was marked by hand fills in its empty data instead of adding it again, and Undo leaves it as it was.

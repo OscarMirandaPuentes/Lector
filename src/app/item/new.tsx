@@ -1,10 +1,11 @@
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 
 import { takeCoverPhoto } from '@/components/cover-photo';
 import { ItemCover } from '@/components/item-cover';
+import { replaceWithItem } from '@/components/open-item';
 import { PhysicalPicker } from '@/components/physical-picker';
 import { PlatformPicker } from '@/components/platform-picker';
 import { AppText } from '@/components/ui/app-text';
@@ -19,7 +20,7 @@ import { EMPTY_MANUAL_INPUT, MANUAL_FIELDS, type ManualErrors, type ManualItemIn
 import { toggledFormat } from '@/lib/physical';
 import { toggled } from '@/lib/platforms';
 import { draftFromPrevious } from '@/lib/series';
-import { FORMAT_LABEL, ITEM_FORMATS, ITEM_TYPES, STATUS_CHOICES, TYPE_LABEL } from '@/lib/tracking';
+import { FORMAT_LABEL, ITEM_FORMATS, ITEM_TYPES, statusChoices, TYPE_LABEL } from '@/lib/tracking';
 import type { Item, ItemFormat } from '@/lib/types';
 
 const FORMATS: Choice<ItemFormat | null>[] = [
@@ -100,7 +101,7 @@ export default function NewItemScreen() {
         setErrors({});
         setDuplicate(result.item);
       } else {
-        router.replace({ pathname: '/item/[id]', params: { id: result.item.id } });
+        replaceWithItem(result.item.id);
       }
     } catch {
       setSaveError(true);
@@ -144,7 +145,7 @@ export default function NewItemScreen() {
               label="Other platform"
               value={form.platform}
               onChangeText={setField('platform')}
-              placeholder="Xbox, Epic Games..."
+              placeholder="Epic Games, GOG..."
             />
           </>
         )}
@@ -194,7 +195,7 @@ export default function NewItemScreen() {
         )}
         <Select
           label="Status"
-          options={STATUS_CHOICES}
+          options={statusChoices(type)}
           value={form.status}
           onChange={(status) => setForm((current) => ({ ...current, status }))}
         />
@@ -229,7 +230,7 @@ export default function NewItemScreen() {
             actions={[
               {
                 label: 'View',
-                onPress: () => router.replace({ pathname: '/item/[id]', params: { id: duplicate.id } }),
+                onPress: () => replaceWithItem(duplicate.id),
               },
             ]}
           />

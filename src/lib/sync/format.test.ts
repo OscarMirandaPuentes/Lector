@@ -44,7 +44,7 @@ const game = makeItem({ type: 'game', title: 'Monster Hunter: World', source: 'i
 describe('buildExport / parseExport', () => {
   it('round trip without data loss', () => {
     const file = buildExport([item], new Date('2026-12-09T16:00:00.000Z'));
-    expect(file).toMatchObject({ app: 'lector', schemaVersion: 8, exportedAt: '2026-12-09T16:00:00.000Z' });
+    expect(file).toMatchObject({ app: 'lector', schemaVersion: 9, exportedAt: '2026-12-09T16:00:00.000Z' });
     expect(parseExport(JSON.stringify(file))).toEqual([item]);
   });
 
@@ -76,7 +76,7 @@ describe('buildExport / parseExport', () => {
   });
 
   it('accepts version 1 files and fills in the new fields', () => {
-    const { status, format, progress, progressTotal, rating, startedAt, finishedAt, owned, groupId, groupTitle, groupOrder, groupCoverUrl, volume, volumesTotal, physical, steamAppId, achievements, achievementsTotal, ...v1Item } = item;
+    const { status, format, progress, progressTotal, rating, seasonRatings, startedAt, finishedAt, owned, groupId, groupTitle, groupOrder, groupCoverUrl, volume, volumesTotal, physical, steamAppId, achievements, achievementsTotal, ...v1Item } = item;
     const file = { ...buildExport([]), schemaVersion: 1, items: [v1Item] };
     expect(parseExport(JSON.stringify(file))).toEqual([
       makeItem({ ...v1Item, status: null, progress: null, rating: null, startedAt: null, finishedAt: null, owned: true, physical: ['print'] }),
@@ -103,6 +103,19 @@ describe('buildExport / parseExport', () => {
     const items = [v7Item, { ...v7Item, barcode: null }, { ...v7Item, owned: false }, v7Game];
     const file = { ...buildExport([]), schemaVersion: 7, items };
     expect(parseExport(JSON.stringify(file)).map((parsed) => parsed.physical)).toEqual([['print'], [], [], []]);
+  });
+
+  it('accepts version 8 files, where Xbox was a text and the seasons had no ratings', () => {
+    const { seasonRatings, ...v8Game } = { ...game, platform: 'Xbox 360', platforms: ['steam'] };
+    const file = { ...buildExport([]), schemaVersion: 8, items: [v8Game] };
+    expect(parseExport(JSON.stringify(file))).toEqual([{ ...game, platform: null, platforms: ['steam', 'xbox'] }]);
+    // Since version 9 it is only a text if the user typed it.
+    expect(parseExport(JSON.stringify({ ...file, schemaVersion: 9 }))).toMatchObject([{ platform: 'Xbox 360', platforms: ['steam'] }]);
+  });
+
+  it('keeps an up to date series with the ratings of its seasons', () => {
+    const series = makeItem({ type: 'series', status: 'up_to_date', seasonRatings: [{ season: 1, rating: 90 }, { season: 3, rating: 70 }] });
+    expect(parseExport(JSON.stringify(buildExport([series])))).toEqual([series]);
   });
 
   it('drops the formats that the type cannot have', () => {

@@ -1,10 +1,11 @@
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { ItemCover } from '@/components/item-cover';
 import { ITEM_ROW_HEIGHT } from '@/components/item-row';
+import { openItem } from '@/components/open-item';
 import { AppText } from '@/components/ui/app-text';
 import { IconButton } from '@/components/ui/icon-button';
 import { ProgressLine } from '@/components/ui/progress-line';
@@ -41,8 +42,6 @@ const FORMATS: Choice<PhysicalFormat | null>[] = [
 ];
 
 type Series = { manga: Item; books: Item[] };
-
-const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
 
 // Which volumes of a manga the user has: one row per number, with a check. Each volume is a book with its own details.
 export default function VolumesScreen() {
@@ -154,6 +153,8 @@ export default function VolumesScreen() {
 
   const total = series?.manga.volumesTotal ?? null;
   const rows = useMemo(() => (series ? listVolumes(series.books, total) : []), [series, total]);
+  // Swiping in the details goes through the volumes that the user has.
+  const openVolume = useCallback((itemId: string) => openItem(itemId, rows.flatMap(({ item }) => item?.id ?? [])), [rows]);
 
   if (series === undefined) return null;
   if (series === null) {
@@ -191,7 +192,7 @@ export default function VolumesScreen() {
     <FlatList
       data={rows}
       keyExtractor={(row) => row.key}
-      renderItem={({ item: row }) => <Volume row={row} onToggle={toggle} />}
+      renderItem={({ item: row }) => <Volume row={row} onOpen={openVolume} onToggle={toggle} />}
       // The header has a variable height, so only the rows after it are predictable.
       initialNumToRender={Math.ceil(800 / ITEM_ROW_HEIGHT)}
       keyboardShouldPersistTaps="handled"
@@ -257,7 +258,9 @@ export default function VolumesScreen() {
   );
 }
 
-const Volume = memo(function Volume({ row, onToggle }: { row: VolumeRow; onToggle: (row: VolumeRow) => void }) {
+type VolumeProps = { row: VolumeRow; onOpen: (id: string) => void; onToggle: (row: VolumeRow) => void };
+
+const Volume = memo(function Volume({ row, onOpen, onToggle }: VolumeProps) {
   const { colors } = useTheme();
   const { volume, item } = row;
   const name = volume === null ? 'Volume without a number' : `Volume ${volume}`;
@@ -267,7 +270,7 @@ const Volume = memo(function Volume({ row, onToggle }: { row: VolumeRow; onToggl
         accessibilityRole="button"
         accessibilityLabel={item ? `${name}, ${item.title}, in your collection` : `${name}, not in your collection`}
         accessibilityHint={item ? 'Opens its details' : 'Adds it to your collection'}
-        onPress={() => (item ? openItem(item.id) : onToggle(row))}
+        onPress={() => (item ? onOpen(item.id) : onToggle(row))}
         style={({ pressed }) => [styles.content, (pressed || !item) && styles.dimmed]}>
         <ItemCover uri={item?.coverUrl ?? null} width={COVER_WIDTH} recyclingKey={row.key} />
         <View style={styles.flex}>

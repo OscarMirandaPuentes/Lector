@@ -2,17 +2,18 @@
 // for Google Drive: if it changes, raise EXPORT_SCHEMA_VERSION (CLAUDE.md).
 
 import { cleanPhysical, convertOldPhysical } from '@/lib/physical';
-import { cleanPlatforms, convertOldPlatform } from '@/lib/platforms';
-import { isCalendarDate, isFinishDate, ITEM_FORMATS, ITEM_STATUSES, ITEM_TYPES } from '@/lib/tracking';
+import { cleanPlatforms, convertOldPlatform, convertXboxText } from '@/lib/platforms';
+import { cleanSeasonRatings, isCalendarDate, isFinishDate, ITEM_FORMATS, ITEM_STATUSES, ITEM_TYPES } from '@/lib/tracking';
 import type { Item, ItemCondition, ItemSource } from '@/lib/types';
 
 // 1: books only. 2: adds status, format, progress, rating, dates and ownership for every type.
 // 3: adds groups. 4: adds Steam achievements. 5: adds the platforms of a game. 6: adds the order and cover of a group.
 // 7: adds the volumes of a manga, and the finish date can be only a year.
 // 8: adds the formats of the physical copies.
-export const EXPORT_SCHEMA_VERSION = 8;
+// 9: adds the Xbox mark, the "up to date" status and the ratings of the seasons of a series.
+export const EXPORT_SCHEMA_VERSION = 9;
 // Older files are still accepted: the fields they lack get their default value.
-const SUPPORTED_VERSIONS: unknown[] = [1, 2, 3, 4, 5, 6, 7, EXPORT_SCHEMA_VERSION];
+const SUPPORTED_VERSIONS: unknown[] = [1, 2, 3, 4, 5, 6, 7, 8, EXPORT_SCHEMA_VERSION];
 
 export type ExportFile = {
   app: 'lector';
@@ -62,8 +63,11 @@ function isDate(value: unknown): value is string {
   return typeof value === 'string' && !Number.isNaN(Date.parse(value));
 }
 
+// Version from which Xbox is a mark. Before, it was a text.
+const XBOX_VERSION = 9;
+
 // Validates an imported item. Strict with required fields and tolerant with optional ones.
-function parseItem(value: unknown): Item | null {
+function parseItem(value: unknown, version: number): Item | null {
   if (typeof value !== 'object' || value === null) return null;
   const v = value as Record<string, unknown>;
   const id = str(v.id);
@@ -85,7 +89,9 @@ function parseItem(value: unknown): Item | null {
     creators: Array.isArray(v.creators) ? v.creators.filter((c): c is string => typeof c === 'string') : [],
     publisher: str(v.publisher),
     ...(Array.isArray(v.platforms)
-      ? { platforms: cleanPlatforms(v.platforms), platform }
+      ? version < XBOX_VERSION
+        ? convertXboxText({ type, owned, platforms: cleanPlatforms(v.platforms), platform })
+        : { platforms: cleanPlatforms(v.platforms), platform }
       : convertOldPlatform({ type, owned, source, steamAppId, platform })),
     physical: Array.isArray(v.physical) ? cleanPhysical(type, v.physical) : convertOldPhysical({ type, owned, barcode }),
     releaseYear: num(v.releaseYear),
@@ -102,6 +108,7 @@ function parseItem(value: unknown): Item | null {
     progress: count(v.progress),
     progressTotal: count(v.progressTotal),
     rating: count(v.rating, 100),
+    seasonRatings: Array.isArray(v.seasonRatings) ? cleanSeasonRatings(type, v.seasonRatings) : [],
     startedAt: isCalendarDate(v.startedAt) ? v.startedAt : null,
     finishedAt: isFinishDate(v.finishedAt) ? v.finishedAt : null,
     owned,
@@ -139,7 +146,8 @@ export function parseExport(text: string): Item[] {
     throw new ExportFormatError(`Unsupported file version (${String(file.schemaVersion)}).`);
   }
 
-  const items = file.items.map(parseItem);
+  const version = Number(file.schemaVersion);
+  const items = file.items.map((value) => parseItem(value, version));
   if (items.some((item) => item === null)) {
     throw new ExportFormatError('The file has incomplete or damaged items.');
   }

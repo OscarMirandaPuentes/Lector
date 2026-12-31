@@ -108,25 +108,47 @@ export async function fetchTmdbDetails(
   );
 }
 
-export type TmdbSeasonsResponse = { seasons?: { season_number?: number; episode_count?: number }[] };
+export type TmdbSeasonsResponse = {
+  seasons?: { season_number?: number; episode_count?: number; name?: string; air_date?: string | null }[];
+  last_episode_to_air?: { season_number?: number; episode_number?: number } | null;
+};
 export type TmdbSeasonResponse = { episodes?: { episode_number?: number; name?: string }[] };
 export type SeasonEpisode = { season: number; number: number; title: string | null };
 
+// title: only if it has a name of its own, not "Season 2".
+export type TmdbSeason = { number: number; title: string | null; year: number | null; episodes: number };
+// released: how many episodes are out, counting from the first season. Null if TMDB does not say it.
+export type TmdbSeasons = { seasons: TmdbSeason[]; released: number | null };
+
+// The seasons of a series, in order. The specials (season 0) are left out, like in the number of episodes that TMDB
+// gives, and so are the seasons that are announced without episodes.
+export async function fetchTmdbSeasons(id: string, key: string, fetcher: Fetcher = fetchJson): Promise<TmdbSeasons> {
+  const response = await fetcher<TmdbSeasonsResponse>(...tmdbRequest(`tv/${encodeURIComponent(id)}`, {}, key));
+  const seasons = (response.seasons ?? [])
+    .flatMap(({ season_number: number, episode_count: episodes, name, air_date: date }): TmdbSeason[] => {
+      if (!number || !episodes) return [];
+      const title = clean(name);
+      return [{ number, title: title && !/^Season \d+$/i.test(title) ? title : null, year: parseYear(date), episodes }];
+    })
+    .sort((a, b) => a.number - b.number);
+  const last = response.last_episode_to_air;
+  const current = seasons.find((season) => season.number === last?.season_number);
+  if (!current || !last?.episode_number) return { seasons, released: null };
+  const before = seasons.filter((season) => season.number < current.number).reduce((sum, season) => sum + season.episodes, 0);
+  // Some series number their episodes from the first season.
+  return { seasons, released: before + Math.min(last.episode_number, current.episodes) };
+}
+
 const SEASONS_AT_ONCE = 5;
 
-// Every episode of a series, in order, with one request per season. The specials (season 0) are left out, like in
-// the number of episodes that TMDB gives.
+// Every episode of a series, in order, with one request per season.
 export async function fetchTmdbEpisodes(id: string, key: string, fetcher: Fetcher = fetchJson): Promise<SeasonEpisode[]> {
-  const path = `tv/${encodeURIComponent(id)}`;
-  const { seasons = [] } = await fetcher<TmdbSeasonsResponse>(...tmdbRequest(path, {}, key));
-  const numbers = seasons
-    .flatMap(({ season_number: season, episode_count: count }) => (season && count ? season : []))
-    .sort((a, b) => a - b);
+  const numbers = (await fetchTmdbSeasons(id, key, fetcher)).seasons.map((season) => season.number);
   const episodes: SeasonEpisode[] = [];
   for (let start = 0; start < numbers.length; start += SEASONS_AT_ONCE) {
     const batch = await Promise.all(
       numbers.slice(start, start + SEASONS_AT_ONCE).map(async (season) => {
-        const response = await fetcher<TmdbSeasonResponse>(...tmdbRequest(`${path}/season/${season}`, {}, key));
+        const response = await fetcher<TmdbSeasonResponse>(...tmdbRequest(`tv/${encodeURIComponent(id)}/season/${season}`, {}, key));
         return (response.episodes ?? []).map(({ episode_number: number, name }, index) => {
           const title = clean(name);
           return { season, number: number ?? index + 1, title: title && !/^Episode \d+$/i.test(title) ? title : null };

@@ -6,12 +6,12 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { GOOGLE_BOOKS_API_KEY } from '@/lib/config';
 import { clearIgdbToken, getCredentials, getIgdbToken, saveIgdbToken } from '@/lib/credentials';
 import {
+  clearCatalogCopies,
   findActiveByBarcode,
   findActiveBySource,
   findSimilarTitle,
   listStaleItems,
   markFetched,
-  saveEpisodesText,
   updateItem,
 } from '@/lib/db/items';
 import { HttpError } from '@/lib/http';
@@ -175,8 +175,8 @@ export async function refreshStaleItems(db: SQLiteDatabase, now: Date = new Date
     if (!item.coverUrl?.startsWith('file:')) patch.coverUrl = fresh.coverUrl ?? null;
     if (fresh.progressTotal) patch.progressTotal = fresh.progressTotal;
     await updateItem(db, item.id, patch);
-    // The names of the episodes are data of TMDB too. They are asked again when the user opens them.
-    await saveEpisodesText(db, item.id, null);
+    // The seasons and the names of the episodes are data of TMDB too. They are asked again when the user opens them.
+    await clearCatalogCopies(db, item.id);
     await markFetched(db, item.id);
   }
 }

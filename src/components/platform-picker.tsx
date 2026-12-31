@@ -14,6 +14,7 @@ const LOGOS: Record<GamePlatform, number> = {
   steam: require('@/assets/images/platforms/steam.svg'),
   playstation: require('@/assets/images/platforms/playstation.svg'),
   nintendo: require('@/assets/images/platforms/nintendo.svg'),
+  xbox: require('@/assets/images/platforms/xbox.svg'),
 };
 
 type PlatformPickerProps = {
@@ -29,7 +30,7 @@ export function PlatformPicker({ value, onToggle }: PlatformPickerProps) {
       <AppText variant="small" tone="muted">
         Platforms
       </AppText>
-      <View style={styles.row}>
+      <View style={styles.options}>
         {GAME_PLATFORMS.map((platform) => {
           const marked = value.includes(platform);
           return (
@@ -50,14 +51,10 @@ export function PlatformPicker({ value, onToggle }: PlatformPickerProps) {
                 contentFit="contain"
                 style={styles.logo}
               />
-              <AppText variant="small" tone={marked ? 'accent' : 'muted'} numberOfLines={1}>
+              <AppText variant="small" tone={marked ? 'accent' : 'muted'} numberOfLines={1} style={styles.label}>
                 {PLATFORM_LABEL[platform]}
               </AppText>
-              {marked && (
-                <View style={styles.check}>
-                  <Icon name="checkmark-outline" color={colors.accent} />
-                </View>
-              )}
+              {marked && <Icon name="checkmark-outline" color={colors.accent} />}
             </Pressable>
           );
         })}
@@ -70,16 +67,20 @@ const styles = StyleSheet.create({
   wrapper: {
     gap: Spacing.sm,
   },
-  row: {
+  options: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: Spacing.sm,
   },
+  // Two per line: a third one does not fit beside them.
   option: {
-    flex: 1,
-    minHeight: TouchSize + Spacing.xl,
+    flexBasis: '40%',
+    flexGrow: 1,
+    minHeight: TouchSize,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: Spacing.xs,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.md,
     borderWidth: 1,
     borderRadius: Radius.md,
   },
@@ -90,9 +91,7 @@ const styles = StyleSheet.create({
     width: PlatformLogoSize,
     height: PlatformLogoSize,
   },
-  check: {
-    position: 'absolute',
-    top: Spacing.xs,
-    right: Spacing.xs,
+  label: {
+    flex: 1,
   },
 });

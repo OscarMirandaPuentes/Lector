@@ -7,6 +7,7 @@ import { CATEGORY_TILE_HEIGHT, CategoryTile } from '@/components/category-tile';
 import { CoverTile } from '@/components/cover-tile';
 import { FilterButton } from '@/components/filter-button';
 import { GroupRow, ITEM_ROW_HEIGHT, ItemRow } from '@/components/item-row';
+import { openItem } from '@/components/open-item';
 import { PhysicalDialog } from '@/components/physical-dialog';
 import { SelectionBar } from '@/components/selection-bar';
 import { AppText } from '@/components/ui/app-text';
@@ -32,7 +33,7 @@ import {
   type SortOrder,
   type StatusChoice,
 } from '@/lib/filters';
-import { buildEntries, membersOf, splitVolumes, summarizeGroup, type CollectionEntry } from '@/lib/groups';
+import { buildEntries, membersOf, sequenceOf, splitVolumes, summarizeGroup, type CollectionEntry } from '@/lib/groups';
 import type { ImportUpdate } from '@/lib/import/plan';
 import { physicalUpdates } from '@/lib/physical';
 import { describeDeletion } from '@/lib/selection';
@@ -63,7 +64,6 @@ const VIEW_OPTIONS: Choice<CollectionView>[] = [
 ];
 
 const openAdd = () => router.navigate('/add');
-const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
 const openGroup = (id: string) => router.push({ pathname: '/group/[id]', params: { id } });
 
 const countItems = (count: number) => `${count} ${count === 1 ? 'item' : 'items'}`;
@@ -203,6 +203,8 @@ export default function CollectionScreen() {
 
   const items = useMemo(() => (library ? filterItems(library.matches, library.all, filters) : []), [filters, library]);
   const entries = useMemo(() => sortEntries(buildEntries(items), sort), [items, sort]);
+  // Swiping in the details follows what is on the screen: the search, the filters and the order.
+  const openEntry = useCallback((id: string) => openItem(id, sequenceOf(entries)), [entries]);
   // Starts choosing with nothing chosen.
   const startSelection = useCallback(() => {
     setShowCategories(false);
@@ -484,7 +486,7 @@ export default function CollectionScreen() {
                 width={coverWidth}
                 status={entry.item.status}
                 score={scoreOfItem(entry.item)}
-                onPress={selection ? toggle : openItem}
+                onPress={selection ? toggle : openEntry}
                 {...selectionOf(entry)}
               />
             )
@@ -510,7 +512,7 @@ export default function CollectionScreen() {
               <ItemRow
                 item={entry.item}
                 showType={showType}
-                onPress={selection ? toggle : openItem}
+                onPress={selection ? toggle : openEntry}
                 {...selectionOf(entry)}
               />
             )

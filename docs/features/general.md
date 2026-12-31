@@ -14,13 +14,14 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - The cover is the background of the top of the screen and fades into the color of the theme. Without a cover, that space is shorter and plain.
 - Below it, centered: title, original title, authors, facts and ISBN.
 - The status is a round button with an icon per status. Tapping it opens the menu to change it.
-- The score square is beside the status, only for completed or dropped items. Without a score, it is a dotted square.
+- The score square is beside the status, only for completed, up to date or dropped items. Without a score, it is a dotted square.
 - The round button at the top right changes the cover, with the camera or the gallery.
 - When the title goes under the bar, the bar becomes solid and shows the title.
+- The fields go in the same order in every category: progress, seasons, platforms, dates, physical copy and notes. Each one appears only where it makes sense.
 
 **Data**
 - Nothing new is stored. `largeCoverUrl` in `src/lib/covers.ts` asks each catalog for the larger version of the cover. If it cannot be loaded, the stored cover stays.
-- The background is in `src/components/cover-backdrop.tsx`, the bar in `src/components/detail-bar.tsx` and the status in `src/components/status-pill.tsx`.
+- The background is in `src/components/cover-backdrop.tsx`, the bar in `src/components/detail-bar.tsx` and the status in `src/components/status-pill.tsx`. The details are in `src/components/item-detail.tsx`, and the screen that shows them in `src/app/item/[id].tsx` (section 14).
 
 **Pending**
 - [ ] Test on the phone (item 26 of the README checklist).
@@ -34,6 +35,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 **Rules**
 - The last item changed is a large card with its faded cover, its progress and one button in words: "+1 episode", "Update page" or "Complete".
 - Below it there are three rows that scroll sideways. Continue: the rest in progress. Up next: up to 15 planned items, the newest first. Played recently: games of the last two weeks that are not in progress. An empty row is not shown.
+- When a series reaches its last episode, its button asks if it is Completed or Up to date (section 15), because the app does not know if there will be another season.
 - Start puts an item in progress and makes it the large card. A game that is in Played recently is not repeated in Up next.
 - The order only changes when the screen is opened, or when the user taps Start or Complete.
 - The round button in the lower right corner updates the games from Steam (see [games](games.md)). It is shown only if the Steam key and profile are saved.
@@ -54,7 +56,8 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - It opens from the chart button in the title bar of Home.
 - Each category shows how many items are completed and how much was played, watched or read. A completed item without progress counts as finished.
 - The items completed each year cover the last 8 years. The ones without a finish date cannot be counted. The screen says how many they are, and Assign years gives them one (see section 7).
-- The scores are the ones that the app shows: only completed or dropped items.
+- What is up to date is not counted as completed, because it has not ended.
+- The scores are the ones that the app shows: only completed, up to date or dropped items. A series can show the average of its seasons (section 16).
 
 **Data**
 - Nothing new is stored. The calculations are in `src/lib/stats.ts`.
@@ -157,7 +160,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - Episodes, in the details of an anime or a series, is a list with only the number, the title and a check. There are no covers or other data.
 - The check is the progress of the item. Tapping episode 5 marks 1 to 5, and tapping a marked one leaves it and the next ones without a check. That is why single episodes cannot be skipped.
 - It does not change the status: completing something is still a decision of the user.
-- Series are divided by season, without the specials. The list opens at the first episode that is not watched.
+- Series are divided by season, without the specials. The list opens at the first episode that is not watched or, from the list of seasons (section 16), at the season that was tapped.
 - Without titles, the list has only the numbers, up to the total of the item. Without a total, the user types it in the details.
 - The list is saved on the phone, so it also works without a connection. A complete anime is not requested again. The rest is requested when its list is opened, after 1 day for an anime and 7 for a series.
 
@@ -198,7 +201,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 
 **Rules**
 - Each item has one mark, always in the same place: its score or, without one, the icon of its status in a neutral square. The colors stay only for the scores.
-- In progress is a play icon, planned a bookmark, paused an hourglass, dropped a cross, and completed without a score a check. The status button of the details uses the same icons.
+- In progress is a play icon, up to date a clock, planned a bookmark, paused an hourglass, dropped a cross, and completed without a score a check. The status button of the details uses the same icons.
 - The covers of what is paused or dropped are gray, also with a score.
 - The Backlog has no mark: most of the games are there, and a mark in all of them would say nothing. A group whose items have different statuses has none either.
 - In a list row, the check of something completed appears only once: in the square or, if the score takes that place, beside the progress.
@@ -222,7 +225,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - Several options of the same filter add up: Paused and Dropped shows both. Different filters narrow the list: Games and Paused shows only paused games.
 - The button at the bottom says how many items there will be. Going back without tapping it changes nothing. Clear removes the filters and keeps the order.
 - The three droplists of the Collection are still there for one category or one status. With several, they say how many: "2 statuses".
-- Not rated is what is completed or dropped without a score. Completed without a date is what Assign years also offers.
+- Not rated is what is completed, up to date or dropped without a score. Completed without a date is what Assign years also offers.
 - Without games among the categories, the platforms are hidden and their filter is removed. The same happens with the formats that the chosen categories cannot have.
 - The volumes of a manga appear when their manga passes the filters. The other groups show only the items that pass.
 - A group is ordered by its own title, its average score and its latest dates. What has no score or no year goes last.
@@ -269,7 +272,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - For everything else the app asks: in the preview before adding and in the manual form, with nothing chosen. Books found by title or by typing their ISBN are asked too. The imports from Steam never mark a copy.
 - Something with a physical copy is owned. Removing its last format leaves it as owned, because it can be digital.
 - A manga has no format of its own: it is physical if one of its volumes is. "Volumes I have" asks what the new volumes are, and proposes the format of the last one.
-- The format is changed in the details. In the list it goes with the other facts ("Movie · Blu-ray · 1979"), and the covers do not show it.
+- The format is changed in the details, always right below the dates (since iteration 2AA). In a manga, that place has the button of its volumes. In the list it goes with the other facts ("Movie · Blu-ray · 1979"), and the covers do not show it.
 - In a selection, Physical offers the formats that all the chosen items can have. Only what the user changes is saved: a format that only some of them have stays. Printed never replaces a cover that is already known.
 - The page of filters has Any format, each format of the collection and Not physical.
 
@@ -278,4 +281,74 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - Migration 9 and the import of files up to version 7 mark the owned books with an ISBN as Printed. The app never stored how a book was added, so a book added by title from Google Books, which also has an ISBN, is marked too.
 
 **Pending**
-- [ ] Test on the phone (items 46 to 48 of the README checklist).
+- [ ] Test on the phone (items 46 to 49 of the README checklist).
+
+## 14. Swipe between items
+
+**Goal.** Go from one item to the next without returning to the list.
+
+**Status.** Implemented (iteration 2AB), not yet tested on the phone.
+
+**Rules**
+- In the details, swiping sideways goes to the next or the previous item of the list that it was opened from.
+- From Collection, the list is what was on the screen, with its search, filters and order. It goes through each item of a group, in the order of the group, and then continues with the next entry. The volumes of a manga are skipped: only the manga appears.
+- From a group, it goes through all its items, also the volumes. From "Volumes I have", through the volumes of that manga.
+- From Home, it goes through the row that was tapped. The large card goes with Continue.
+- Add, the scanner and Assign years open one item, without a swipe.
+- The list does not change while the details are open: something that leaves a filter because of a change is still there when the user swipes back.
+- Swiping closes the keyboard, and that saves what was being typed.
+
+**Data**
+- Nothing is stored: `openItem` (`src/components/open-item.ts`) keeps the list in memory. If Android closes the app in the background, only the open item comes back. The order comes from `sequenceOf` in `src/lib/groups.ts`.
+- Only the page on the screen and the ones beside it are drawn. Only the one on the screen asks the catalogs.
+
+**Pending**
+- [ ] Test on the phone (item 50 of the README checklist).
+
+## 15. Up to date
+
+**Goal.** Say that the user has seen everything that is out and more is coming, such as House of the Dragon before its fourth season. It is not Planned, Paused or Completed.
+
+**Status.** Implemented (iteration 2AC), not yet tested on the phone.
+
+**Rules**
+- It is a status for series, anime and manga. Books, games and movies are finished once they are released, so they do not have it.
+- It can be scored, its cover is not gray, and it is not in Home. Stats does not count it as completed.
+- Choosing it in a series sets the progress to the last episode that is out. In an anime or a manga the progress stays, because their total can include what is not out yet.
+- It fills in no dates.
+- In the list it says "Up to date" and the number of episodes. When the catalog adds a season, the total grows and the progress bar comes back, which shows that there is something new. The status does not change by itself.
+- A group whose items are completed or up to date is up to date. If one of the others is planned, it is in progress.
+
+**Data**
+- The status `up_to_date` (export version 9). The rules are in `src/lib/tracking.ts`, and the question of Home in `src/components/finish-dialog.tsx`.
+- The total of a series is updated every 5 months, or when the user corrects it, so the bar can take that long to come back. The list of seasons is newer, because it is requested again after 7 days, and marking a new season there also updates the total.
+
+**Pending**
+- [ ] Test on the phone (items 51 and 52 of the README checklist).
+
+## 16. Seasons
+
+**Goal.** Mark the progress by season and score each one, with the same list for series and anime.
+
+**Status.** Implemented (iteration 2AC), not yet tested on the phone.
+
+**Rules**
+- The list is in the details, below the progress. Each row has the name of the season, its year, its episodes and one button.
+- A season that is not finished has a circle to mark it as watched. A finished one has its score, or a dotted square to choose it. A season that is not out has no button.
+- A series is one item, and its list comes from TMDB, without the specials. Marking a season also marks the ones before it, like in Episodes. Tapping its name opens Episodes at that season.
+- In an anime, each season is an item of its group, so marking one completes only that one, and the score is its own. Tapping its name opens its details. The open season has the accent color. The list also has the films and specials of the group.
+- Marking the seasons of a series never changes its status: only the user knows if it has ended.
+- The score of a series is the average of its seasons, unless the user chooses one. In its menu, "Average" goes back to the average.
+- The seasons of a dropped series can be scored if they were started.
+- While a season is on air, marking it goes only until the last episode that is out.
+- With more than six rows, the list shows five of them and "Show all".
+- A series added by hand, or without the TMDB key, has no list.
+
+**Data**
+- `seasonRatings`: the ratings of the seasons of a series, from 0 to 100 (migration 10, export version 9).
+- `seasons`: a copy of the seasons of TMDB. Like the episodes, it is not exported, does not count as a change of the item, is requested again after 7 days and is deleted when the data of the catalog is refreshed.
+- The rules are in `src/lib/seasons.ts` and the list in `src/components/season-list.tsx`.
+
+**Pending**
+- [ ] Test on the phone (items 51 to 53 of the README checklist).
+- TMDB does not list the fourth season of House of the Dragon yet (checked on 2026-12-30), so the app cannot show it.

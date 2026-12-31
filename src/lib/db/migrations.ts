@@ -109,6 +109,19 @@ const MIGRATIONS: string[] = [
   ALTER TABLE items ADD COLUMN physical TEXT NOT NULL DEFAULT '[]';
   UPDATE items SET physical = '["print"]' WHERE type = 'book' AND owned = 1 AND barcode IS NOT NULL;
   `,
+  // 10: ratings of the seasons of a series, as a JSON list, and the copy of the seasons of the catalog (see
+  // lib/seasons.ts), which is only in this phone. Xbox becomes a mark, like convertXboxText in lib/platforms.ts.
+  `
+  ALTER TABLE items ADD COLUMN season_ratings TEXT NOT NULL DEFAULT '[]';
+  ALTER TABLE items ADD COLUMN seasons TEXT;
+  UPDATE items SET
+      platforms = CASE platforms WHEN '[]' THEN '["xbox"]' ELSE substr(platforms, 1, length(platforms) - 1) || ',"xbox"]' END,
+      platform = NULL
+    WHERE type = 'game' AND owned = 1 AND upper(trim(platform)) IN (
+    'XBOX', 'XBOX 360', 'XBOX ONE', 'XBOX ONE S', 'XBOX ONE X', 'XBOX SERIES', 'XBOX SERIES X|S', 'XBOX SERIES X',
+    'XBOX SERIES S', 'X360', 'XONE', 'SERIES X|S', 'SERIES X', 'SERIES S', 'XSX'
+    );
+  `,
 ];
 
 export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {

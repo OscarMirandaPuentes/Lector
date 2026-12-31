@@ -2,6 +2,7 @@ import { makeItem } from '@/lib/__fixtures__/item';
 
 import {
   actionLabel,
+  asksHowItEnds,
   describeCurrent,
   describeRefresh,
   pickUpNext,
@@ -24,6 +25,11 @@ describe('quickActionOf', () => {
     expect(quickActionOf(makeItem({ type: 'book', progress: 320, pageCount: 320 }))).toBe('complete');
     expect(quickActionOf(makeItem({ type: 'movie' }))).toBe('complete');
     expect(quickActionOf(makeItem({ type: 'anime', format: 'movie', progressTotal: 1 }))).toBe('complete');
+  });
+
+  it('asks if a series has ended, because another season can come', () => {
+    expect(asksHowItEnds(makeItem({ type: 'series' }))).toBe(true);
+    expect(asksHowItEnds(makeItem({ type: 'anime' }))).toBe(false);
   });
 
   it('leaves the hours of a Steam game to Steam, whatever its source is', () => {

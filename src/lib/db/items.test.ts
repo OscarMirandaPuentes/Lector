@@ -3,18 +3,23 @@
 import { openMigrated } from '@/lib/__fixtures__/database';
 import { makeItem } from '@/lib/__fixtures__/item';
 import { convertOldPhysical } from '@/lib/physical';
-import { convertOldPlatform, PLATFORM_NAMES } from '@/lib/platforms';
+import { convertOldPlatform, convertXboxText, PLATFORM_NAMES } from '@/lib/platforms';
 
 import {
+  clearCatalogCopies,
   eraseAllItems,
   exportAllItems,
   findActiveByBarcode,
+  getEpisodesText,
   getItemById,
+  getSeasonsText,
   importItems,
   insertItem,
   listItems,
   listSteamGames,
   restoreItems,
+  saveEpisodesText,
+  saveSeasonsText,
   softDeleteItem,
   softDeleteItems,
   updateItem,
@@ -26,6 +31,9 @@ jest.mock('expo-crypto', () => {
   return { randomUUID: () => `id-${++next}` };
 });
 
+// Columns of migration 10.
+const DROP_SEASONS = 'ALTER TABLE items DROP COLUMN season_ratings; ALTER TABLE items DROP COLUMN seasons;';
+
 describe('migrations', () => {
   it('keeps the books of a version 1 database and marks them as owned', async () => {
     const db = await openMigrated();
@@ -35,6 +43,7 @@ describe('migrations', () => {
       'status', 'format', 'progress', 'progress_total', 'rating', 'started_at', 'finished_at', 'owned', 'fetched_at',
       'group_id', 'group_title', 'steam_app_id', 'achievements', 'achievements_total', 'platforms',
       'group_order', 'group_cover_url', 'volume', 'volumes_total', 'episodes', 'physical',
+      'season_ratings', 'seasons',
     ]) {
       await db.execAsync(`ALTER TABLE items DROP COLUMN ${column}`);
     }
@@ -66,7 +75,7 @@ describe('migrations', () => {
     await db.execAsync(`ALTER TABLE items DROP COLUMN platforms; ALTER TABLE items DROP COLUMN group_order;
       ALTER TABLE items DROP COLUMN group_cover_url; DROP INDEX ix_items_group; ALTER TABLE items DROP COLUMN volume;
       ALTER TABLE items DROP COLUMN volumes_total; ALTER TABLE items DROP COLUMN episodes; ALTER TABLE items DROP COLUMN physical;
-      PRAGMA user_version = 4;`);
+      ${DROP_SEASONS} PRAGMA user_version = 4;`);
     for (const item of old) {
       await db.runAsync(
         `INSERT INTO items (id, type, title, source, platform, steam_app_id, owned, created_at, updated_at)
@@ -88,11 +97,26 @@ describe('migrations', () => {
       makeItem({ id: 'game', type: 'game' }),
     ];
     await importItems(db, old);
-    await db.execAsync('ALTER TABLE items DROP COLUMN physical; PRAGMA user_version = 8;');
+    await db.execAsync(`ALTER TABLE items DROP COLUMN physical; ${DROP_SEASONS} PRAGMA user_version = 8;`);
 
     await migrateDbIfNeeded(db);
     for (const item of old) expect(await getItemById(db, item.id)).toEqual({ ...item, physical: convertOldPhysical(item) });
     expect(convertOldPhysical(old[0])).toEqual(['print']);
+  });
+
+  it('turns the text of Xbox of a version 9 database into a mark, like the import of an old file', async () => {
+    const texts = [null, 'Steam Family', 'PS4', ' xbox one ', ...PLATFORM_NAMES.xbox];
+    const marks = [[], ['steam'], ['steam', 'nintendo']] as const;
+    const old = texts
+      .flatMap((platform) => marks.flatMap((platforms) => [true, false].map((owned) => ({ platform, platforms: [...platforms], owned }))))
+      .map((fields, index) => makeItem({ ...fields, id: String(index), type: 'game', status: 'completed', rating: 90 }));
+    const db = await openMigrated();
+    await importItems(db, old);
+    await db.execAsync(`${DROP_SEASONS} PRAGMA user_version = 9;`);
+
+    await migrateDbIfNeeded(db);
+    for (const item of old) expect(await getItemById(db, item.id)).toEqual({ ...item, ...convertXboxText(item) });
+    expect((await exportAllItems(db)).filter((item) => item.platforms.includes('xbox'))).toHaveLength((texts.length - 3) * marks.length);
   });
 });
 
@@ -131,6 +155,23 @@ describe('items', () => {
     expect(await getItemById(db, saved.id)).toMatchObject({ groupOrder: 3, groupCoverUrl: null, volume: 3, volumesTotal: 16, steamAppId: '620' });
     await updateItem(db, saved.id, { status: 'completed', progress: 13, owned: true, achievements: 13, platforms: ['nintendo'] });
     expect(await getItemById(db, saved.id)).toMatchObject({ status: 'completed', progress: 13, owned: true, rating: 100, achievements: 13, achievementsTotal: 50, platforms: ['nintendo'], platform: 'Xbox' });
+  });
+
+  it('stores the ratings of the seasons, and keeps the copies of the catalog out of the item', async () => {
+    const db = await openMigrated();
+    const seasonRatings = [{ season: 1, rating: 90 }];
+    const series = await insertItem(db, { type: 'series', barcode: null, title: 'Dark', source: 'manual', seasonRatings });
+    expect(await getItemById(db, series.id)).toEqual(series);
+    await updateItem(db, series.id, { status: 'up_to_date', seasonRatings: [...seasonRatings, { season: 2, rating: 80 }] });
+    const changed = await getItemById(db, series.id);
+    expect(changed).toMatchObject({ status: 'up_to_date', seasonRatings: [{ season: 1, rating: 90 }, { season: 2, rating: 80 }] });
+
+    await saveSeasonsText(db, series.id, 'seasons');
+    await saveEpisodesText(db, series.id, 'episodes');
+    expect(await getItemById(db, series.id)).toEqual(changed);
+    expect([await getSeasonsText(db, series.id), await getEpisodesText(db, series.id)]).toEqual(['seasons', 'episodes']);
+    await clearCatalogCopies(db, series.id);
+    expect([await getSeasonsText(db, series.id), await getEpisodesText(db, series.id)]).toEqual([null, null]);
   });
 
   it('filters by type, status and text', async () => {

@@ -56,7 +56,8 @@ type Loaded = { item: Item; saved: SavedEpisodes | null };
 export default function EpisodesScreen() {
   const db = useSQLiteContext();
   const { colors } = useTheme();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // season: the one that the user tapped in the details.
+  const { id, season } = useLocalSearchParams<{ id: string; season?: string }>();
   const [data, setData] = useState<Loaded | null | undefined>(undefined);
   const [failure, setFailure] = useState<CatalogFailure | null>(null);
   const [searching, setSearching] = useState(true);
@@ -125,6 +126,7 @@ export default function EpisodesScreen() {
 
   const watched = watchedOf(data.item, episodes.length);
   const next = rows.findIndex((row) => row.kind === 'episode' && row.place > watched);
+  const chosen = season ? rows.findIndex((row) => row.kind === 'season' && row.season === Number(season)) : -1;
   return (
     <>
       <View style={styles.header}>
@@ -159,7 +161,7 @@ export default function EpisodesScreen() {
           )
         }
         getItemLayout={(_, index) => layouts[index] ?? { length: 0, offset: 0, index }}
-        initialScrollIndex={Math.max(0, next - SHOWN_BEFORE)}
+        initialScrollIndex={chosen >= 0 ? chosen : Math.max(0, next - SHOWN_BEFORE)}
       />
     </>
   );

@@ -68,6 +68,8 @@ it('uses only the scores that the app shows', () => {
     ],
     TODAY,
   );
+  const series = makeItem({ type: 'series', status: 'up_to_date', seasonRatings: [{ season: 1, rating: 90 }, { season: 2, rating: 70 }] });
+  expect(buildStats([series], TODAY)).toMatchObject({ completed: 0, scored: 1, average: 8 });
   expect(stats).toMatchObject({ scored: 2, average: 6.2 });
   expect(stats.scores.map(({ score }) => score)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   expect(stats.scores.filter(({ count }) => count > 0)).toEqual([{ score: 3, count: 1 }, { score: 9, count: 1 }]);

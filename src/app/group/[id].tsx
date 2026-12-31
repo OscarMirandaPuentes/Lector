@@ -7,6 +7,7 @@ import { CoverDialog, type CoverChoice, type CoverOrigin } from '@/components/co
 import { pickCoverPhoto, takeCoverPhoto } from '@/components/cover-photo';
 import { ItemCover } from '@/components/item-cover';
 import { ITEM_ROW_HEIGHT, ItemRow } from '@/components/item-row';
+import { openItem } from '@/components/open-item';
 import { OrderRow } from '@/components/order-row';
 import { TrackingLine } from '@/components/tracking-line';
 import { AppText } from '@/components/ui/app-text';
@@ -31,8 +32,6 @@ import {
 import type { ImportUpdate } from '@/lib/import/plan';
 import { TYPE_LABEL } from '@/lib/tracking';
 import { describeMissing } from '@/lib/volumes';
-
-const openItem = (id: string) => router.push({ pathname: '/item/[id]', params: { id } });
 
 // All the items of a group, such as the seasons of an anime or the volumes of a manga. Each one is tracked in its own detail screen.
 export default function GroupScreen() {
@@ -67,6 +66,9 @@ export default function GroupScreen() {
     () => (items ?? []).map((_, index) => ({ value: index + 1, label: String(index + 1) })),
     [items],
   );
+
+  // Swiping in the details goes through the whole group.
+  const openMember = useCallback((memberId: string) => openItem(memberId, items?.map((item) => item.id)), [items]);
 
   // Shows the new order at once and saves it in the background.
   const saveOrder = useCallback(
@@ -149,7 +151,7 @@ export default function GroupScreen() {
               onMove={move}
             />
           ) : (
-            <ItemRow item={item} showType={false} onPress={openItem} />
+            <ItemRow item={item} showType={false} onPress={openMember} />
           )
         }
         // The header has a variable height, so only the rows after it are predictable.

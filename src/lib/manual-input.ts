@@ -75,7 +75,8 @@ export function validateManualInput(type: ItemType, input: ManualItemInput): Man
   if (Object.keys(errors).length > 0 || !total.ok) return { ok: false, errors };
 
   const creator = fields.creator ? input.creator.trim() : '';
-  const isCompleted = input.status === 'completed';
+  // An up to date series has nothing left to watch either.
+  const isSeen = input.status === 'completed' || (input.status === 'up_to_date' && type === 'series');
   const physical = cleanPhysical(type, input.physical);
   return {
     ok: true,
@@ -92,7 +93,7 @@ export function validateManualInput(type: ItemType, input: ManualItemInput): Man
       // Books keep their total as the page count, like the ones that come from the APIs.
       pageCount: type === 'book' ? total.value : null,
       progressTotal: type === 'book' ? null : total.value,
-      progress: isCompleted && hasProgressTotal(type) ? total.value : null,
+      progress: isSeen && hasProgressTotal(type) ? total.value : null,
       format: fields.format ? input.format : null,
       status: input.status,
       owned: ownedByDefault(type) || physical.length > 0,

@@ -6,7 +6,7 @@ import { Spacing } from '@/constants/theme';
 import { completeEntry, findKnown, type AddChoices, type KnownItem } from '@/lib/catalog';
 import { toggledFormat } from '@/lib/physical';
 import { toggled } from '@/lib/platforms';
-import { FORMAT_LABEL, formatTotal, STATUS_CHOICES, todayDate, TYPE_LABEL } from '@/lib/tracking';
+import { FORMAT_LABEL, formatTotal, statusChoices, todayDate, TYPE_LABEL } from '@/lib/tracking';
 import type { ItemStatus, NewItemInput, PhysicalFormat } from '@/lib/types';
 import { yearChoices } from '@/lib/years';
 
@@ -117,7 +117,7 @@ export function AddPreview({ entry, onClose, onOpen, onAdd }: AddPreviewProps) {
         <View style={styles.choices}>
           <View style={styles.row}>
             <View style={styles.flex}>
-              <Select label="Status" options={STATUS_CHOICES} value={status} onChange={setStatus} />
+              <Select label="Status" options={statusChoices(entry.type)} value={status} onChange={setStatus} />
             </View>
             {status === 'completed' && (
               <View style={styles.flex}>

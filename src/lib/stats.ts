@@ -1,7 +1,7 @@
 // Numbers of the Stats screen. Pure functions, tested in stats.test.ts.
 
 import { splitVolumes } from '@/lib/groups';
-import { canScore, ITEM_TYPES, PROGRESS_UNIT, progressTotalOf, scoreOf, SCORES } from '@/lib/tracking';
+import { canScore, ITEM_TYPES, PROGRESS_UNIT, progressTotalOf, ratingOf, scoreOf, SCORES } from '@/lib/tracking';
 import type { Item, ItemType } from '@/lib/types';
 
 // Columns that fit in the width of a phone.
@@ -54,7 +54,7 @@ export function buildStats(all: Item[], today: string): Stats {
   const finishYears = completed.flatMap((item) => (item.finishedAt ? Number(item.finishedAt.slice(0, 4)) : []));
   const lastYear = Math.max(Number(today.slice(0, 4)), ...finishYears);
   const firstYear = Math.max(Math.min(...finishYears), lastYear - YEARS_SHOWN + 1);
-  const ratings = items.flatMap((item) => (canScore(item.status) ? (item.rating ?? []) : []));
+  const ratings = items.flatMap((item) => (canScore(item.status) ? (ratingOf(item) ?? []) : []));
 
   return {
     total: items.length,

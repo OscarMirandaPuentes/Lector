@@ -10,6 +10,7 @@ import {
   leavePatch,
   moveMember,
   separatePatch,
+  sequenceOf,
   sortMembers,
   splitVolumes,
   summarizeGroup,
@@ -36,6 +37,20 @@ describe('buildEntries', () => {
     expect(isSeparated(separated)).toBe(true);
     expect(isSeparated(first)).toBe(false);
     expect(buildEntries([first, separated]).map((entry) => entry.kind)).toEqual(['item', 'item']);
+  });
+});
+
+describe('sequenceOf', () => {
+  it('goes through each item of a group in its order, and skips the volumes of a manga', () => {
+    const film = makeItem({ id: 'film', type: 'movie' });
+    const manga = makeItem({ id: 'manga', type: 'manga', groupId: 'g' });
+    const volume = (number: number) => makeItem({ id: `volume ${number}`, groupId: 'g', volume: number });
+    const book = makeItem({ id: 'book', groupId: 'other', volume: 1 });
+    expect(sequenceOf(buildEntries([second, film, volume(2), manga, volume(1), first, book]))).toEqual([
+      'Ranma', 'Ranma 2', 'film', 'manga', 'book',
+    ]);
+    // The search found the volume and not its manga.
+    expect(sequenceOf(buildEntries([volume(1)]))).toEqual(['volume 1']);
   });
 });
 
@@ -119,6 +134,20 @@ describe('summarizeGroup', () => {
     // All of them in the backlog is an answer.
     expect(summary(film, film).status).toBeNull();
     expect(summary(second, season('x', { status: 'planned' }))).toMatchObject({ status: 'planned', progress: null, score: null });
+  });
+});
+
+describe('status of a group', () => {
+  const statusOf = (...statuses: Parameters<typeof makeItem>[0][]) =>
+    summarizeGroup(toGroup('g', statuses.map((overrides, index) => season(String(index), overrides)))).status;
+  const [completed, upToDate, planned, paused] = (['completed', 'up_to_date', 'planned', 'paused'] as const).map((status) => ({ status }));
+
+  it('is up to date when nothing is left except what is not out yet', () => {
+    expect(statusOf(completed, upToDate)).toBe('up_to_date');
+    expect(statusOf(upToDate, upToDate)).toBe('up_to_date');
+    expect(statusOf(completed, upToDate, planned)).toBe('in_progress');
+    expect(statusOf(completed, upToDate, paused)).toBe('mixed');
+    expect(statusOf(planned, paused)).toBe('mixed');
   });
 });
 

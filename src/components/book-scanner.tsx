@@ -11,6 +11,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { registerBook, type RegisterOutcome } from '@/lib/books';
 import { undoSave, type SavedVolume } from '@/lib/volumes';
 
+import { openItem } from './open-item';
 import { ScanBanner, type ScanState } from './scan-banner';
 import { AppText } from './ui/app-text';
 import { IconButton } from './ui/icon-button';
@@ -139,7 +140,7 @@ export function BookScanner() {
             state={state}
             onDismiss={dismiss}
             onUndo={(saved) => void undo(saved)}
-            onOpen={(id) => router.push({ pathname: '/item/[id]', params: { id } })}
+            onOpen={(id) => openItem(id)}
             onAddManually={(isbn) => {
               dismiss();
               router.push({ pathname: '/item/new', params: { type: 'book', isbn, scanned: '1' } });
