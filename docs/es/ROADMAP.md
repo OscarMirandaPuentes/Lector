@@ -60,6 +60,8 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [x] 2AF Copias físicas una por una: con un formato en los filtros, un manga deja su lugar a sus tomos.
 - [x] 2AG Stats: los años anteriores al gráfico, con la misma escala.
 - [x] 2AH Fotos de los tomos en fila, desde el momento en que se agrega un manga. Versión 1.6.0.
+- [x] 2AI Los sistemas de cada plataforma (PS5, PS4, Switch, Game Pass...), en cuáles un juego es físico, e insignias en las portadas y en las filas que distinguen lo digital de lo físico. Versión 11 de la exportación.
+- [x] 2AJ "Finished in" muestra cada temporada por separado, y las temporadas de una serie tienen su propia fecha de fin. Versión 1.6.1.
 - [ ] 2Q Resumen del año (después de 2V, que le da sus datos).
 - [ ] 2R Historial de actividad.
 - [ ] 2S Repeticiones: cada vez que algo se vuelve a jugar, leer o ver.
@@ -172,6 +174,10 @@ Tiempos de compilación del APK, en minutos. `npm run apk` dice el tiempo al fin
 
 ### Pendiente de 2AD a 2AH
 - [ ] Probar en el teléfono (puntos 54 a 58 de la lista del README). La cámara de 2AH no se pudo probar en el computador.
+
+### Pendiente de 2AI y 2AJ
+- [ ] Probar en el teléfono (puntos 59 a 63 de la lista del README).
+- [ ] Los juegos marcados antes solo dicen PlayStation, Nintendo o Xbox: hay que elegir sus sistemas, varios a la vez desde Collection.
 
 ### Episodios y tomos en los catálogos (revisado el 2026-12-30)
 El estudio en el que se basan 2U y 2W.

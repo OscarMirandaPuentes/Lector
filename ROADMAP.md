@@ -58,6 +58,8 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [x] 2AF Physical copies one by one: with a format in the filters, a manga gives way to its volumes.
 - [x] 2AG Stats: the years before the chart, with the same scale.
 - [x] 2AH Photos of the volumes in a row, from the moment a manga is added. Version 1.6.0.
+- [x] 2AI The systems of each platform (PS5, PS4, Switch, Game Pass...), on which ones a game is physical, and badges on the covers and in the rows that tell digital from physical. Export version 11.
+- [x] 2AJ "Finished in" shows each season on its own, and the seasons of a series have their own finish date. Version 1.6.1.
 - [ ] 2Q Year recap (after 2V, which gives it its data).
 - [ ] 2R Activity history.
 - [ ] 2S Repeats: each time something is replayed, reread or rewatched.
@@ -170,6 +172,10 @@ Build times of the APK, in minutes. `npm run apk` says the time at the end; add 
 
 ### Pending from 2AD to 2AH
 - [ ] Test on the phone (items 54 to 58 of the README checklist). The camera of 2AH could not be tested on the computer.
+
+### Pending from 2AI and 2AJ
+- [ ] Test on the phone (items 59 to 63 of the README checklist).
+- [ ] The games marked before only say PlayStation, Nintendo or Xbox: their systems have to be chosen, several at once from the Collection.
 
 ### Episodes and volumes in the catalogs (checked on 2026-12-30)
 The study behind 2U and 2W.

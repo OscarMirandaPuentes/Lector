@@ -211,7 +211,8 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - Las portadas de lo pausado, abandonado o descartado se ven en gris, también con calificación.
 - El Backlog no tiene marca: ahí está la mayoría de los juegos, y una marca en todos no diría nada. Un grupo cuyos registros tienen estados distintos tampoco tiene.
 - En una fila de la lista, la verificación de lo completado aparece una sola vez: en el cuadro o, si la calificación ocupa ese lugar, junto al progreso.
-- Assign years no muestra marcas, porque ahí todo está completado.
+- Los juegos también tienen insignias con sus plataformas, en la esquina opuesta ([juegos](games.md#1-plataformas)).
+- Assign years no muestra marcas ni insignias, porque ahí todo está completado.
 
 **Datos**
 - No se guarda nada nuevo. Las marcas están en `src/components/status-badge.tsx`, e `isSetAside` en `src/lib/tracking.ts` dice qué portadas van en gris.
@@ -233,6 +234,8 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - El botón de abajo dice cuántos registros habrá. Volver sin tocarlo no cambia nada. Clear quita los filtros y conserva el orden.
 - Las tres listas desplegables de Collection siguen ahí para una categoría o un estado. Con varios, dicen cuántos: "2 statuses".
 - Not rated es lo completado, al día o abandonado sin calificación. Completed without a date es lo mismo que ofrece Assign years.
+- Con un año en "Finished in", nada se agrupa (desde la iteración 2AJ): cada temporada, película o tomo que se terminó ese año es una entrada, y el título las cuenta. Una serie deja su lugar a sus temporadas con fecha en ese año, con "S3" en la portada, la calificación de la temporada y Completed como estado. Si solo la serie tiene fecha, es una entrada. Las fechas se ponen en la lista de temporadas (sección 16).
+- Con un año y un formato físico, las reglas del estante deciden qué tomos se muestran (sección 13).
 - Sin juegos entre las categorías, las plataformas se ocultan y su filtro se quita. Lo mismo pasa con los formatos que las categorías elegidas no pueden tener.
 - Los tomos de un manga aparecen cuando su manga pasa los filtros, y con un formato físico toman su lugar (sección 13). Los demás grupos muestran solo los registros que pasan.
 - Un grupo se ordena por su propio título, su calificación promedio y sus fechas más recientes. Lo que no tiene calificación o año va al final. El año de estreno puede ir desde el más nuevo o desde el más viejo: un grupo usa su último año en el primer caso, y el primero en el segundo.
@@ -242,7 +245,8 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - No se guarda nada nuevo en los registros. Las reglas están en `src/lib/filters.ts`, la página en `src/app/filters.tsx`, y el orden se guarda en el teléfono (`src/lib/db/preferences.ts`).
 
 **Pendiente**
-- [ ] Probar en el teléfono (punto 44 de la lista del README).
+- [ ] Probar en el teléfono (puntos 44, 62 y 63 de la lista del README).
+- Stats sigue contando registros en su gráfico de cada año, así que ahí una serie es una sola, en el año de su propia fecha de fin.
 
 ## 12. Seleccionar y eliminar varios registros
 
@@ -256,7 +260,8 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - Lo elegido sigue elegido cuando cambian la búsqueda o los filtros. La pregunta antes de eliminar dice cuántos no están en pantalla.
 - Elegir un grupo elige los registros que muestra. Con un filtro, los ocultos no se tocan.
 - Group funciona como antes, y solo está disponible para registros de la misma categoría, o un manga con libros.
-- Physical marca el formato de todos ellos (sección 13).
+- Physical marca el formato de todos ellos (sección 13). Si todos son juegos, el botón es Platforms ([juegos](games.md#1-plataformas)). Los juegos no se pueden marcar junto con otras categorías.
+- Elegir una temporada que aparece por separado elige toda su serie, y la pregunta antes de eliminar lo dice.
 - Undo, después de eliminar o marcar, está disponible hasta la siguiente selección o hasta que el usuario sale de la pestaña. Si uno de los registros eliminados se volvió a agregar mientras tanto, no se restaura nada.
 
 **Datos**
@@ -272,17 +277,17 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 **Estado.** Implementada (iteración 2Z), aún sin probar en el teléfono.
 
 **Reglas**
-- Cada categoría tiene sus formatos. Libros y tomos: Printed (impreso), Paperback (tapa blanda) y Hardcover (tapa dura). Juegos: Disc (disco) y Cartridge (cartucho). Películas, series y anime: DVD, Blu-ray y 4K.
+- Cada categoría tiene sus formatos. Libros y tomos: Printed (impreso), Paperback (tapa blanda) y Hardcover (tapa dura). Juegos: Disc (disco) y Cartridge (cartucho), que se deducen de las plataformas donde la copia es física ([juegos](games.md#1-plataformas)). Películas, series y anime: DVD, Blu-ray y 4K.
 - Un registro puede tener varios. Sin ninguno, no es físico.
 - Printed es un libro cuyo tipo de tapa no se conoce. Elegir Paperback o Hardcover lo reemplaza.
 - Solo un libro escaneado se marca por sí solo, como Printed, porque el código de barras no dice más. Si ningún catálogo tiene el libro escaneado, su formulario se abre con Printed elegido.
 - Para todo lo demás la app pregunta: en la vista previa antes de agregar y en el formulario manual, sin nada elegido. También se pregunta por los libros que se encuentran por título o al escribir su ISBN. Las importaciones de Steam nunca marcan una copia.
 - Algo con una copia física se posee. Quitar su último formato lo deja como propio, porque puede ser digital.
 - Un manga no tiene formato propio: es físico si uno de sus tomos lo es. "Volumes I have" pregunta qué son los tomos nuevos, y propone el formato del último.
-- El formato se cambia en la ficha, siempre justo debajo de las fechas (desde la iteración 2AA). En un manga, ese lugar tiene el botón de sus tomos. En la lista va con los demás datos ("Movie · Blu-ray · 1979"), y las portadas no lo muestran.
+- El formato se cambia en la ficha, siempre justo debajo de las fechas (desde la iteración 2AA). En un manga, ese lugar tiene el botón de sus tomos. En la lista va con los demás datos ("Movie · Blu-ray · 1979"), y las portadas no lo muestran, salvo en las insignias de los juegos.
 - En una selección, Physical ofrece los formatos que pueden tener todos los registros elegidos. Solo se guarda lo que el usuario cambia: un formato que solo tienen algunos se queda. Printed nunca reemplaza una tapa que ya se conoce.
 - La página de filtros tiene Any format, cada formato de la colección y Not physical.
-- Con un formato elegido, Collection muestra el estante: cada copia es una entrada, y nada se agrupa (desde la iteración 2AF). Un manga deja su lugar a los tomos que tienen ese formato, uno por uno y en orden. Cuentan como manga, y los filtros de estado, calificación, año y los demás miran su manga, porque es el que tiene esos datos. El formato y la portada faltante son los de cada tomo.
+- Con un formato elegido, Collection muestra el estante: cada copia es una entrada, y nada se agrupa (desde la iteración 2AF). Un manga deja su lugar a los tomos que tienen ese formato, uno por uno y en orden. Cuentan como manga, y los filtros de estado, calificación, año y los demás miran su manga, porque es el que tiene esos datos. El formato, la portada faltante y, si tiene, la fecha de fin son los de cada tomo.
 - Buscar el manga encuentra todas sus copias, y buscar un tomo encuentra solo ese. Elegir uno en una selección nunca toca el manga.
 
 **Datos**
@@ -342,7 +347,8 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 **Estado.** Implementada (iteración 2AC), aún sin probar en el teléfono.
 
 **Reglas**
-- La lista está en la ficha, debajo del progreso. Cada fila tiene el nombre de la temporada, su año, sus episodios y un botón.
+- La lista está en la ficha, debajo del progreso. Cada fila tiene el nombre de la temporada, su año, sus episodios y sus botones.
+- Una temporada terminada también tiene un calendario, para elegir cuándo: solo el año o una fecha exacta (desde la iteración 2AJ). La fila dice entonces "finished 2026". En una serie la fecha es de la temporada, y en un anime es la de su registro. La app nunca llena la fecha de una temporada de una serie, porque marcarla no dice cuándo se vio.
 - Una temporada sin terminar tiene un círculo para marcarla como vista. Una terminada tiene su calificación, o un cuadro punteado para elegirla. Una que no ha salido no tiene botón.
 - Una serie es un solo registro, y su lista viene de TMDB, sin los especiales. Marcar una temporada también marca las anteriores, como en Episodes. Tocar su nombre abre Episodes en esa temporada.
 - En un anime, cada temporada es un registro de su grupo, así que marcar una completa solo esa, y la calificación es la suya. Tocar su nombre abre su ficha. La temporada abierta lleva el color de acento. La lista también tiene las películas y los especiales del grupo.
@@ -355,11 +361,12 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 
 **Datos**
 - `seasonRatings`: las calificaciones de las temporadas de una serie, de 0 a 100 (migración 10, versión 9 de la exportación).
+- `seasonFinishes`: cuándo se terminó cada temporada de una serie, como fecha o solo un año (migración 11, versión 11 de la exportación). La fecha de toda la serie sigue siendo `finishedAt`.
 - `seasons`: una copia de las temporadas de TMDB. Como los episodios, no se exporta, no cuenta como un cambio del registro, se vuelve a pedir después de 7 días y se borra cuando se actualizan los datos del catálogo.
 - Las reglas están en `src/lib/seasons.ts` y la lista en `src/components/season-list.tsx`.
 
 **Pendiente**
-- [ ] Probar en el teléfono (puntos 51 a 53 de la lista del README).
+- [ ] Probar en el teléfono (puntos 51 a 53 y 63 de la lista del README).
 - TMDB todavía no tiene la cuarta temporada de House of the Dragon (revisado el 2026-12-30), así que la app no la puede mostrar.
 
 ## 17. Skipped (descartado)

@@ -209,7 +209,8 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - The covers of what is paused, dropped or skipped are gray, also with a score.
 - The Backlog has no mark: most of the games are there, and a mark in all of them would say nothing. A group whose items have different statuses has none either.
 - In a list row, the check of something completed appears only once: in the square or, if the score takes that place, beside the progress.
-- Assign years shows no marks, because everything there is completed.
+- The games also have badges with their platforms, in the opposite corner ([games](games.md#1-platforms)).
+- Assign years shows no marks and no badges, because everything there is completed.
 
 **Data**
 - Nothing new is stored. The marks are in `src/components/status-badge.tsx`, and `isSetAside` in `src/lib/tracking.ts` says which covers are gray.
@@ -231,6 +232,8 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - The button at the bottom says how many items there will be. Going back without tapping it changes nothing. Clear removes the filters and keeps the order.
 - The three droplists of the Collection are still there for one category or one status. With several, they say how many: "2 statuses".
 - Not rated is what is completed, up to date or dropped without a score. Completed without a date is what Assign years also offers.
+- With a year in "Finished in", nothing is grouped (since iteration 2AJ): each season, film or volume finished in that year is one entry, and the title counts them. A series gives way to its seasons that have a date in that year, with "S3" on the cover, the score of the season and Completed as their status. If only the series has a date, it is one entry. Dates are set in the list of seasons (section 16).
+- With a year and a physical format, the rules of the shelf decide which volumes are shown (section 13).
 - Without games among the categories, the platforms are hidden and their filter is removed. The same happens with the formats that the chosen categories cannot have.
 - The volumes of a manga appear when their manga passes the filters, and with a physical format they take its place (section 13). The other groups show only the items that pass.
 - A group is ordered by its own title, its average score and its latest dates. What has no score or no year goes last. The release year can go from the newest or from the oldest: a group uses its last year in the first case, and its first year in the second.
@@ -240,7 +243,8 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - Nothing new is stored in the items. The rules are in `src/lib/filters.ts`, the page in `src/app/filters.tsx`, and the order is kept on the phone (`src/lib/db/preferences.ts`).
 
 **Pending**
-- [ ] Test on the phone (item 44 of the README checklist).
+- [ ] Test on the phone (items 44, 62 and 63 of the README checklist).
+- Stats still counts items in its chart of each year, so a series is one there, in the year of its own finish date.
 
 ## 12. Select and delete several items
 
@@ -254,7 +258,8 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - What was chosen stays chosen when the search or the filters change. The question before deleting says how many of them are not on the screen.
 - Choosing a group chooses the items that it shows. With a filter, the hidden ones are not touched.
 - Group works as before, and it is only available for items of the same category, or a manga with books.
-- Physical marks the format of all of them (section 13).
+- Physical marks the format of all of them (section 13). If all of them are games, the button is Platforms ([games](games.md#1-platforms)). Games cannot be marked together with other categories.
+- Choosing a season that is listed on its own chooses its whole series, and the question before deleting says so.
 - Undo, after deleting or marking, is there until the next selection or until the user leaves the tab. If one of the deleted items was added again meanwhile, nothing is restored.
 
 **Data**
@@ -270,17 +275,17 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 **Status.** Implemented (iteration 2Z), not yet tested on the phone.
 
 **Rules**
-- Each category has its formats. Books and volumes: Printed, Paperback and Hardcover. Games: Disc and Cartridge. Movies, series and anime: DVD, Blu-ray and 4K.
+- Each category has its formats. Books and volumes: Printed, Paperback and Hardcover. Games: Disc and Cartridge, which follow from the platforms where the copy is physical ([games](games.md#1-platforms)). Movies, series and anime: DVD, Blu-ray and 4K.
 - An item can have several. Without any, it is not physical.
 - Printed is a book whose kind of cover is unknown. Choosing Paperback or Hardcover replaces it.
 - Only a scanned book is marked by itself, as Printed, because the barcode does not say more. If no catalog has the scanned book, its form opens with Printed chosen.
 - For everything else the app asks: in the preview before adding and in the manual form, with nothing chosen. Books found by title or by typing their ISBN are asked too. The imports from Steam never mark a copy.
 - Something with a physical copy is owned. Removing its last format leaves it as owned, because it can be digital.
 - A manga has no format of its own: it is physical if one of its volumes is. "Volumes I have" asks what the new volumes are, and proposes the format of the last one.
-- The format is changed in the details, always right below the dates (since iteration 2AA). In a manga, that place has the button of its volumes. In the list it goes with the other facts ("Movie · Blu-ray · 1979"), and the covers do not show it.
+- The format is changed in the details, always right below the dates (since iteration 2AA). In a manga, that place has the button of its volumes. In the list it goes with the other facts ("Movie · Blu-ray · 1979"), and the covers do not show it, except in the badges of the games.
 - In a selection, Physical offers the formats that all the chosen items can have. Only what the user changes is saved: a format that only some of them have stays. Printed never replaces a cover that is already known.
 - The page of filters has Any format, each format of the collection and Not physical.
-- With a format chosen, the Collection shows the shelf: each copy is one entry, and nothing is grouped (since iteration 2AF). A manga gives way to the volumes that have that format, one by one and in order. They count as manga, and the status, score, year and other filters look at their manga, because it has that data. The format and the missing cover are the ones of each volume.
+- With a format chosen, the Collection shows the shelf: each copy is one entry, and nothing is grouped (since iteration 2AF). A manga gives way to the volumes that have that format, one by one and in order. They count as manga, and the status, score, year and other filters look at their manga, because it has that data. The format, the missing cover and, if it has one, the finish date are the ones of each volume.
 - Searching for the manga finds all its copies, and searching for one volume finds only that one. Choosing one in a selection never touches the manga.
 
 **Data**
@@ -340,7 +345,8 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 **Status.** Implemented (iteration 2AC), not yet tested on the phone.
 
 **Rules**
-- The list is in the details, below the progress. Each row has the name of the season, its year, its episodes and one button.
+- The list is in the details, below the progress. Each row has the name of the season, its year, its episodes and its buttons.
+- A finished season also has a calendar, to choose when: only the year or an exact date (since iteration 2AJ). The row then says "finished 2026". In a series the date belongs to the season, and in an anime it is the one of its item. The app never fills in the date of a season of a series, because marking it does not say when it was watched.
 - A season that is not finished has a circle to mark it as watched. A finished one has its score, or a dotted square to choose it. A season that is not out has no button.
 - A series is one item, and its list comes from TMDB, without the specials. Marking a season also marks the ones before it, like in Episodes. Tapping its name opens Episodes at that season.
 - In an anime, each season is an item of its group, so marking one completes only that one, and the score is its own. Tapping its name opens its details. The open season has the accent color. The list also has the films and specials of the group.
@@ -353,11 +359,12 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 
 **Data**
 - `seasonRatings`: the ratings of the seasons of a series, from 0 to 100 (migration 10, export version 9).
+- `seasonFinishes`: when each season of a series was finished, as a date or only a year (migration 11, export version 11). The date of the whole series is still `finishedAt`.
 - `seasons`: a copy of the seasons of TMDB. Like the episodes, it is not exported, does not count as a change of the item, is requested again after 7 days and is deleted when the data of the catalog is refreshed.
 - The rules are in `src/lib/seasons.ts` and the list in `src/components/season-list.tsx`.
 
 **Pending**
-- [ ] Test on the phone (items 51 to 53 of the README checklist).
+- [ ] Test on the phone (items 51 to 53 and 63 of the README checklist).
 - TMDB does not list the fourth season of House of the Dragon yet (checked on 2026-12-30), so the app cannot show it.
 
 ## 17. Skipped

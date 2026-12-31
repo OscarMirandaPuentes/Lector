@@ -6,27 +6,39 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 
 ## 1. Platforms
 
-**Goal.** Know on which platforms a game was bought. For example, Monster Hunter: World on Steam and on PlayStation.
+**Goal.** Know on which platforms the user has a game, and where the copy is physical. For example, Resident Evil 4 in digital on Steam and on a disc for PS5.
 
-**Status.** Implemented (iteration 2I, and Xbox in 2AA), not yet tested on the phone.
+**Status.** Implemented (iteration 2I, Xbox in 2AA, and the systems, the physical copies and the badges in 2AI), not yet tested on the phone.
 
 **Rules**
-- There is one mark per brand: Steam, PlayStation, Nintendo and Xbox. PS4 and PS5 are the same mark, and so are Xbox One and Xbox Series.
-- The detail screen, the preview and the manual form show the four logos, two per line. Tapping one marks or unmarks it.
+- There are four brands: Steam, PlayStation, Nintendo and Xbox. The detail screen, the preview and the manual form show their logos, two per line. Tapping one marks it, and tapping it again takes out everything that the game has on that brand.
+- Below the logos, each marked brand shows its systems, and several can be chosen. Steam has none.
+  - PlayStation: PS5, PS4, PS3, PS2, PS1, PS Vita and PSP.
+  - Nintendo: Switch 2, Switch, 3DS, DS, GBA, Game Boy, Wii U, Wii, GameCube, N64, SNES and NES.
+  - Xbox: Series X|S, Xbox One, Xbox 360, Original Xbox and Game Pass.
+- The brand alone means that the system is not known, like the games marked before iteration 2AI. Choosing a system takes its place, with its physical copy if it had one. The app never guesses the system. "Console without its model", under Missing data in the filters, finds these games.
+- Game Pass is a subscription: it has no physical copy and, alone, does not mark the game as owned.
+- "Physical copy", right below the dates, offers the platforms of the game. The ones that are not chosen are digital. The disc or the cartridge follows from the system.
+- A game that was already on a disc or a cartridge keeps it. If it had only one console, the copy is there. Otherwise the app asks: "You have it on a disc. Choose on which platform."
+- The badges say where the user has the game: a digital copy is an outline, and a physical one is solid and has a box. They are in the lower left corner of the covers of the Collection and Home, and before the details of each row. There are up to three; with more, the last one says how many are left. A group shows only the ones that all its games have.
+- To mark many games at once, choose them in the Collection and tap Platforms. Only what the user changes is saved: a platform that only some of them have stays.
+- In the filters, a brand finds the games of all its systems, and only the systems that exist in the collection are offered. Together with a physical format, the copy has to be on the chosen platform: PS5 and Disc does not find a game that is digital on PS5 and on a disc for PS4.
 - A game is one item, with one status, one score and one hours field, even if it was bought twice.
-- Marking a platform also marks the game as owned. Removing the last mark leaves the game as owned. The interface does not show whether a game is owned since iteration 2J.
-- "Other platform" is a text for what has no logo, such as Epic Games or GOG. It is typed in the manual form; since iteration 2O the detail screen does not show it, but it is kept and exported.
-- IGDB only marks a platform if the game came out on a single brand. With several, the user decides.
+- Marking a platform, except Game Pass, also marks the game as owned. Removing the last mark leaves the game as owned. The interface does not show whether a game is owned since iteration 2J.
+- "Other platform" is a text for what has no logo, such as Epic Games or GOG. It is typed in the manual form; since iteration 2O the detail screen does not show it, but it is kept and exported. It has a badge too, and "Steam Family" says "Family".
+- IGDB marks the system if the game came out on only one, and the brand if all its systems are of the same one. With several brands, the user decides.
 - The Steam import marks Steam. If the game was already in the collection from another source, it gains the mark instead of being added again, and its hours only go up.
 
 **Data**
-- `platforms`: list with `steam`, `playstation`, `nintendo` and `xbox`, always in that order. `platform`: the text of "Other platform".
-- The rules are in `src/lib/platforms.ts` and the logos in `src/components/platform-picker.tsx`.
+- `platforms`: list of systems (`ps5`, `switch`, `game_pass`...) or brands without a system (`playstation`), always in the same order. `platform`: the text of "Other platform".
+- `physicalPlatforms`: the ones of `platforms` where the copy is physical (migration 11, export version 11). `physical` keeps the formats, disc or cartridge, and follows from it.
+- The rules are in `src/lib/platforms.ts`, the pickers in `src/components/platform-picker.tsx` and `src/components/game-copy-picker.tsx`, and the badges in `src/lib/badges.ts` and `src/components/platform-badges.tsx`.
+- Migration 11 and the import of files up to version 10 put the disc or the cartridge of a game in its console, if it has only one besides Steam.
 - Migration 5 and the import of files up to version 4 turn the old text into marks: "PS4" becomes PlayStation, and "PC" becomes Steam in the Steam games. Only in owned games; any other text stays. Migration 10 and the import of files up to version 8 do the same with Xbox.
 - The logos come from Material Design Icons (Apache 2.0) and are in `assets/images/platforms/`. The trademarks belong to their owners.
 
 **Pending**
-- [ ] Test on the phone (items 19 and 49 of the README checklist).
+- [ ] Test on the phone (items 19, 49 and 59 to 62 of the README checklist).
 - If a game is already saved twice, once per platform, nothing joins the two items: mark both platforms in one and delete the other.
 
 ## 2. Quick update from Steam
@@ -67,7 +79,5 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - [ ] Test on the phone (item 25 of the README checklist).
 
 ## Ideas, not approved
-- Small platform logos in the rows of the Collection list.
 - Logos for Epic Games and GOG.
-- The platform of each physical copy. Today a game only says that it is on a disc or a cartridge ([physical copies](general.md#13-physical-copies)).
 - Hours for each platform.
