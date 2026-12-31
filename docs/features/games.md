@@ -38,7 +38,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 **Rules**
 - The round button of Home asks Steam for the whole library, so it also finds sessions older than two weeks.
 - It is saved without a review, because it only changes the hours and achievements of games already linked to Steam. Hours only go up. It never adds games or changes status, marks, rating or notes.
-- "Played recently" lists the games of the last two weeks that are not in progress. Start sets them in progress. Completed and dropped games are not listed.
+- "Played recently" lists the games of the last two weeks that are not in progress. Start sets them in progress. Completed, dropped and skipped games are not listed.
 - A game played recently that is not linked to any item is only mentioned, with a button to Import from Steam. A game that the user deleted is not mentioned.
 - In Home, a game linked to Steam has no button to add hours. They can still be typed in its details.
 

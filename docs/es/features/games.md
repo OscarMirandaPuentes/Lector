@@ -40,7 +40,7 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 **Reglas**
 - El botón redondo de Home le pide a Steam la biblioteca completa, así que también encuentra sesiones de hace más de dos semanas.
 - Se guarda sin revisión, porque solo cambia las horas y los logros de los juegos ya relacionados con Steam. Las horas solo suben. Nunca agrega juegos ni cambia estado, marcas, calificación o notas.
-- "Played recently" muestra los juegos de las últimas dos semanas que no están en progreso. Start los pone en progreso. Los completados y abandonados no aparecen.
+- "Played recently" muestra los juegos de las últimas dos semanas que no están en progreso. Start los pone en progreso. Los completados, abandonados y descartados no aparecen.
 - Un juego jugado hace poco que no está relacionado con ningún registro solo se menciona, con un botón a Import from Steam. Un juego que el usuario borró no se menciona.
 - En Home, un juego relacionado con Steam no tiene botón para sumar horas. Todavía se pueden escribir en su ficha.
 

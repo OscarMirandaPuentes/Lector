@@ -38,6 +38,7 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - Lo último que cambió es una tarjeta grande con su portada difuminada, su progreso y un botón con palabras: "+1 episode", "Update page" o "Complete".
 - Debajo hay tres filas que se deslizan hacia los lados. Continue: lo demás en progreso. Up next: hasta 15 registros planeados, primero los más nuevos. Played recently: juegos de las últimas dos semanas que no están en progreso. Una fila vacía no se muestra.
 - Cuando una serie llega a su último episodio, su botón pregunta si está Completed o Up to date (sección 15), porque la app no sabe si habrá otra temporada.
+- Un juego descartado (sección 17) nunca se ofrece, aunque se haya jugado hace poco.
 - Start pone un registro en progreso y lo convierte en la tarjeta grande. Un juego que está en Played recently no se repite en Up next.
 - El orden solo cambia al abrir la pantalla, o cuando el usuario toca Start o Complete.
 - El botón redondo de la esquina inferior derecha actualiza los juegos desde Steam (ver [juegos](games.md)). Solo se muestra si la clave y el perfil de Steam están guardados.
@@ -57,8 +58,9 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 **Reglas**
 - Se abre desde el botón del gráfico en la barra de título de Home.
 - Cada categoría muestra cuántos registros están completados y cuánto se jugó, vio o leyó. Algo completado sin progreso cuenta como terminado.
-- Lo completado cada año cubre los últimos 8 años. Lo que no tiene fecha de fin no se puede contar. La pantalla dice cuántos son, y Assign years les pone una (ver la sección 7).
+- Lo completado cada año cubre los últimos 8 años. Lo que se completó antes está justo debajo, en filas de 8 años con la misma escala (desde la iteración 2AG). Una fila sin registros no se muestra. Lo que no tiene fecha de fin no se puede contar. La pantalla dice cuántos son, y Assign years les pone una (ver la sección 7).
 - Lo que está al día no cuenta como completado, porque no ha terminado.
+- Lo descartado no está en los totales, así que no baja lo completado. La primera línea dice cuántos hay. Las horas jugadas sí cuentan.
 - Las calificaciones son las que muestra la app: solo lo completado, al día o abandonado. Una serie puede mostrar el promedio de sus temporadas (sección 16).
 
 **Datos**
@@ -99,6 +101,8 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - En All categories, la animación japonesa de TMDB se oculta cuando AniList encontró anime, porque sería el mismo título dos veces. Sigue apareciendo cuando la categoría es Series o Movies.
 - Tocar un resultado abre una vista previa, y no se guarda nada hasta tocar Add. El estado empieza en el Backlog. Un juego también pregunta sus plataformas.
 - Un resultado que ya está en la colección tiene un visto, y al tocarlo se abre su ficha. Si solo coincide el título, como en un juego importado de Steam, la vista previa lo advierte y el botón dice "Add anyway".
+- La vista previa de un manga también tiene "Add with my volumes" (ver [manga](manga.md)).
+- La X dentro del campo borra el texto. Los resultados se quedan hasta la siguiente búsqueda.
 - El botón del código de barras abre la cámara. Un libro escaneado se guarda enseguida, con Undo.
 
 **Datos**
@@ -203,8 +207,8 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 
 **Reglas**
 - Cada registro tiene una sola marca, siempre en el mismo lugar: su calificación o, si no tiene, el icono de su estado en un cuadro neutro. Los colores quedan solo para las calificaciones.
-- En progreso es un icono de reproducir, al día un reloj, planeado un marcador, pausado un reloj de arena, abandonado una cruz, y completado sin calificación una marca de verificación. El botón de estado de la ficha usa los mismos iconos.
-- Las portadas de lo pausado o abandonado se ven en gris, también con calificación.
+- En progreso es un icono de reproducir, al día un reloj, planeado un marcador, pausado un reloj de arena, abandonado una cruz, descartado un icono de saltar, y completado sin calificación una marca de verificación. El botón de estado de la ficha usa los mismos iconos.
+- Las portadas de lo pausado, abandonado o descartado se ven en gris, también con calificación.
 - El Backlog no tiene marca: ahí está la mayoría de los juegos, y una marca en todos no diría nada. Un grupo cuyos registros tienen estados distintos tampoco tiene.
 - En una fila de la lista, la verificación de lo completado aparece una sola vez: en el cuadro o, si la calificación ocupa ese lugar, junto al progreso.
 - Assign years no muestra marcas, porque ahí todo está completado.
@@ -222,15 +226,16 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 **Estado.** Implementada (iteración 2Y), aún sin probar en el teléfono.
 
 **Reglas**
-- El botón junto a la búsqueda abre la página de filtros. Ocupa el lugar del botón de agregar, que repetía la pestaña Add. Con filtros en uso, toma el color de acento y dice cuántos tipos hay.
+- El botón junto a la búsqueda abre la página de filtros. Ocupa el lugar del botón de agregar, que repetía la pestaña Add. Con filtros en uso, toma el color de acento y dice cuántos tipos hay. Su segunda mitad, una X, los quita todos sin abrir la página.
+- La X dentro de la búsqueda borra su texto (las dos desde la iteración 2AD).
 - La página tiene: orden, categoría, estado, calificación, plataforma de los juegos, copia física, década de estreno, año en que se terminó y datos faltantes. Solo ofrece las categorías, formatos, décadas y años que existen en la colección.
 - Varias opciones del mismo filtro se suman: Paused y Dropped muestra los dos. Filtros distintos reducen la lista: Games y Paused muestra solo los juegos pausados.
 - El botón de abajo dice cuántos registros habrá. Volver sin tocarlo no cambia nada. Clear quita los filtros y conserva el orden.
 - Las tres listas desplegables de Collection siguen ahí para una categoría o un estado. Con varios, dicen cuántos: "2 statuses".
 - Not rated es lo completado, al día o abandonado sin calificación. Completed without a date es lo mismo que ofrece Assign years.
 - Sin juegos entre las categorías, las plataformas se ocultan y su filtro se quita. Lo mismo pasa con los formatos que las categorías elegidas no pueden tener.
-- Los tomos de un manga aparecen cuando su manga pasa los filtros. Los demás grupos muestran solo los registros que pasan.
-- Un grupo se ordena por su propio título, su calificación promedio y sus fechas más recientes. Lo que no tiene calificación o año va al final.
+- Los tomos de un manga aparecen cuando su manga pasa los filtros, y con un formato físico toman su lugar (sección 13). Los demás grupos muestran solo los registros que pasan.
+- Un grupo se ordena por su propio título, su calificación promedio y sus fechas más recientes. Lo que no tiene calificación o año va al final. El año de estreno puede ir desde el más nuevo o desde el más viejo: un grupo usa su último año en el primer caso, y el primero en el segundo.
 - Los filtros duran mientras la app está abierta. El orden se recuerda.
 
 **Datos**
@@ -277,6 +282,8 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 - El formato se cambia en la ficha, siempre justo debajo de las fechas (desde la iteración 2AA). En un manga, ese lugar tiene el botón de sus tomos. En la lista va con los demás datos ("Movie · Blu-ray · 1979"), y las portadas no lo muestran.
 - En una selección, Physical ofrece los formatos que pueden tener todos los registros elegidos. Solo se guarda lo que el usuario cambia: un formato que solo tienen algunos se queda. Printed nunca reemplaza una tapa que ya se conoce.
 - La página de filtros tiene Any format, cada formato de la colección y Not physical.
+- Con un formato elegido, Collection muestra el estante: cada copia es una entrada, y nada se agrupa (desde la iteración 2AF). Un manga deja su lugar a los tomos que tienen ese formato, uno por uno y en orden. Cuentan como manga, y los filtros de estado, calificación, año y los demás miran su manga, porque es el que tiene esos datos. El formato y la portada faltante son los de cada tomo.
+- Buscar el manga encuentra todas sus copias, y buscar un tomo encuentra solo ese. Elegir uno en una selección nunca toca el manga.
 
 **Datos**
 - `physical`: una lista, siempre en el mismo orden (migración 9, versión 8 de la exportación). Las reglas están en `src/lib/physical.ts`.
@@ -293,7 +300,7 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 
 **Reglas**
 - En la ficha, deslizar hacia los lados lleva al registro siguiente o al anterior de la lista desde la que se abrió.
-- Desde Collection, la lista es lo que estaba en pantalla, con su búsqueda, sus filtros y su orden. Pasa por cada registro de un grupo, en el orden del grupo, y después sigue con la entrada siguiente. Los tomos de un manga se saltan: solo aparece el manga.
+- Desde Collection, la lista es lo que estaba en pantalla, con su búsqueda, sus filtros y su orden. Pasa por cada registro de un grupo, en el orden del grupo, y después sigue con la entrada siguiente. Los tomos de un manga se saltan: solo aparece el manga. Con un formato físico en los filtros es al revés: está cada tomo, sin el manga.
 - Desde un grupo, pasa por todos sus registros, también los tomos. Desde "Volumes I have", por los tomos de ese manga.
 - Desde Home, pasa por la fila que se tocó. La tarjeta grande va con Continue.
 - Add, el escáner y Assign years abren un solo registro, sin deslizar.
@@ -354,3 +361,23 @@ Cada función tiene: objetivo, estado, reglas, datos y pendiente. Una función s
 **Pendiente**
 - [ ] Probar en el teléfono (puntos 51 a 53 de la lista del README).
 - TMDB todavía no tiene la cuarta temporada de House of the Dragon (revisado el 2026-12-30), así que la app no la puede mostrar.
+
+## 17. Skipped (descartado)
+
+**Objetivo.** Conservar en la colección lo que el usuario tiene y no va a jugar, como gachas, juegos como servicio o juegos gratis de Steam, sin mezclarlo con el Backlog.
+
+**Estado.** Implementada (iteración 2AE), aún sin probar en el teléfono.
+
+**Reglas**
+- Es un estado para todas las categorías. No es Dropped, que es algo que se empezó y se dejó.
+- No tiene calificación, y no llena ninguna fecha. Las horas y los logros se quedan, y Steam los sigue actualizando.
+- Sigue en Collection, con la portada en gris, y el filtro Status lo encuentra. Home nunca lo ofrece, y Stats lo deja fuera de los totales.
+- Un registro descartado dentro de un grupo no cuenta para el estado ni el progreso del grupo, salvo que todo en él esté descartado.
+- La app nunca marca nada como Skipped por sí sola.
+
+**Datos**
+- El estado `skipped` (versión 10 de la exportación). Las reglas están en `src/lib/tracking.ts` y `src/lib/groups.ts`.
+
+**Pendiente**
+- [ ] Probar en el teléfono (punto 56 de la lista del README).
+- El estado se cambia de a un registro: la selección de Collection todavía no puede hacerlo.

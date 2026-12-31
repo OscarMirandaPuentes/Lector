@@ -55,6 +55,11 @@ Videojuegos, anime, manga, libros, series y películas, con estado, progreso y c
 - [x] 2AA Xbox como plataforma de un juego, y la copia física debajo de las fechas en todas las categorías.
 - [x] 2AB Deslizar hacia los lados en la ficha para pasar al registro siguiente, según la búsqueda, los filtros, el orden y los grupos.
 - [x] 2AC Up to date (al día), un estado para lo que espera más episodios o capítulos, y una lista de temporadas en la ficha de series y anime, para marcar y calificar cada una. Versión 9 de la exportación. Versión 1.5.0.
+- [x] 2AD Collection: un botón para borrar la búsqueda y otro para quitar los filtros, y el orden por año de estreno en los dos sentidos.
+- [x] 2AE Skipped (descartado), un estado para lo que está en la colección y no se va a jugar, como los gachas y los juegos gratis. Versión 10 de la exportación.
+- [x] 2AF Copias físicas una por una: con un formato en los filtros, un manga deja su lugar a sus tomos.
+- [x] 2AG Stats: los años anteriores al gráfico, con la misma escala.
+- [x] 2AH Fotos de los tomos en fila, desde el momento en que se agrega un manga. Versión 1.6.0.
 - [ ] 2Q Resumen del año (después de 2V, que le da sus datos).
 - [ ] 2R Historial de actividad.
 - [ ] 2S Repeticiones: cada vez que algo se vuelve a jugar, leer o ver.
@@ -164,6 +169,9 @@ Tiempos de compilación del APK, en minutos. `npm run apk` dice el tiempo al fin
 
 ### Pendiente de 2AC
 - [ ] Probar en el teléfono (puntos 22 y 51 a 53 de la lista del README).
+
+### Pendiente de 2AD a 2AH
+- [ ] Probar en el teléfono (puntos 54 a 58 de la lista del README). La cámara de 2AH no se pudo probar en el computador.
 
 ### Episodios y tomos en los catálogos (revisado el 2026-12-30)
 El estudio en el que se basan 2U y 2W.

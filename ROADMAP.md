@@ -53,6 +53,11 @@ Video games, anime, manga, books, series and movies, with status, progress and r
 - [x] 2AA Xbox as a platform of a game, and the physical copy below the dates in every category.
 - [x] 2AB Swipe sideways in the details to go to the next item, following the search, the filters, the order and the groups.
 - [x] 2AC Up to date, a status for what is waiting for more episodes or chapters, and a list of seasons in the details of series and anime, to mark and score each one. Export version 9. Version 1.5.0.
+- [x] 2AD Collection: a button to erase the search and another one to clear the filters, and the order by release year in both directions.
+- [x] 2AE Skipped, a status for what is in the collection and will not be played, such as gachas and free games. Export version 10.
+- [x] 2AF Physical copies one by one: with a format in the filters, a manga gives way to its volumes.
+- [x] 2AG Stats: the years before the chart, with the same scale.
+- [x] 2AH Photos of the volumes in a row, from the moment a manga is added. Version 1.6.0.
 - [ ] 2Q Year recap (after 2V, which gives it its data).
 - [ ] 2R Activity history.
 - [ ] 2S Repeats: each time something is replayed, reread or rewatched.
@@ -162,6 +167,9 @@ Build times of the APK, in minutes. `npm run apk` says the time at the end; add 
 
 ### Pending from 2AC
 - [ ] Test on the phone (items 22 and 51 to 53 of the README checklist).
+
+### Pending from 2AD to 2AH
+- [ ] Test on the phone (items 54 to 58 of the README checklist). The camera of 2AH could not be tested on the computer.
 
 ### Episodes and volumes in the catalogs (checked on 2026-12-30)
 The study behind 2U and 2W.

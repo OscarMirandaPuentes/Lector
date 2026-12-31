@@ -36,6 +36,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - The last item changed is a large card with its faded cover, its progress and one button in words: "+1 episode", "Update page" or "Complete".
 - Below it there are three rows that scroll sideways. Continue: the rest in progress. Up next: up to 15 planned items, the newest first. Played recently: games of the last two weeks that are not in progress. An empty row is not shown.
 - When a series reaches its last episode, its button asks if it is Completed or Up to date (section 15), because the app does not know if there will be another season.
+- A skipped game (section 17) is never offered, even if it was played recently.
 - Start puts an item in progress and makes it the large card. A game that is in Played recently is not repeated in Up next.
 - The order only changes when the screen is opened, or when the user taps Start or Complete.
 - The round button in the lower right corner updates the games from Steam (see [games](games.md)). It is shown only if the Steam key and profile are saved.
@@ -55,8 +56,9 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 **Rules**
 - It opens from the chart button in the title bar of Home.
 - Each category shows how many items are completed and how much was played, watched or read. A completed item without progress counts as finished.
-- The items completed each year cover the last 8 years. The ones without a finish date cannot be counted. The screen says how many they are, and Assign years gives them one (see section 7).
+- The items completed each year cover the last 8 years. What was completed before is right below, in rows of 8 years with the same scale (since iteration 2AG). A row without items is not shown. The ones without a finish date cannot be counted. The screen says how many they are, and Assign years gives them one (see section 7).
 - What is up to date is not counted as completed, because it has not ended.
+- What is skipped is not in the totals, so it does not lower what is completed. The first line says how many there are. The hours played still count.
 - The scores are the ones that the app shows: only completed, up to date or dropped items. A series can show the average of its seasons (section 16).
 
 **Data**
@@ -97,6 +99,8 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - In All categories, the Japanese animation of TMDB is hidden when AniList found anime, because it would be the same title twice. It still appears when the category is Series or Movies.
 - Tapping a result opens a preview, and nothing is saved until the user taps Add. The status starts in the Backlog. A game also asks for its platforms.
 - A result that is already in the collection has a check, and tapping it opens its details. If only the title is the same, such as a game imported from Steam, the preview warns about it and the button says "Add anyway".
+- The preview of a manga also has "Add with my volumes" (see [manga](manga.md)).
+- The X inside the field erases the text. The results stay until the next search.
 - The barcode button opens the camera. A scanned book is saved at once, with Undo.
 
 **Data**
@@ -201,8 +205,8 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 
 **Rules**
 - Each item has one mark, always in the same place: its score or, without one, the icon of its status in a neutral square. The colors stay only for the scores.
-- In progress is a play icon, up to date a clock, planned a bookmark, paused an hourglass, dropped a cross, and completed without a score a check. The status button of the details uses the same icons.
-- The covers of what is paused or dropped are gray, also with a score.
+- In progress is a play icon, up to date a clock, planned a bookmark, paused an hourglass, dropped a cross, skipped a skip icon, and completed without a score a check. The status button of the details uses the same icons.
+- The covers of what is paused, dropped or skipped are gray, also with a score.
 - The Backlog has no mark: most of the games are there, and a mark in all of them would say nothing. A group whose items have different statuses has none either.
 - In a list row, the check of something completed appears only once: in the square or, if the score takes that place, beside the progress.
 - Assign years shows no marks, because everything there is completed.
@@ -220,15 +224,16 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 **Status.** Implemented (iteration 2Y), not yet tested on the phone.
 
 **Rules**
-- The button beside the search opens the page of filters. It takes the place of the add button, which repeated the Add tab. With filters in use, it has the accent color and says how many kinds there are.
+- The button beside the search opens the page of filters. It takes the place of the add button, which repeated the Add tab. With filters in use, it has the accent color and says how many kinds there are. Its second half, an X, removes them all without opening the page.
+- The X inside the search erases its text (both since iteration 2AD).
 - The page has: order, category, status, score, platform of the games, physical copy, decade of release, year it was finished and missing data. It only offers the categories, formats, decades and years that exist in the collection.
 - Several options of the same filter add up: Paused and Dropped shows both. Different filters narrow the list: Games and Paused shows only paused games.
 - The button at the bottom says how many items there will be. Going back without tapping it changes nothing. Clear removes the filters and keeps the order.
 - The three droplists of the Collection are still there for one category or one status. With several, they say how many: "2 statuses".
 - Not rated is what is completed, up to date or dropped without a score. Completed without a date is what Assign years also offers.
 - Without games among the categories, the platforms are hidden and their filter is removed. The same happens with the formats that the chosen categories cannot have.
-- The volumes of a manga appear when their manga passes the filters. The other groups show only the items that pass.
-- A group is ordered by its own title, its average score and its latest dates. What has no score or no year goes last.
+- The volumes of a manga appear when their manga passes the filters, and with a physical format they take its place (section 13). The other groups show only the items that pass.
+- A group is ordered by its own title, its average score and its latest dates. What has no score or no year goes last. The release year can go from the newest or from the oldest: a group uses its last year in the first case, and its first year in the second.
 - The filters last while the app is open. The order is remembered.
 
 **Data**
@@ -275,6 +280,8 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 - The format is changed in the details, always right below the dates (since iteration 2AA). In a manga, that place has the button of its volumes. In the list it goes with the other facts ("Movie · Blu-ray · 1979"), and the covers do not show it.
 - In a selection, Physical offers the formats that all the chosen items can have. Only what the user changes is saved: a format that only some of them have stays. Printed never replaces a cover that is already known.
 - The page of filters has Any format, each format of the collection and Not physical.
+- With a format chosen, the Collection shows the shelf: each copy is one entry, and nothing is grouped (since iteration 2AF). A manga gives way to the volumes that have that format, one by one and in order. They count as manga, and the status, score, year and other filters look at their manga, because it has that data. The format and the missing cover are the ones of each volume.
+- Searching for the manga finds all its copies, and searching for one volume finds only that one. Choosing one in a selection never touches the manga.
 
 **Data**
 - `physical`: a list, always in the same order (migration 9, export version 8). The rules are in `src/lib/physical.ts`.
@@ -291,7 +298,7 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 
 **Rules**
 - In the details, swiping sideways goes to the next or the previous item of the list that it was opened from.
-- From Collection, the list is what was on the screen, with its search, filters and order. It goes through each item of a group, in the order of the group, and then continues with the next entry. The volumes of a manga are skipped: only the manga appears.
+- From Collection, the list is what was on the screen, with its search, filters and order. It goes through each item of a group, in the order of the group, and then continues with the next entry. The volumes of a manga are skipped: only the manga appears. With a physical format in the filters it is the opposite: each volume is there, without the manga.
 - From a group, it goes through all its items, also the volumes. From "Volumes I have", through the volumes of that manga.
 - From Home, it goes through the row that was tapped. The large card goes with Continue.
 - Add, the scanner and Assign years open one item, without a swipe.
@@ -352,3 +359,23 @@ Each feature has: goal, status, rules, data and pending. A feature is only built
 **Pending**
 - [ ] Test on the phone (items 51 to 53 of the README checklist).
 - TMDB does not list the fourth season of House of the Dragon yet (checked on 2026-12-30), so the app cannot show it.
+
+## 17. Skipped
+
+**Goal.** Keep in the collection what the user has and will not play, such as gachas, games as a service or free games of Steam, without mixing it with the Backlog.
+
+**Status.** Implemented (iteration 2AE), not yet tested on the phone.
+
+**Rules**
+- It is a status for every category. It is not Dropped, which is something that was started and left.
+- It has no score, and it fills in no dates. The hours and achievements stay, and Steam still updates them.
+- It stays in the Collection, with a gray cover, and the Status filter finds it. Home never offers it, and Stats leaves it out of the totals.
+- A skipped item inside a group does not count for the status or the progress of the group, unless everything in it is skipped.
+- The app never marks anything as Skipped by itself.
+
+**Data**
+- The status `skipped` (export version 10). The rules are in `src/lib/tracking.ts` and `src/lib/groups.ts`.
+
+**Pending**
+- [ ] Test on the phone (item 56 of the README checklist).
+- The status is changed one item at a time: the selection of the Collection cannot do it yet.
