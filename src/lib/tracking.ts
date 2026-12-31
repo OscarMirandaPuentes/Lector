@@ -4,7 +4,9 @@
 import type { Item, ItemFormat, ItemPatch, ItemStatus, ItemType, NewItemInput, SeasonRating } from '@/lib/types';
 
 export const ITEM_TYPES: ItemType[] = ['book', 'game', 'anime', 'manga', 'series', 'movie'];
-export const ITEM_STATUSES: ItemStatus[] = ['planned', 'in_progress', 'up_to_date', 'completed', 'paused', 'dropped'];
+export const ITEM_STATUSES: ItemStatus[] = [
+  'planned', 'in_progress', 'up_to_date', 'completed', 'paused', 'dropped', 'skipped',
+];
 export const ITEM_FORMATS: ItemFormat[] = ['tv', 'movie', 'ova', 'ona', 'special'];
 
 export const TYPE_LABEL: Record<ItemType, string> = {
@@ -32,6 +34,7 @@ export const STATUS_LABEL: Record<ItemStatus, string> = {
   completed: 'Completed',
   paused: 'Paused',
   dropped: 'Dropped',
+  skipped: 'Skipped',
 };
 
 // What is added without a status goes to the backlog.
@@ -152,9 +155,9 @@ export function summarizeTracking({ type, status, progress, progressTotal }: Tra
   };
 }
 
-// Paused or dropped: its cover is shown in gray.
+// Paused, dropped or skipped: its cover is shown in gray.
 export function isSetAside(status: Tracking['status']): boolean {
-  return status === 'paused' || status === 'dropped';
+  return status === 'paused' || status === 'dropped' || status === 'skipped';
 }
 
 // Null if the game was never found on Steam.

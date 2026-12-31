@@ -84,10 +84,10 @@ describe('sortCurrent', () => {
 
 describe('suggestStarts', () => {
   const now = new Date('2026-12-29T12:00:00.000Z');
-  const refresh = { at: '2026-12-29T08:00:00.000Z', recentAppIds: ['3', '1', '2', '4', '5', '9'] };
-  const game = (sourceId: string, status: 'planned' | 'in_progress' | 'completed' | 'paused' | null) =>
+  const refresh = { at: '2026-12-29T08:00:00.000Z', recentAppIds: ['3', '1', '2', '4', '5', '6', '9'] };
+  const game = (sourceId: string, status: 'planned' | 'in_progress' | 'completed' | 'paused' | 'skipped' | null) =>
     makeItem({ id: sourceId, type: 'game', source: 'steam', sourceId, status });
-  const games = [game('1', null), game('2', 'in_progress'), game('3', 'paused'), game('4', 'completed'), game('5', 'planned')];
+  const games = [game('1', null), game('2', 'in_progress'), game('3', 'paused'), game('4', 'completed'), game('5', 'planned'), game('6', 'skipped')];
 
   it('offers what could be in progress, in the order it was played', () => {
     expect(suggestStarts(games, refresh, now).map((item) => item.id)).toEqual(['3', '1', '5']);

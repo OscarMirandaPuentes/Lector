@@ -11,9 +11,10 @@ import type { Item, ItemCondition, ItemSource } from '@/lib/types';
 // 7: adds the volumes of a manga, and the finish date can be only a year.
 // 8: adds the formats of the physical copies.
 // 9: adds the Xbox mark, the "up to date" status and the ratings of the seasons of a series.
-export const EXPORT_SCHEMA_VERSION = 9;
+// 10: adds the "skipped" status.
+export const EXPORT_SCHEMA_VERSION = 10;
 // Older files are still accepted: the fields they lack get their default value.
-const SUPPORTED_VERSIONS: unknown[] = [1, 2, 3, 4, 5, 6, 7, 8, EXPORT_SCHEMA_VERSION];
+const SUPPORTED_VERSIONS: unknown[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, EXPORT_SCHEMA_VERSION];
 
 export type ExportFile = {
   app: 'lector';

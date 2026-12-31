@@ -91,7 +91,7 @@ describe('score', () => {
     expect(changeScore(makeItem({ status: 'completed' }), 9)).toEqual({ rating: 90 });
     expect(changeScore(makeItem({ status: 'up_to_date' }), 9)).toEqual({ rating: 90 });
     expect(changeScore(makeItem({ status: 'dropped', rating: 20 }), null)).toEqual({ rating: null });
-    for (const status of ['planned', 'in_progress', 'paused', null] as const) {
+    for (const status of ['planned', 'in_progress', 'paused', 'skipped', null] as const) {
       expect(changeScore(makeItem({ status }), 9)).toEqual({});
       expect(scoreOfItem(makeItem({ status, rating: 90 }))).toBeNull();
     }
@@ -194,7 +194,7 @@ describe('changeStatus', () => {
   it('offers to be up to date only where more can come', () => {
     const has = (type: Parameters<typeof statusChoices>[0]) => statusChoices(type).some(({ value }) => value === 'up_to_date');
     expect((['book', 'game', 'anime', 'manga', 'series', 'movie'] as const).filter(has)).toEqual(['anime', 'manga', 'series']);
-    expect(statusChoices('movie').map(({ value }) => value)).toEqual([null, 'planned', 'in_progress', 'completed', 'paused', 'dropped']);
+    expect(statusChoices('movie').map(({ value }) => value)).toEqual([null, 'planned', 'in_progress', 'completed', 'paused', 'dropped', 'skipped']);
   });
 
   it('gives the same to something new', () => {
@@ -204,9 +204,9 @@ describe('changeStatus', () => {
     expect(withStatus(anime, null, today)).toEqual(anime);
   });
 
-  it('sets aside only what is paused or dropped', () => {
-    const statuses = [null, 'planned', 'in_progress', 'up_to_date', 'completed', 'paused', 'dropped', 'mixed'] as const;
-    expect(statuses.filter(isSetAside)).toEqual(['paused', 'dropped']);
+  it('sets aside only what is paused, dropped or skipped', () => {
+    const statuses = [null, 'planned', 'in_progress', 'up_to_date', 'completed', 'paused', 'dropped', 'skipped', 'mixed'] as const;
+    expect(statuses.filter(isSetAside)).toEqual(['paused', 'dropped', 'skipped']);
   });
 
   it('keeps dates that are already set', () => {

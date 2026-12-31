@@ -74,7 +74,8 @@ export type SteamRefresh = { at: string; recentAppIds: string[] };
 
 const RECENT_MS = 14 * 24 * 60 * 60 * 1000;
 
-// Games played recently that could be in progress. A completed or dropped game is not suggested: the user just closed it.
+// Games played recently that could be in progress. A completed or dropped game is not suggested, because the user just
+// closed it, and neither is a skipped one, such as a gacha that is only opened now and then.
 export function suggestStarts(games: Item[], refresh: SteamRefresh | null, now: Date = new Date()): Item[] {
   if (!refresh || now.getTime() - Date.parse(refresh.at) > RECENT_MS) return [];
   return refresh.recentAppIds.flatMap(

@@ -15,6 +15,7 @@ export const STATUS_ICON: Record<ItemStatus, IconName> = {
   completed: 'checkmark-outline',
   paused: 'hourglass-outline',
   dropped: 'close-outline',
+  skipped: 'play-skip-forward-outline',
 };
 
 type ItemMarkProps = {

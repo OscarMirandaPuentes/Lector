@@ -156,6 +156,12 @@ export function buildEntries(items: Item[]): CollectionEntry[] {
   return entries;
 }
 
+// What the user skipped is not part of the progress of its group, unless they skipped all of it.
+function withoutSkipped(items: Item[]): Item[] {
+  const kept = items.filter((item) => item.status !== 'skipped');
+  return kept.length > 0 ? kept : items;
+}
+
 // The status they share. Some finished and some not means in progress, and nothing left except what is not out yet means
 // up to date. Otherwise there is no single answer.
 function groupStatus(items: Item[]): Tracking['status'] {
@@ -210,15 +216,17 @@ export function summarizeGroup({ coverUrl, items: members }: ItemGroup): GroupSu
   const items = type === 'manga' ? members.filter((item) => item.type === type) : members;
   const years = items.flatMap((item) => item.releaseYear ?? []);
   const [from, to] = [Math.min(...years), Math.max(...years)];
-  const tracked = items.some((item) => item.progress !== null);
-  const totals = items.map(progressTotalOf);
+  const tracked = withoutSkipped(items);
+  const totals = tracked.map(progressTotalOf);
   const ratings = items.flatMap((item) => (canScore(item.status) ? (ratingOf(item) ?? []) : []));
   return {
     coverUrl: coverUrl ?? [...items, ...members].find((item) => item.coverUrl)?.coverUrl ?? null,
     count: countLabel(members),
     years: years.length === 0 ? null : from === to ? String(from) : `${from}-${to}`,
-    status: groupStatus(items),
-    progress: tracked ? items.reduce((sum, item) => sum + (item.progress ?? 0), 0) : null,
+    status: groupStatus(tracked),
+    progress: tracked.some((item) => item.progress !== null)
+      ? tracked.reduce((sum, item) => sum + (item.progress ?? 0), 0)
+      : null,
     // An unknown total would make the sum wrong.
     progressTotal: totals.reduce<number | null>((sum, total) => (sum === null || total === null ? null : sum + total), 0),
     score: ratings.length === 0 ? null : scoreOf(ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length),

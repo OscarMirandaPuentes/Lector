@@ -13,7 +13,8 @@ export type ItemSource =
   | 'manual';
 export type ItemCondition = 'new' | 'used';
 // up_to_date: everything released is watched or read, and more is coming (see statusChoices in lib/tracking.ts).
-export type ItemStatus = 'planned' | 'in_progress' | 'up_to_date' | 'completed' | 'paused' | 'dropped';
+// skipped: the user has it and will never play, watch or read it. Dropped is what they started and gave up.
+export type ItemStatus = 'planned' | 'in_progress' | 'up_to_date' | 'completed' | 'paused' | 'dropped' | 'skipped';
 // Only used by anime. Anime films are anime items with the "movie" format.
 export type ItemFormat = 'tv' | 'movie' | 'ova' | 'ona' | 'special';
 // Only used by games (see lib/platforms.ts).

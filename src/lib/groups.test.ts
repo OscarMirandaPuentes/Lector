@@ -149,6 +149,15 @@ describe('status of a group', () => {
     expect(statusOf(completed, upToDate, paused)).toBe('mixed');
     expect(statusOf(planned, paused)).toBe('mixed');
   });
+
+  it('leaves out what the user skipped, unless it is everything', () => {
+    const skipped = { status: 'skipped' } as const;
+    expect(statusOf(completed, skipped)).toBe('completed');
+    expect(statusOf(planned, skipped)).toBe('planned');
+    expect(statusOf(skipped, skipped)).toBe('skipped');
+    const seasons = [season('1', { ...completed, progress: 12, progressTotal: 12 }), season('2', { ...skipped, progressTotal: 24 })];
+    expect(summarizeGroup(toGroup('g', seasons))).toMatchObject({ count: '2 seasons', progress: 12, progressTotal: 12 });
+  });
 });
 
 describe('a manga with its volumes', () => {

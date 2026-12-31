@@ -44,7 +44,7 @@ const game = makeItem({ type: 'game', title: 'Monster Hunter: World', source: 'i
 describe('buildExport / parseExport', () => {
   it('round trip without data loss', () => {
     const file = buildExport([item], new Date('2026-12-09T16:00:00.000Z'));
-    expect(file).toMatchObject({ app: 'lector', schemaVersion: 9, exportedAt: '2026-12-09T16:00:00.000Z' });
+    expect(file).toMatchObject({ app: 'lector', schemaVersion: 10, exportedAt: '2026-12-09T16:00:00.000Z' });
     expect(parseExport(JSON.stringify(file))).toEqual([item]);
   });
 
@@ -116,6 +116,12 @@ describe('buildExport / parseExport', () => {
   it('keeps an up to date series with the ratings of its seasons', () => {
     const series = makeItem({ type: 'series', status: 'up_to_date', seasonRatings: [{ season: 1, rating: 90 }, { season: 3, rating: 70 }] });
     expect(parseExport(JSON.stringify(buildExport([series])))).toEqual([series]);
+  });
+
+  it('keeps a skipped game, and accepts version 9 files', () => {
+    const skipped = { ...game, status: 'skipped' as const };
+    expect(parseExport(JSON.stringify(buildExport([skipped])))).toEqual([skipped]);
+    expect(parseExport(JSON.stringify({ ...buildExport([game]), schemaVersion: 9 }))).toEqual([game]);
   });
 
   it('drops the formats that the type cannot have', () => {
