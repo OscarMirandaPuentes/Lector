@@ -57,6 +57,34 @@ it('gives every year until today, and says what is left out', () => {
   expect(long.older).toBe(1);
 });
 
+it('puts the years before the chart in rows of the same length, without the empty ones', () => {
+  const finished = (finishedAt: string) => makeItem({ status: 'completed', finishedAt });
+  const { years, earlier, older } = buildStats(['2026', '2019', '2018-03-01', '2018', '2011', '1998'].map(finished), TODAY);
+  expect(years.map(({ year }) => year)).toEqual([2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026]);
+  // Nothing from 2003 to 2010.
+  expect(earlier.map((row) => [row[0].year, row[row.length - 1].year])).toEqual([[2011, 2018], [1995, 2002]]);
+  expect(earlier[0].filter(({ count }) => count > 0)).toEqual([{ year: 2011, count: 1 }, { year: 2018, count: 2 }]);
+  expect(earlier.flat().reduce((sum, { count }) => sum + count, 0)).toBe(older);
+  // Everything fits in the chart.
+  expect(buildStats([finished('2020')], TODAY).earlier).toEqual([]);
+});
+
+it('leaves the skipped ones out of the totals, but not the hours played', () => {
+  const stats = buildStats(
+    [
+      makeItem({ type: 'game', status: 'completed', progress: 60 }),
+      makeItem({ type: 'game', status: 'skipped', progress: 600 }),
+      makeItem({ type: 'anime', status: 'skipped' }),
+    ],
+    TODAY,
+  );
+  expect(stats).toMatchObject({ total: 1, skipped: 2, completed: 1 });
+  expect(stats.byType).toEqual([
+    { type: 'game', total: 1, completed: 1, amount: '11 hours' },
+    { type: 'anime', total: 0, completed: 0, amount: null },
+  ]);
+});
+
 it('uses only the scores that the app shows', () => {
   const stats = buildStats(
     [
@@ -76,5 +104,5 @@ it('uses only the scores that the app shows', () => {
 });
 
 it('has nothing to show for an empty collection', () => {
-  expect(buildStats([], TODAY)).toMatchObject({ total: 0, byType: [], years: [], undated: 0, average: null });
+  expect(buildStats([], TODAY)).toMatchObject({ total: 0, byType: [], years: [], earlier: [], undated: 0, average: null });
 });

@@ -16,12 +16,14 @@ type ColumnChartProps = {
   label: string;
   // Up to 10 columns: each one has its number on top, so there is no axis.
   data: { label: string; value: number }[];
+  // Value of the tallest column, for several charts with the same scale. Without it, the highest one of this chart.
+  highest?: number;
 };
 
 // Columns of one series, such as the items completed each year. They share one color.
-export function ColumnChart({ label, data }: ColumnChartProps) {
+export function ColumnChart({ label, data, highest }: ColumnChartProps) {
   const { colors } = useTheme();
-  const highest = Math.max(1, ...data.map(({ value }) => value));
+  const tallest = highest ?? Math.max(1, ...data.map(({ value }) => value));
   return (
     <View
       accessible
@@ -38,7 +40,7 @@ export function ColumnChart({ label, data }: ColumnChartProps) {
                   style={[
                     styles.column,
                     {
-                      height: Math.max(MIN_HEIGHT, (column.value / highest) * PLOT_HEIGHT),
+                      height: Math.max(MIN_HEIGHT, (column.value / tallest) * PLOT_HEIGHT),
                       backgroundColor: colors.accent,
                     },
                   ]}

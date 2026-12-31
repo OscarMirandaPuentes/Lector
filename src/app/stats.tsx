@@ -10,10 +10,11 @@ import { TextButton } from '@/components/ui/text-button';
 import { Spacing } from '@/constants/theme';
 import { listItems } from '@/lib/db/items';
 import { pendingSaves } from '@/lib/db/save-queue';
-import { buildStats, type Stats, type TypeStats } from '@/lib/stats';
+import { buildStats, type Stats, type TypeStats, type YearCount } from '@/lib/stats';
 import { todayDate, TYPE_PLURAL_LABEL } from '@/lib/tracking';
 
 const itemsText = (count: number) => `${count} ${count === 1 ? 'item' : 'items'}`;
+const toColumns = (years: YearCount[]) => years.map(({ year, count }) => ({ label: String(year), value: count }));
 
 // Totals of the collection, what was completed each year and how the scores are spread. Opened from Home.
 export default function StatsScreen() {
@@ -35,7 +36,7 @@ export default function StatsScreen() {
   );
 
   if (!stats) return null;
-  if (stats.total === 0) {
+  if (stats.total + stats.skipped === 0) {
     return (
       <View style={styles.empty}>
         <AppText variant="title">Nothing to count yet</AppText>
@@ -47,16 +48,15 @@ export default function StatsScreen() {
     );
   }
 
-  const { years, older, undated, scores, scored, average } = stats;
-  const leftOut = [
-    older > 0 && `${older} before ${years[0].year}`,
-    undated > 0 && `${undated} without a finish date`,
-  ].filter(Boolean);
+  const { years, earlier, older, undated, scores, scored, average } = stats;
+  // The same scale for every year, so the older ones can be compared with the last ones.
+  const highest = Math.max(1, ...[years, ...earlier].flat().map(({ count }) => count));
+  const skipped = stats.skipped > 0 ? `, ${stats.skipped} skipped` : '';
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <View style={styles.section}>
-        <SectionTitle title="Collection" detail={`${stats.completed} of ${itemsText(stats.total)} completed`} />
+        <SectionTitle title="Collection" detail={`${stats.completed} of ${itemsText(stats.total)} completed${skipped}`} />
         {stats.byType.map((type) => (
           <TypeRow key={type.type} stats={type} />
         ))}
@@ -67,14 +67,31 @@ export default function StatsScreen() {
         {years.length > 0 && (
           <ColumnChart
             label="Items completed each year"
-            data={years.map(({ year, count }) => ({ label: String(year), value: count }))}
+            data={toColumns(years)}
+            highest={highest}
           />
         )}
+        {earlier.length > 0 && (
+          <>
+            <View style={styles.line}>
+              <AppText style={styles.name}>Before {years[0].year}</AppText>
+              <AppText tone="muted">{itemsText(older)}</AppText>
+            </View>
+            {earlier.map((row) => (
+              <ColumnChart
+                key={row[0].year}
+                label={`Items completed from ${row[0].year} to ${row[row.length - 1].year}`}
+                data={toColumns(row)}
+                highest={highest}
+              />
+            ))}
+          </>
+        )}
         {years.length === 0 && undated === 0 && <AppText tone="muted">Nothing completed yet.</AppText>}
-        {leftOut.length > 0 && (
+        {undated > 0 && (
           <AppText variant="small" tone="muted">
             {years.length > 0 ? 'Not in the chart: ' : 'Completed: '}
-            {leftOut.join(', ')}.
+            {undated} without a finish date.
           </AppText>
         )}
         {stats.completed > 0 && (
@@ -121,9 +138,9 @@ function TypeRow({ stats }: { stats: TypeStats }) {
         {amount && <AppText tone="muted">{amount}</AppText>}
       </View>
       <View style={styles.line}>
-        <ProgressLine ratio={completed / total} />
+        <ProgressLine ratio={total === 0 ? 0 : completed / total} />
         <AppText variant="small" tone="muted">
-          {`${completed} of ${total}`}
+          {total === 0 ? 'Skipped' : `${completed} of ${total}`}
         </AppText>
       </View>
     </View>
