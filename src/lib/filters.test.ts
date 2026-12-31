@@ -6,11 +6,13 @@ import {
   countActive,
   filterItems,
   listDecades,
+  listEntries,
   listFinishYears,
   listPhysical,
   NO_FILTERS,
   parseFilters,
   parseSort,
+  showsCopies,
   sortEntries,
   toggleChoice,
   withTypes,
@@ -67,9 +69,29 @@ describe('filterItems', () => {
       item('Berserk', { type: 'manga' }),
     ];
     expect(titlesOf(items, { physical: ['bluray', 'hardcover'] })).toEqual(['Alien', 'Dune']);
-    expect(titlesOf(items, { physical: ['any'] })).toEqual(['Alien', 'Dune', 'Vagabond', 'Vagabond 1', 'Vagabond 2']);
+    // Each volume that is on the shelf takes the place of its manga.
+    expect(titlesOf(items, { physical: ['any'] })).toEqual(['Alien', 'Dune', 'Vagabond 1']);
     expect(titlesOf(items, { physical: ['none'] })).toEqual(['Hades', 'Berserk']);
-    expect(titlesOf(items, { types: ['manga'], physical: ['paperback'] })).toEqual(['Vagabond', 'Vagabond 1', 'Vagabond 2']);
+    expect(titlesOf(items, { types: ['manga'], physical: ['paperback'] })).toEqual(['Vagabond 1']);
+    expect(titlesOf(items, { types: ['book'], physical: ['any'] })).toEqual(['Dune']);
+    // With both choices, a manga without copies is still there, and one with copies is only its volumes.
+    expect(titlesOf(items, { types: ['manga'], physical: ['any', 'none'] })).toEqual(['Vagabond 1', 'Berserk']);
+  });
+
+  it('judges a copy of a volume by its manga, with its own cover and format', () => {
+    const titan = item('Shingeki no Kyojin', { type: 'manga', groupId: 'g', status: 'completed', rating: 90, coverUrl: 'a' });
+    const volumes = [
+      item('Titanes 1', { groupId: 'g', volume: 1, physical: ['paperback'], coverUrl: 'b' }),
+      item('Titanes 2', { groupId: 'g', volume: 2, physical: ['hardcover'] }),
+    ];
+    const items = [titan, ...volumes];
+    expect(titlesOf(items, { statuses: ['completed'], scores: ['9-10'], physical: ['any'] })).toEqual(['Titanes 1', 'Titanes 2']);
+    expect(titlesOf(items, { statuses: ['none'], physical: ['any'] })).toEqual([]);
+    expect(titlesOf(items, { physical: ['hardcover'] })).toEqual(['Titanes 2']);
+    expect(titlesOf(items, { physical: ['any'], missing: ['cover'] })).toEqual(['Titanes 2']);
+    // The search found the manga by its name, or only one of the volumes.
+    expect(titlesOf([titan], { physical: ['any'] }, items)).toEqual(['Titanes 1', 'Titanes 2']);
+    expect(titlesOf([volumes[1]], { physical: ['any'] }, items)).toEqual(['Titanes 2']);
   });
 
   it('filters the games by platform', () => {
@@ -231,5 +253,51 @@ describe('sortEntries', () => {
       item('Dune', { releaseYear: 2005 }),
     ];
     expect(sortEntries(buildEntries(series), 'released').map((entry) => entry.key)).toEqual(['Dune', 'v']);
+    expect(sortEntries(buildEntries(series), 'oldest').map((entry) => entry.key)).toEqual(['v', 'Dune']);
+  });
+
+  it('puts a group by its first year when the oldest goes first, and what has no year is still last', () => {
+    // Mushishi started in 2005, after Volume 2.
+    expect(order('oldest')).toEqual(['Volume 2', 'Mushishi', 'Volume 10']);
+    const saga = [item('Rocky II', { groupId: 'r', releaseYear: 1979 }), item('Creed', { groupId: 'r', releaseYear: 2015 }), item('Alien', { releaseYear: 1980 })];
+    expect(sortEntries(buildEntries(saga), 'oldest').map((entry) => entry.key)).toEqual(['r', 'Alien']);
+    expect(sortEntries(buildEntries(saga), 'released').map((entry) => entry.key)).toEqual(['r', 'Alien']);
+  });
+});
+
+describe('copies on the shelf', () => {
+  const print = { physical: ['paperback' as const] };
+  // Newest first, as the database gives them.
+  const items = [
+    item('Dimension W 10', { groupId: 'g', volume: 10, ...print }),
+    item('Dune', { releaseYear: 1965, ...print }),
+    item('Dimension W 2', { groupId: 'g', volume: 2, ...print }),
+    item('Dimension W', { type: 'manga', groupId: 'g', status: 'completed', rating: 80, releaseYear: 2011 }),
+    item('Rocky II', { type: 'movie', groupId: 'r', groupTitle: 'Rocky', releaseYear: 1979, physical: ['dvd'] }),
+    item('Rocky', { type: 'movie', groupId: 'r', groupTitle: 'Rocky', releaseYear: 1976, physical: ['dvd'] }),
+    item('Hades', { type: 'game' }),
+  ];
+  const entriesOf = (filters: Partial<CollectionFilters>, sort: SortOrder) => {
+    const all = { ...NO_FILTERS, ...filters };
+    return listEntries(filterItems(items, items, all), items, all, sort);
+  };
+
+  it('are only shown when a format is chosen', () => {
+    expect(showsCopies(NO_FILTERS)).toBe(false);
+    expect(showsCopies({ ...NO_FILTERS, physical: ['none'] })).toBe(false);
+    expect(showsCopies({ ...NO_FILTERS, physical: ['none', 'dvd'] })).toBe(true);
+    expect(entriesOf({}, 'added').map(({ kind }) => kind)).toEqual(['group', 'item', 'group', 'item']);
+  });
+
+  it('are entries of their own, together and in the order of their group', () => {
+    const titles = (sort: SortOrder) =>
+      entriesOf({ physical: ['any'] }, sort).map((entry) => (entry.kind === 'item' ? entry.item.title : entry.kind));
+    const [manga, saga] = [['Dimension W 2', 'Dimension W 10'], ['Rocky', 'Rocky II']];
+    expect(titles('added')).toEqual([...manga, 'Dune', ...saga]);
+    expect(titles('title')).toEqual([...manga, 'Dune', ...saga]);
+    // The volumes have no year and no score: the ones of the manga place them.
+    expect(titles('released')).toEqual([...manga, ...saga, 'Dune']);
+    expect(titles('oldest')).toEqual(['Dune', ...saga, ...manga]);
+    expect(titles('score')).toEqual([...manga, 'Dune', ...saga]);
   });
 });

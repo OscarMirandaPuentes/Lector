@@ -43,6 +43,8 @@ describe('describeDeletion', () => {
     const seasons = [item('One', { groupId: 'g' }), item('Two', { groupId: 'g' })];
     expect(describeDeletion(seasons, all(seasons)).message).toContain('the items inside the chosen groups');
     expect(describeDeletion([seasons[0]], all(seasons)).message).not.toContain('groups');
+    // Without groups on the screen, each one was chosen on its own.
+    expect(describeDeletion(seasons, all(seasons), true).message).not.toContain('groups');
     expect(describeDeletion(seasons, all([seasons[0]])).message).toContain('1 of them is hidden');
   });
 });

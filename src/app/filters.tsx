@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText } from '@/components/ui/app-text';
 import { Chips } from '@/components/ui/chips';
 import { Select } from '@/components/ui/select';
 import { TextButton } from '@/components/ui/text-button';
@@ -24,6 +25,7 @@ import {
   parseSort,
   PLATFORM_CHOICES,
   SCORE_CHOICES,
+  showsCopies,
   SORT_CHOICES,
   toggleChoice,
   withTypes,
@@ -129,12 +131,19 @@ export default function FiltersScreen() {
           />
         )}
         {physical.length > 0 && (
-          <Chips
-            label="Physical copy"
-            options={physical}
-            value={filters.physical}
-            onToggle={(format) => change({ physical: toggleChoice(filters.physical, format) })}
-          />
+          <View style={styles.section}>
+            <Chips
+              label="Physical copy"
+              options={physical}
+              value={filters.physical}
+              onToggle={(format) => change({ physical: toggleChoice(filters.physical, format) })}
+            />
+            {showsCopies(filters) && (
+              <AppText variant="small" tone="muted">
+                Each copy is shown on its own, such as the volumes of a manga.
+              </AppText>
+            )}
+          </View>
         )}
         {decades.length > 0 && (
           <Chips
@@ -177,6 +186,9 @@ const styles = StyleSheet.create({
   content: {
     padding: Spacing.lg,
     gap: Spacing.xl,
+  },
+  section: {
+    gap: Spacing.sm,
   },
   bar: {
     paddingHorizontal: Spacing.lg,

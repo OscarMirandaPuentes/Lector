@@ -25,6 +25,12 @@ describe('buildCategories', () => {
     expect(buildCategories(items).map(({ type, count }) => [type, count])).toEqual([['book', 1], ['manga', 1]]);
   });
 
+  it('counts one by one the volumes that are shown without their manga', () => {
+    const volumes = ['1', '2'].map((id) => makeItem({ id, groupId: 'g' }));
+    const items = [...volumes, makeItem({ id: 'dune' })];
+    expect(buildCategories(items, new Set(['1', '2'])).map(({ type, count }) => [type, count])).toEqual([['book', 1], ['manga', 2]]);
+  });
+
   it('is empty without items', () => {
     expect(buildCategories([])).toEqual([]);
   });

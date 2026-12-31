@@ -25,15 +25,16 @@ import { pendingSaves } from '@/lib/db/save-queue';
 import {
   countActive,
   filterItems,
+  listEntries,
   NO_FILTERS,
   parseFilters,
   parseSort,
-  sortEntries,
+  showsCopies,
   withTypes,
   type SortOrder,
   type StatusChoice,
 } from '@/lib/filters';
-import { buildEntries, membersOf, sequenceOf, splitVolumes, summarizeGroup, type CollectionEntry } from '@/lib/groups';
+import { membersOf, sequenceOf, splitVolumes, summarizeGroup, type CollectionEntry } from '@/lib/groups';
 import type { ImportUpdate } from '@/lib/import/plan';
 import { physicalUpdates } from '@/lib/physical';
 import { describeDeletion } from '@/lib/selection';
@@ -202,7 +203,9 @@ export default function CollectionScreen() {
   };
 
   const items = useMemo(() => (library ? filterItems(library.matches, library.all, filters) : []), [filters, library]);
-  const entries = useMemo(() => sortEntries(buildEntries(items), sort), [items, sort]);
+  const entries = useMemo(() => listEntries(items, library?.all ?? [], filters, sort), [filters, items, library, sort]);
+  // The ones that are shown without their manga still belong to Manga.
+  const volumeIds = useMemo(() => new Set(splitVolumes(library?.all ?? []).volumes.map((item) => item.id)), [library]);
   // Swiping in the details follows what is on the screen: the search, the filters and the order.
   const openEntry = useCallback((id: string) => openItem(id, sequenceOf(entries)), [entries]);
   // Starts choosing with nothing chosen.
@@ -230,7 +233,7 @@ export default function CollectionScreen() {
     },
     [entries],
   );
-  const categories = useMemo(() => buildCategories(items), [items]);
+  const categories = useMemo(() => buildCategories(items, volumeIds), [items, volumeIds]);
 
   // Everything on the screen, so a search or a filter can be chosen whole.
   const isAllChosen = isSelecting && items.length > 0 && items.every((item) => selection.has(item.id));
@@ -353,7 +356,11 @@ export default function CollectionScreen() {
   };
 
   const confirmDelete = () => {
-    const { title, message } = describeDeletion(chosen, new Set(items.map((item) => item.id)));
+    const { title, message } = describeDeletion(
+      chosen,
+      new Set(items.map((item) => item.id)),
+      showsCopies(filters),
+    );
     Alert.alert(title, message, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: () => void deleteChosen() },
@@ -410,10 +417,10 @@ export default function CollectionScreen() {
               onChangeText={setSearch}
               returnKeyType="search"
               autoCorrect={false}
-              clearButtonMode="while-editing"
+              onClear={() => setSearch('')}
             />
           </View>
-          <FilterButton count={activeFilters} onPress={openFilters} />
+          <FilterButton count={activeFilters} onPress={openFilters} onClear={clearFilters} />
         </View>
         <View style={styles.row}>
           <View style={styles.flex}>
@@ -512,6 +519,7 @@ export default function CollectionScreen() {
               <ItemRow
                 item={entry.item}
                 showType={showType}
+                isVolume={volumeIds.has(entry.item.id)}
                 onPress={selection ? toggle : openEntry}
                 {...selectionOf(entry)}
               />

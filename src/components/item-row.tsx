@@ -40,28 +40,30 @@ type ItemRowProps = {
   item: Item;
   // The type is only useful when the list mixes several.
   showType: boolean;
+  // A volume that is shown without its manga: it is stored as a book, and the user sees it as manga.
+  isVolume?: boolean;
   onPress: (id: string) => void;
 } & RowSelection;
 
-export const ItemRow = memo(function ItemRow({ item, showType, onPress, ...selection }: ItemRowProps) {
+export const ItemRow = memo(function ItemRow({ item, showType, isVolume = false, onPress, ...selection }: ItemRowProps) {
   return (
     <Row
       id={item.id}
       title={item.title}
       coverUrl={item.coverUrl}
       details={join([
-        showType ? TYPE_LABEL[item.type] : null,
+        showType ? TYPE_LABEL[isVolume ? 'manga' : item.type] : null,
         item.format && FORMAT_LABEL[item.format],
         physicalLabel(item.physical),
         item.creators.join(', '),
         item.releaseYear?.toString(),
       ])}
-      tracking={{
-        type: item.type,
-        status: item.status,
-        progress: item.progress,
-        progressTotal: progressTotalOf(item),
-      }}
+      tracking={
+        // The status is the one of its manga, so an empty one is not the Backlog.
+        isVolume && item.status === null
+          ? null
+          : { type: item.type, status: item.status, progress: item.progress, progressTotal: progressTotalOf(item) }
+      }
       achievements={item.achievements}
       achievementsTotal={item.achievementsTotal}
       score={scoreOfItem(item)}
@@ -100,7 +102,7 @@ type RowProps = {
   title: string;
   coverUrl: string | null;
   details: string;
-  tracking: Tracking;
+  tracking: Tracking | null;
   achievements?: number | null;
   achievementsTotal?: number | null;
   score: number | null;
@@ -121,7 +123,8 @@ function Row({
   selected,
 }: RowProps) {
   const { colors } = useTheme();
-  const hasTracking = summarizeTracking(tracking) !== null || Boolean(achievementsTotal);
+  const status = tracking?.status ?? null;
+  const hasTracking = (tracking && summarizeTracking(tracking) !== null) || Boolean(achievementsTotal);
   return (
     <Pressable
       accessibilityRole="button"
@@ -129,7 +132,7 @@ function Row({
       onPress={onPress}
       onLongPress={onLongPress && (() => onLongPress(id))}
       style={({ pressed }) => [styles.row, { borderBottomColor: colors.border }, pressed && styles.pressed]}>
-      <ItemCover uri={coverUrl} width={COVER_WIDTH} recyclingKey={id} muted={isSetAside(tracking.status)} />
+      <ItemCover uri={coverUrl} width={COVER_WIDTH} recyclingKey={id} muted={isSetAside(status)} />
       <View style={styles.texts}>
         <AppText numberOfLines={details && hasTracking ? 1 : 2} style={styles.title}>
           {title}
@@ -139,15 +142,17 @@ function Row({
             {details}
           </AppText>
         ) : null}
-        <TrackingLine
-          tracking={tracking}
-          achievements={achievements}
-          achievementsTotal={achievementsTotal}
-          hideCheck={selected === undefined && score === null}
-        />
+        {tracking && (
+          <TrackingLine
+            tracking={tracking}
+            achievements={achievements}
+            achievementsTotal={achievementsTotal}
+            hideCheck={selected === undefined && score === null}
+          />
+        )}
       </View>
       {selected === undefined ? (
-        <ItemMark status={tracking.status} score={score} size="row" />
+        <ItemMark status={status} score={score} size="row" />
       ) : (
         <Icon
           name={selected ? 'checkmark-circle-outline' : 'ellipse-outline'}

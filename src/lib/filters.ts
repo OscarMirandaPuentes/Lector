@@ -1,7 +1,7 @@
 // Filters and order of the Collection. Pure functions, tested in filters.test.ts.
 // Inside one kind of filter, any of the choices is enough; an item has to pass all the kinds. An empty one hides nothing.
 
-import { groupType, membersOf, splitVolumes, summarizeGroup, type CollectionEntry } from '@/lib/groups';
+import { buildEntries, groupType, membersOf, splitVolumes, summarizeGroup, type CollectionEntry } from '@/lib/groups';
 import { PHYSICAL_FORMATS, PHYSICAL_LABEL } from '@/lib/physical';
 import { GAME_PLATFORMS, PLATFORM_LABEL, STEAM_FAMILY } from '@/lib/platforms';
 import { canScore, scoreOfItem } from '@/lib/tracking';
@@ -69,13 +69,15 @@ export const MISSING_CHOICES: { value: MissingChoice; label: string }[] = [
   { value: 'finish', label: 'Completed without a date' },
 ];
 
-export type SortOrder = 'added' | 'changed' | 'title' | 'released' | 'score';
+// 'released' and 'oldest' go by the release year.
+export type SortOrder = 'added' | 'changed' | 'title' | 'released' | 'oldest' | 'score';
 
 export const SORT_CHOICES: { value: SortOrder; label: string }[] = [
   { value: 'added', label: 'Newest in the collection' },
   { value: 'changed', label: 'Last changed' },
   { value: 'title', label: 'Title, A to Z' },
-  { value: 'released', label: 'Newest release' },
+  { value: 'released', label: 'Release year, newest first' },
+  { value: 'oldest', label: 'Release year, oldest first' },
   { value: 'score', label: 'Best score' },
 ];
 
@@ -189,6 +191,12 @@ function passes(item: Item, formats: PhysicalFormat[], filters: CollectionFilter
   );
 }
 
+// True when the user asks for what is on the shelf. Then the Collection shows each copy on its own: there are no groups,
+// and a manga leaves its place to its volumes.
+export function showsCopies({ physical }: CollectionFilters): boolean {
+  return physical.some((choice) => choice !== 'none');
+}
+
 // "matches" are the ones that the search found and "all" every active item: a volume appears when its manga passes
 // the filters, even if the search only found the volume.
 export function filterItems(matches: Item[], all: Item[], filters: CollectionFilters): Item[] {
@@ -197,20 +205,43 @@ export function filterItems(matches: Item[], all: Item[], filters: CollectionFil
   const volumes = new Set(books.map((item) => item.id));
   const seriesFormats = new Map<string | null, PhysicalFormat[]>();
   for (const { groupId, physical } of books) seriesFormats.set(groupId, [...(seriesFormats.get(groupId) ?? []), ...physical]);
-  const isShown = (item: Item) =>
-    passes(item, item.type === 'manga' ? (seriesFormats.get(item.groupId) ?? []) : item.physical, filters);
+  const formatsIn = (item: Item) => (item.type === 'manga' ? (seriesFormats.get(item.groupId) ?? []) : item.physical);
+  const isShown = (item: Item) => passes(item, formatsIn(item), filters);
+
+  if (showsCopies(filters)) {
+    const found = new Set(matches.map((item) => item.id));
+    // Searching for a manga also finds its volumes, which may have a translated name.
+    const foundSeries = new Set(matches.flatMap((item) => (item.type === 'manga' && item.groupId ? item.groupId : [])));
+    const mangas = all.filter((item) => item.type === 'manga');
+    return all.filter((item) => {
+      if (!volumes.has(item.id)) {
+        return found.has(item.id) && isShown(item) && (item.type !== 'manga' || formatsIn(item).length === 0);
+      }
+      // A volume has the status, the score and the dates of its manga, but its own format and cover.
+      return (
+        item.physical.length > 0 &&
+        (found.has(item.id) || foundSeries.has(item.groupId ?? '')) &&
+        mangas.some(
+          (manga) => manga.groupId === item.groupId && passes({ ...manga, coverUrl: item.coverUrl }, item.physical, filters),
+        )
+      );
+    });
+  }
+
   const series = new Set(all.filter((item) => item.type === 'manga' && item.groupId && isShown(item)).map((item) => item.groupId));
   return matches.filter((item) => (volumes.has(item.id) ? series.has(item.groupId) : isShown(item)));
 }
 
-// What the order looks at. A group goes by its own title and score, and by the latest of its dates.
+// What the order looks at. A group goes by its own title and score, and by the latest of its dates, or by its first year
+// when the oldest goes first.
 function sortValue(entry: CollectionEntry, sort: Exclude<SortOrder, 'added' | 'title'>): string | number | null {
   const members = membersOf(entry);
   if (sort === 'changed') return members.map((item) => item.updatedAt).sort().at(-1) ?? null;
   if (sort === 'score') return entry.kind === 'group' ? summarizeGroup(entry.group).score : scoreOfItem(entry.item);
   // The year of a manga is its own, not the one of its volumes.
   const type = groupType(members);
-  return descending(members.filter((item) => item.type === type).map((item) => item.releaseYear))[0] ?? null;
+  const years = descending(members.filter((item) => item.type === type).map((item) => item.releaseYear));
+  return (sort === 'oldest' ? years.at(-1) : years[0]) ?? null;
 }
 
 // The entries come with the newest first, and that is also the order of the ones that are equal. What has no value goes last.
@@ -226,7 +257,21 @@ export function sortEntries(entries: CollectionEntry[], sort: SortOrder): Collec
       if (a.value === b.value) return 0;
       if (a.value === null) return 1;
       if (b.value === null) return -1;
-      return a.value > b.value ? -1 : 1;
+      const isFirst = sort === 'oldest' ? a.value < b.value : a.value > b.value;
+      return isFirst ? -1 : 1;
     })
     .map(({ entry }) => entry);
+}
+
+// The entries of the Collection, in their order. "items" are the ones that filterItems left.
+export function listEntries(items: Item[], all: Item[], filters: CollectionFilters, sort: SortOrder): CollectionEntry[] {
+  if (!showsCopies(filters)) return sortEntries(buildEntries(items), sort);
+  // The copies are placed as if they were still in their groups, with the manga, so the volumes stay together and in order.
+  const shown = new Set(items.map((item) => item.id));
+  const groupIds = new Set(items.flatMap((item) => item.groupId ?? []));
+  const mangas = all.filter((item) => item.type === 'manga' && item.groupId && groupIds.has(item.groupId) && !shown.has(item.id));
+  return sortEntries(buildEntries([...items, ...mangas]), sort)
+    .flatMap(membersOf)
+    .filter((item) => shown.has(item.id))
+    .map((item) => ({ kind: 'item', key: item.id, item }));
 }

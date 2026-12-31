@@ -23,14 +23,19 @@ export function describeLimits(chosen: Item[]): string | null {
 const TITLES_SHOWN = 3;
 
 // The question before deleting several items. "visible" are the ids on the screen: what was chosen before changing the
-// search or the filters is deleted too, so the user has to know.
-export function describeDeletion(chosen: Item[], visible: ReadonlySet<string>): { title: string; message: string } {
+// search or the filters is deleted too, so the user has to know. "isSplit": the screen has no groups (showsCopies), so
+// each item was chosen on its own.
+export function describeDeletion(
+  chosen: Item[],
+  visible: ReadonlySet<string>,
+  isSplit = false,
+): { title: string; message: string } {
   const titles = chosen.slice(0, TITLES_SHOWN).map((item) => `"${item.title}"`);
   const rest = chosen.length - titles.length;
   const last = rest > 0 ? `${rest} more` : titles.pop();
   const names = titles.length > 0 ? `${titles.join(', ')} and ${last}` : last;
   const groupIds = chosen.flatMap((item) => item.groupId ?? []);
-  const hasGroups = new Set(groupIds).size < groupIds.length;
+  const hasGroups = !isSplit && new Set(groupIds).size < groupIds.length;
   const hidden = chosen.filter((item) => !visible.has(item.id)).length;
   return {
     title: chosen.length === 1 ? 'Delete item' : `Delete ${chosen.length} items`,
